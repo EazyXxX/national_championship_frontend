@@ -1,0 +1,52 @@
+import Link from "next/link";
+import UnderlinedLink from "./ui/underlinedLink";
+import Image from "next/image";
+
+const Email = "pankrationrus@gmail.com";
+
+const Footer = () => {
+  return (
+    <footer className="h-30 bg-gradient-to-br from-[var(--main-blue)] to-[var(--secondary-blue)] px-5 grid grid-cols-3 items-center">
+      <div className="flex items-center justify-center">
+        <p className="text-white text-base font-normal">Связаться с нами:</p>
+        <UnderlinedLink href={`mailto:${Email}`} variant="default">
+          {Email}
+        </UnderlinedLink>
+      </div>
+      <div className="flex gap-4 justify-center">
+        <Link
+          href="https://rutube.ru/"
+          className="flex items-center hover:opacity-80 transition-opacity duration-300"
+        >
+          <Image
+            width="150"
+            height="150"
+            alt="RuTube icon"
+            src="/Icon_RUTUBE_dark_color.svg"
+            className="max-w-14 shadow rounded-2xl"
+          />
+        </Link>
+        <Link
+          href="https://www.youtube.com/"
+          className="flex items-center hover:opacity-80 transition-opacity duration-300"
+        >
+          <Image
+            width="150"
+            height="150"
+            alt="YouTube icon"
+            src="/YouTube.svg"
+            className="max-w-15 shadow rounded-md"
+          />
+        </Link>
+      </div>
+      <div className="flex justify-center">
+        <p className="text-xs max-w-100 text-[var(--common-white)]">
+          © 2025 Общественная организация &quot;Федерация панкратиона Ростовской
+          области&quot;. Все права защищены
+        </p>
+      </div>
+    </footer>
+  );
+};
+
+export default Footer;

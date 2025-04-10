@@ -1,0 +1,41 @@
+"use client";
+
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import Image from "next/image";
+import Link from "next/link";
+
+interface EventCardProps {
+  event: {
+    id: number;
+    title: string;
+    date: string;
+    link: string;
+    image: string;
+    address: string;
+  };
+}
+
+export function EventCard({ event }: EventCardProps) {
+  return (
+    <Card className="w-80 h-100 border border-[#cdcdcd] dark:border-border bg-[var(--card-background)] transition-shadow duration-200 shadow hover:shadow-[0px_4px_10px_rgba(0,0,0,0.15),_0px_8px_20px_rgba(0,0,0,0.1)]">
+      <CardHeader>
+        <Link href={event.link} key={event.id}>
+          <Image
+            src={event.image || "/pankr_logo.png"}
+            alt={event.title}
+            width={400}
+            height={180}
+            className="rounded-t-lg object-cover w-full h-[180px] transition-opacity duration-200 hover:opacity-80"
+          />
+        </Link>
+        <Link className="mt-6" href={event.link} key={event.id + 1}>
+          <CardTitle>{event.title}</CardTitle>
+        </Link>
+      </CardHeader>
+      <CardContent className="h-full">
+        <p>{event.date}</p>
+        <p className="text-sm text-gray-500">{event.address}</p>
+      </CardContent>
+    </Card>
+  );
+}
