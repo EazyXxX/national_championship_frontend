@@ -17,7 +17,7 @@ interface EventCardProps {
 
 export function EventCard({ event }: EventCardProps) {
   return (
-    <Card className="w-80 h-100 border border-[#cdcdcd] dark:border-border bg-[var(--card-background)] transition-shadow duration-200 shadow hover:shadow-[0px_4px_10px_rgba(0,0,0,0.15),_0px_8px_20px_rgba(0,0,0,0.1)]">
+    <Card className="w-80 h-100 border border-[var(--card-border)] dark:border-border bg-[var(--card-background)] transition-shadow duration-200 shadow-[0px_2px_6px_rgba(0,0,0,0.08)] dark:shadow-[0px_2px_6px_rgba(255,255,255,0.06)] hover:shadow-[0px_4px_10px_rgba(0,0,0,0.15),_0px_8px_20px_rgba(0,0,0,0.1)] dark:hover:shadow-[0px_4px_10px_rgba(255,255,255,0.08),_0px_8px_20px_rgba(255,255,255,0.05)]">
       <CardHeader>
         <Link href={event.link} key={event.id}>
           <Image
