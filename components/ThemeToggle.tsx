@@ -34,7 +34,7 @@ export function ThemeToggle() {
             <span className="sr-only">Переключить тему</span>
           </Button>
         </TooltipTrigger>
-        <TooltipContent side="top">
+        <TooltipContent light side="top">
           <p>Переключить тему</p>
         </TooltipContent>
       </Tooltip>

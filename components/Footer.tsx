@@ -41,8 +41,8 @@ const Footer = () => {
       </div>
       <div className="flex justify-center">
         <p className="text-xs max-w-100 text-[var(--common-white)]">
-          © 2025 Общественная организация &quot;Федерация панкратиона Ростовской
-          области&quot;. Все права защищены
+          © 2025 Ростовская Областная Спортивная Общественная Организация
+          &quot;Федерация Панкратиона&quot;. Все права защищены
         </p>
       </div>
     </footer>
