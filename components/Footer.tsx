@@ -2,7 +2,7 @@ import Link from "next/link";
 import UnderlinedLink from "./ui/underlinedLink";
 import Image from "next/image";
 
-const Email = "pankrationrus@gmail.com";
+const Email = "pankration.rostovregion@gmail.com";
 
 const Footer = () => {
   return (
@@ -15,7 +15,19 @@ const Footer = () => {
       </div>
       <div className="flex gap-4 justify-center">
         <Link
-          href="https://rutube.ru/"
+          href="https://vk.com/tgn2012"
+          className="flex items-center hover:opacity-80 transition-opacity duration-300"
+        >
+          <Image
+            width="150"
+            height="150"
+            alt="VK.com icon"
+            src="/VK_Logo.svg"
+            className="max-w-12 shadow rounded-md"
+          />
+        </Link>
+        <Link
+          href="https://rutube.ru/channel/28377765/videos/"
           className="flex items-center hover:opacity-80 transition-opacity duration-300"
         >
           <Image
@@ -23,11 +35,11 @@ const Footer = () => {
             height="150"
             alt="RuTube icon"
             src="/Icon_RUTUBE_dark_color.svg"
-            className="max-w-14 shadow rounded-2xl"
+            className="max-w-12 shadow rounded-2xl"
           />
         </Link>
         <Link
-          href="https://www.youtube.com/"
+          href="https://m.youtube.com/channel/UC8C4QmLA1mYcud9x8Mbb35w"
           className="flex items-center hover:opacity-80 transition-opacity duration-300"
         >
           <Image
@@ -35,13 +47,13 @@ const Footer = () => {
             height="150"
             alt="YouTube icon"
             src="/YouTube.svg"
-            className="max-w-15 shadow rounded-md"
+            className="max-w-13 shadow rounded-md"
           />
         </Link>
       </div>
       <div className="flex justify-center">
         <p className="text-xs max-w-100 text-[var(--common-white)]">
-          © 2025 Ростовская Областная Спортивная Общественная Организация
+          © 2025 Ростовская областная спортивная общественная организация
           &quot;Федерация Панкратиона&quot;. Все права защищены
         </p>
       </div>

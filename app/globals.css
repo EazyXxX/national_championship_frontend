@@ -83,6 +83,7 @@
   --secondary-blue: oklch(0.35 0.15 263);
   --common-white: oklch(1 0.0118 29.23);
   --common-white-80: oklch(1 0.0118 29.23 / 0.8);
+  --common-white-90: oklch(1 0.0118 29.23 / 0.9);
   --almost-white: oklch(0.90 0 0 / 67.7%);
   --grey-white: oklch(0.93 0 0);
   --card-background: oklch(0.89 0.006 264.531);

@@ -17,19 +17,24 @@ const Header = () => {
             className="max-w-full"
           />
         </Link>
-        <h1
-          className="max-w-[390px] text-md sm:text-xl md:text-2xl lg:text-3xl font-extrabold leading-tight tracking-tight text-[var(--common-white)] bg-clip-text"
+        <div
+          className="pb-2"
           style={{
             textShadow: "2px 2px 4px rgba(0, 0, 0, 0.3)",
           }}
         >
-          Федерация Панкратиона Ростовской области
-        </h1>
+          <span className="text-sm text-[var(--common-white-80)] italic">
+            Ростовская областная спортивная общественная организация
+          </span>
+          <h1 className="max-w-[420px] text-md sm:text-xl md:text-2xl lg:text-[32px] font-extrabold leading-tight tracking-tight text-[var(--common-white)] bg-clip-text">
+            Федерация Панкратиона
+          </h1>
+        </div>
       </div>
       <MainNavigation />
       <div className="flex gap-5">
         <Link href="/" legacyBehavior passHref>
-          <Button className="text-black bg-[var(--common-white)] hover:text-black hover:bg-[var(--common-white-80)]">
+          <Button className="md:ml-6 xl:ml-0 text-black bg-[var(--common-white)] hover:text-black hover:bg-[var(--common-white-80)]">
             Личный кабинет
           </Button>
         </Link>
