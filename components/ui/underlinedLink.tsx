@@ -1,5 +1,4 @@
-// components/ui/UnderlinedLink.tsx
-import { Button } from "./button"; // Убедитесь, что Button поддерживает asChild
+import { Button } from "./button";
 import { ComponentPropsWithoutRef, forwardRef } from "react";
 import { cva, VariantProps } from "class-variance-authority";
 

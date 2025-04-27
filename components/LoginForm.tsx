@@ -1,25 +1,18 @@
-// // components/LoginForm.tsx
-// import { useAuthStore } from "@/store/useAuthStore";
-// import { useMutation } from "@apollo/client";
-// import LOGIN_MUTATION from "@/graphql/Login.gql";
+"use client";
 
-// export const LoginForm = () => {
-//   const setAuth = useAuthStore((state) => state.setAuth);
-//   const [login, { loading, error }] = useMutation(LOGIN_MUTATION);
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
 
-//   const handleLogin = async (e: React.FormEvent) => {
-//     e.preventDefault();
-//     const result = await login({ variables: { email, password } });
-//     const token = result.data.login.token;
-//     setAuth(token);
-//   };
+const LoginForm = () => {
+  return (
+    <form className="space-y-4">
+      <Input placeholder="Email" type="email" required />
+      <Input placeholder="Пароль" type="password" required />
+      <Button type="submit" className="w-full">
+        Войти
+      </Button>
+    </form>
+  );
+};
 
-//   return (
-//     <form onSubmit={handleLogin}>
-//       {/* поля формы */}
-//       <button type="submit" disabled={loading}>
-//         Войти
-//       </button>
-//     </form>
-//   );
-// };
+export default LoginForm;

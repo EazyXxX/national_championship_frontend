@@ -2,7 +2,7 @@ import Image from "next/image";
 import { ThemeToggle } from "./ThemeToggle";
 import MainNavigation from "./MainNavigation";
 import Link from "next/link";
-import { Button } from "./ui/button";
+import AuthButton from "./AuthButton";
 
 const Header = () => {
   return (
@@ -33,11 +33,7 @@ const Header = () => {
       </div>
       <MainNavigation />
       <div className="flex gap-5">
-        <Link href="/" legacyBehavior passHref>
-          <Button className="md:ml-6 xl:ml-0 text-black bg-[var(--common-white)] hover:text-black hover:bg-[var(--common-white-80)]">
-            Личный кабинет
-          </Button>
-        </Link>
+        <AuthButton />
         <ThemeToggle />
       </div>
     </header>

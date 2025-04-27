@@ -2,9 +2,23 @@
 
 import { useEffect, useState } from "react";
 import { ThemeProvider } from "./ThemeProvider";
+import {
+  ApolloClient,
+  InMemoryCache,
+  ApolloProvider,
+  createHttpLink,
+} from "@apollo/client";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [mounted, setMounted] = useState(false);
+
+  const client = new ApolloClient({
+    link: createHttpLink({
+      uri: "http://localhost:5000/graphql",
+      credentials: "same-origin",
+    }),
+    cache: new InMemoryCache(),
+  });
 
   useEffect(() => {
     setMounted(true);
@@ -15,13 +29,15 @@ export function Providers({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <ThemeProvider
-      attribute="class"
-      defaultTheme="system"
-      enableSystem
-      disableTransitionOnChange
-    >
-      {children}
-    </ThemeProvider>
+    <ApolloProvider client={client}>
+      <ThemeProvider
+        attribute="class"
+        defaultTheme="system"
+        enableSystem
+        disableTransitionOnChange
+      >
+        {children}
+      </ThemeProvider>
+    </ApolloProvider>
   );
 }
