@@ -1,4 +1,4 @@
-import CardGroup from "@/components/CardGroup";
+import CardGroup from "@/entities/event/ui/CardGroup";
 
 export default function Home() {
   return (

@@ -1,0 +1,10 @@
+query Query {
+  me {
+    id
+    email
+    name
+    avatar
+    createdAt
+    updatedAt
+  }
+}
