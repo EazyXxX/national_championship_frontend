@@ -9,20 +9,35 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/shared/ui/dialog";
-import { useState } from "react";
-import AuthForm from "@/features/auth/ui/AuthForm";
+import { useEffect, useState } from "react";
+import AuthForm from "@/features/auth";
+import Link from "next/link";
 
 const AuthButton = () => {
   const [isOpen, setIsOpen] = useState(false);
   const { isAuthorized } = useAuthStore();
 
+  useEffect(() => {
+    if (isAuthorized) {
+      setIsOpen(false);
+    }
+  }, [isAuthorized]);
+
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
-        <Button className="md:ml-6 xl:ml-0 text-black bg-[var(--common-white)] hover:text-black hover:bg-[var(--common-white-80)]">
-          {isAuthorized ? "Личный кабинет" : "Войти"}
-        </Button>
-      </DialogTrigger>
+      {isAuthorized ? (
+        <Link href="/account">
+          <Button className="md:ml-6 xl:ml-0 text-black bg-[var(--common-white)] hover:text-black hover:bg-[var(--common-white-80)]">
+            Личный кабинет
+          </Button>
+        </Link>
+      ) : (
+        <DialogTrigger asChild>
+          <Button className="md:ml-6 xl:ml-0 text-black bg-[var(--common-white)] hover:text-black hover:bg-[var(--common-white-80)]">
+            Войти
+          </Button>
+        </DialogTrigger>
+      )}
       <DialogContent className="sm:max-w-[550px] h-[480px]">
         <DialogHeader>
           <DialogTitle>Авторизация</DialogTitle>

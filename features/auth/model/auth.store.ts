@@ -8,7 +8,7 @@ type AuthState = {
 };
 
 export const useAuthStore = create<AuthState>((set) => ({
-  isAuthorized: false,
+  isAuthorized: !!localStorage.getItem("token"),
   token: localStorage.getItem("token"),
   setToken: (token) => set({ isAuthorized: true, token }),
   logout: () => set({ isAuthorized: false, token: null }),
