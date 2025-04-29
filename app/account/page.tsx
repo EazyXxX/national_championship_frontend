@@ -1,11 +1,18 @@
 "use client";
 
+import { useRef, useState } from "react";
+import { useQuery, useMutation } from "@apollo/client";
 import { ME_QUERY } from "@/features/account/models/query/queries";
-import { useQuery } from "@apollo/client";
+import { UPDATE_AVATAR_MUTATION } from "./models/mutation/mutations";
+import { toast } from "sonner";
 import Image from "next/image";
+import { Pencil } from "lucide-react";
 
 export default function Account() {
-  const { data: meData, loading, error } = useQuery(ME_QUERY);
+  const { data: meData, loading, error, refetch } = useQuery(ME_QUERY);
+  const [updateAvatar] = useMutation(UPDATE_AVATAR_MUTATION);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isHovering, setIsHovering] = useState(false);
 
   if (loading) {
     return (
@@ -33,23 +40,70 @@ export default function Account() {
 
   const { name, email, avatar, createdAt } = meData.me;
 
+  const handleAvatarClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      const base64 = await toBase64(file);
+      await updateAvatar({ variables: { avatar: base64 } });
+      toast.success("Аватар обновлён!");
+      refetch();
+    } catch (err) {
+      console.error(err);
+      toast.error("Ошибка при обновлении аватара");
+    }
+  };
+
+  const toBase64 = (file: File) =>
+    new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = (error) => reject(error);
+    });
+
   return (
     <main className="p-10 flex justify-center">
       <div className="bg-white dark:bg-zinc-900 shadow-lg rounded-2xl p-8 w-full max-w-2xl">
-        <div className="flex items-center gap-6 mb-8">
-          {avatar ? (
-            <Image
-              src={avatar}
-              alt="Аватар пользователя"
-              width={96}
-              height={96}
-              className="rounded-full object-cover"
-            />
-          ) : (
-            <div className="w-24 h-24 rounded-full bg-gray-300 dark:bg-zinc-700 flex items-center justify-center text-3xl font-semibold text-white">
-              {name?.charAt(0).toUpperCase()}
-            </div>
-          )}
+        <div className="flex items-center gap-6 mb-8 relative">
+          <input
+            type="file"
+            accept="image/*"
+            ref={fileInputRef}
+            onChange={handleFileChange}
+            className="hidden"
+          />
+          <div
+            className="relative cursor-pointer group"
+            onClick={handleAvatarClick}
+            onMouseEnter={() => setIsHovering(true)}
+            onMouseLeave={() => setIsHovering(false)}
+          >
+            {avatar ? (
+              <Image
+                src={avatar}
+                alt="Аватар пользователя"
+                width={96}
+                height={96}
+                className="rounded-full object-cover"
+              />
+            ) : (
+              <div className="w-24 h-24 rounded-full bg-gray-300 dark:bg-zinc-700 flex items-center justify-center text-3xl font-semibold text-white">
+                {name?.charAt(0).toUpperCase()}
+              </div>
+            )}
+            {isHovering && (
+              <div className="absolute inset-0 bg-black bg-opacity-40 rounded-full flex items-center justify-center">
+                <Pencil className="text-white w-6 h-6" />
+              </div>
+            )}
+          </div>
+
           <div>
             <h1 className="text-2xl font-bold">{name}</h1>
             <p className="text-gray-500 dark:text-gray-400">{email}</p>

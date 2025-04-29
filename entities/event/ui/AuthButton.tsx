@@ -38,7 +38,7 @@ const AuthButton = () => {
           </Button>
         </DialogTrigger>
       )}
-      <DialogContent className="sm:max-w-[550px] h-[480px]">
+      <DialogContent className="sm:max-w-[550px] h-[500px]">
         <DialogHeader>
           <DialogTitle>Авторизация</DialogTitle>
         </DialogHeader>

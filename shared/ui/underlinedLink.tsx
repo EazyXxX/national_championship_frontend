@@ -7,7 +7,9 @@ const linkStyles = cva(
   {
     variants: {
       variant: {
-        default: "text-white hover:no-underline hover:text-gray-300",
+        default:
+          "text-black hover:no-underline hover:text-gray-700 dark:hover:text-gray-200",
+        light: "text-white hover:no-underline hover:text-gray-300",
         primary: "text-blue-500 hover:no-underline hover:text-blue-700",
       },
     },

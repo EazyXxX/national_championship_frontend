@@ -9,7 +9,11 @@ const Footer = () => {
     <footer className="h-30 bg-gradient-to-br from-[var(--main-blue)] to-[var(--secondary-blue)] px-5 grid grid-cols-3 items-center">
       <div className="flex items-center justify-center">
         <p className="text-white text-base font-normal">Связаться с нами:</p>
-        <UnderlinedLink href={`mailto:${Email}`} variant="default">
+        <UnderlinedLink
+          className="text-white"
+          href={`mailto:${Email}`}
+          variant="light"
+        >
           {Email}
         </UnderlinedLink>
       </div>
