@@ -45,7 +45,7 @@ const events = [
 
 const CardGroup = () => {
   return (
-    <div className="w-full place-items-center grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 xl:text-red-500 grid-cols-5-xl2 gap-8">
+    <div className="w-full place-items-center grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-8">
       {events.map((event) => (
         <EventCard key={event.id} event={event} />
       ))}

@@ -6,9 +6,9 @@ const Email = "pankration.rostovregion@gmail.com";
 
 const Footer = () => {
   return (
-    <footer className="h-30 bg-gradient-to-br from-[var(--main-blue)] to-[var(--secondary-blue)] px-5 grid grid-cols-3 items-center">
-      <div className="flex items-center justify-center">
-        <p className="text-white text-base font-normal">Связаться с нами:</p>
+    <footer className="bg-gradient-to-br from-[var(--main-blue)] to-[var(--secondary-blue)] px-5 py-8 flex flex-col lg:flex-row items-center lg:items-start justify-center lg:justify-between gap-y-6 lg:gap-y-0 lg:gap-x-8 text-center lg:text-left">
+      <div className="flex flex-col lg:flex-row items-center gap-2 md:gap-4">
+        <p className="text-white text-base font-normal mb-2 md:mb-0">Связаться с нами:</p>
         <UnderlinedLink
           className="text-white"
           href={`mailto:${Email}`}
@@ -17,7 +17,7 @@ const Footer = () => {
           {Email}
         </UnderlinedLink>
       </div>
-      <div className="flex gap-4 justify-center">
+      <div className="flex gap-4 justify-center lg:justify-center">
         <Link
           href="https://vk.com/tgn2012"
           className="flex items-center hover:opacity-80 transition-opacity duration-300"
@@ -55,7 +55,7 @@ const Footer = () => {
           />
         </Link>
       </div>
-      <div className="flex justify-center">
+      <div className="flex justify-center lg:justify-center">
         <p className="text-xs max-w-100 text-[var(--common-white)]">
           © 2025 Ростовская областная спортивная общественная организация
           &quot;Федерация Панкратиона&quot;. Все права защищены

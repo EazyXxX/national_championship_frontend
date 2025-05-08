@@ -8,17 +8,17 @@ const Header = () => {
   return (
     <header className="h-40 bg-gradient-to-br from-[var(--main-red)] to-[var(--secondary-red)] px-5 flex items-center justify-between">
       <div className="flex items-center gap-6 text-lg">
-        <Link href="/">
+        <Link href="/" className="shrink-0">
           <Image
             width="140"
             height="140"
             alt="logo"
             src="/pankr_logo.png"
-            className="max-w-full"
+            className="max-w-[120px] lg:max-w-[140px] transition-opacity duration-200 hover:opacity-88"
           />
         </Link>
         <div
-          className="pb-2"
+          className="pb-2 hidden sm:block"
           style={{
             textShadow: "2px 2px 4px rgba(0, 0, 0, 0.3)",
           }}
