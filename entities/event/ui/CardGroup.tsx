@@ -1,54 +1,55 @@
+'use client'
 import { EventCard } from "./EventCard";
+import { GET_ALL_EVENTS } from "../model/queries";
+import { useQuery } from "@apollo/client";
+import { CreateEventCard } from "./CreateEventCard";
 
-const events = [
-  {
-    id: 1,
-    title: "Турнир по боксу",
-    date: "10 апреля 2025",
-    link: "/events/1",
-    image: "/mock.jpg",
-    address: "Спортивный комплекс, Москва, ул. Ленина, 45",
-  },
-  {
-    id: 2,
-    title: "Соревнования по дзюдо",
-    date: "15 мая 2025",
-    link: "/events/2",
-    image: "/mock.jpg",
-    address: "Дворец спорта, Санкт-Петербург, пр. Невский, 78",
-  },
-  {
-    id: 3,
-    title: "Чемпионат по MMA",
-    date: "22 июня 2025",
-    link: "/events/3",
-    image: "/mock.jpg",
-    address: "Арена MMA, Казань, ул. Победы, 10",
-  },
-  {
-    id: 4,
-    title: "Кубок по каратэ",
-    date: "5 июля 2025",
-    link: "/events/4",
-    image: "/mock.jpg",
-    address: "Спортивный зал, Екатеринбург, ул. Каратэ, 12",
-  },
-  {
-    id: 5,
-    title: "Соревнования по самбо",
-    date: "10 августа 2025",
-    link: "/events/5",
-    image: "/mock.jpg",
-    address: "Спортивный комплекс, Новосибирск, ул. Победы, 33",
-  },
-];
+type Event = {
+  id: number;
+  title: string;
+  date: string;
+  imageUrl: string;
+  location: string;
+};
 
 const CardGroup = () => {
+  const { data, loading, error } = useQuery(GET_ALL_EVENTS);
+
+  if (loading) {
+    return <div>Загрузка событий...</div>;
+  }
+
+  if (error) {
+    return <div>Ошибка при загрузке событий: {error.message}</div>;
+  }
+
+  // Fallback
+  const events = data?.events || [];
+
+  const getImageUrl = (url: string) => {
+    if (!url) return "/pankr_logo.png";
+    
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+      return url;
+    }
+    
+    return url.startsWith('/') ? url : `/${url}`;
+  };
+
   return (
     <div className="w-full place-items-center grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-8">
-      {events.map((event) => (
-        <EventCard key={event.id} event={event} />
+      {events.map((event: Event) => (
+        <EventCard 
+          key={event.id} 
+          event={{
+            ...event,
+            imageUrl: getImageUrl(event.imageUrl),
+            link: `/events/${event.id}`,
+            title: (event.title[0].toUpperCase() + event.title.slice(1).toLowerCase()).trim()
+          }} 
+        />
       ))}
+      <CreateEventCard />
     </div>
   );
 };
