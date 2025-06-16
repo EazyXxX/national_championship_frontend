@@ -1,15 +1,16 @@
 import { create } from "zustand";
-import { Permission } from "../model/types";
+import { useAuthStore } from "@/features/auth/model/auth.store";
 
 interface PermissionsState {
- permissions: Permission[];
- setPermissions: (permissions: Permission[]) => void;
- hasPermission: (permissionId: string) => boolean;
+  isAuth: boolean;
+  isAdmin: boolean;
 }
 
-export const usePermissionsStore = create<PermissionsState>((set, get) => ({
-  permissions: [],
-  setPermissions: (permissions) => set({ permissions }),
-  hasPermission: (permissionId) => get().permissions.some((p) => p.id === permissionId
-  )
-}))
+export const usePermissionsStore = create<PermissionsState>(() => ({
+  isAuth: useAuthStore.getState().isAuthorized,
+  isAdmin: true,
+}));
+
+useAuthStore.subscribe((state) => {
+  usePermissionsStore.setState({ isAuth: state.isAuthorized });
+});
