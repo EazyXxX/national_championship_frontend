@@ -12,3 +12,18 @@ export const GET_ALL_EVENTS = gql`
     }
   }
 `;
+
+export const GET_EVENT = gql`
+query Event($eventId: ID!) {
+  event(id: $eventId) {
+    id
+    title
+    description
+    date
+    location
+    imageUrl
+    createdAt
+    updatedAt
+  }
+}
+`;

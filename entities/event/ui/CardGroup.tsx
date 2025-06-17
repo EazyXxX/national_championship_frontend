@@ -39,9 +39,9 @@ const CardGroup = () => {
   };
 
   return (
-    <div className="w-full place-items-center grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-8">
-      <div className="flex-col">
-        {events.length === 0 ? <h3 className="mb-10">Зарегистрированных событий нет</h3> : null}
+    <>
+      {events.length === 0 ? <h3 className="mb-10">Зарегистрированных событий нет</h3> : null}
+      <div className="w-full place-items-center grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-8">
         {events.map((event: Event) => (
           <EventCard
             key={event.id}
@@ -55,7 +55,7 @@ const CardGroup = () => {
         ))}
         {isAuth && isAdmin ? <CreateEventCard /> : null}
       </div>
-    </div>
+    </>
   );
 };
 

@@ -13,7 +13,7 @@ const eslintConfig = [
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   {
     rules: {
-      "indent": ["error", 2],
+      "@typescript-eslint/indent": ["error", 2],
       "no-tabs": "error",
       "no-mixed-spaces-and-tabs": "error",
       "no-trailing-spaces": "error",

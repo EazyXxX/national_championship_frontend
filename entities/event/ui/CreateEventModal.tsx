@@ -8,6 +8,20 @@ import { Label } from "@/shared/ui/label";
 import { Textarea } from "@/shared/ui/textarea";
 import { useMutation } from "@apollo/client";
 import { CREATE_EVENT } from "../model/mutations";
+import { GET_ALL_EVENTS } from "../model/queries";
+
+type Event = {
+  id: number;
+  title: string;
+  date: string;
+  imageUrl: string;
+  location: string;
+  description: string;
+};
+
+type EventsData = {
+  events: Event[];
+};
 
 type CreateEventModalProps = {
   isOpen: boolean;
@@ -34,7 +48,17 @@ export function CreateEventModal({ isOpen, onClose }: CreateEventModalProps) {
         description: ""
       });
     },
-    refetchQueries: ['GetAllEvents']
+    update: (cache, { data: { createEvent } }) => {
+      const existingEvents = cache.readQuery<EventsData>({ query: GET_ALL_EVENTS });
+      if (existingEvents) {
+        cache.writeQuery<EventsData>({
+          query: GET_ALL_EVENTS,
+          data: {
+            events: [...existingEvents.events, createEvent]
+          }
+        });
+      }
+    }
   });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -50,7 +74,7 @@ export function CreateEventModal({ isOpen, onClose }: CreateEventModalProps) {
     try {
       // Преобразуем дату в формат ISO
       const formattedDate = new Date(formData.date).toISOString();
-      
+
       await createEvent({
         variables: {
           title: formData.title,
@@ -82,7 +106,7 @@ export function CreateEventModal({ isOpen, onClose }: CreateEventModalProps) {
               required
             />
           </div>
-          
+
           <div className="space-y-2">
             <Label htmlFor="date">Дата</Label>
             <Input
@@ -139,4 +163,4 @@ export function CreateEventModal({ isOpen, onClose }: CreateEventModalProps) {
       </DialogContent>
     </Dialog>
   );
-} 
+}

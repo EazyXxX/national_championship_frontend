@@ -11,23 +11,25 @@ import { DeleteEventModal } from "./DeleteEventModal";
 import { EditEventModal } from "./EditEventModal";
 import { Button } from "@/shared/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
+import { usePermissionsStore } from "@/entities/user/permissions/store/permissionsStore";
 
 const DEFAULT_IMAGE = "/mock.jpg";
 
 const isValidImageUrl = (url: string): boolean => {
   try {
     const parsedUrl = new URL(url);
-    return parsedUrl.protocol.startsWith('http') && 
-           (parsedUrl.pathname.endsWith('.jpg') || 
-            parsedUrl.pathname.endsWith('.jpeg') || 
-            parsedUrl.pathname.endsWith('.png') || 
-            parsedUrl.pathname.endsWith('.webp'));
+    return parsedUrl.protocol.startsWith('http') &&
+      (parsedUrl.pathname.endsWith('.jpg') ||
+        parsedUrl.pathname.endsWith('.jpeg') ||
+        parsedUrl.pathname.endsWith('.png') ||
+        parsedUrl.pathname.endsWith('.webp'));
   } catch {
     return false;
   }
 };
 
 export function EventCard({ event }: EventCardProps) {
+  const { isAdmin } = usePermissionsStore();
   const [imgSrc, setImgSrc] = useState(() => {
     // Проверяем валидность URL при инициализации
     return isValidImageUrl(event.imageUrl) ? event.imageUrl : DEFAULT_IMAGE;
@@ -55,7 +57,7 @@ export function EventCard({ event }: EventCardProps) {
   return (
     <>
       <Card className="relative w-full sm:max-w-80 h-100 border border-[var(--card-border)] dark:border-border bg-gradient-to-b from-[var(--card-background)] to-[var(--gradient-card-background)] transition-shadow duration-200 shadow-[0px_2px_6px_rgba(0,0,0,0.08)] dark:shadow-[0px_2px_6px_rgba(255,255,255,0.06)] hover:shadow-[0px_4px_10px_rgba(0,0,0,0.15),_0px_8px_20px_rgba(0,0,0,0.1)] dark:hover:shadow-[0px_4px_10px_rgba(255,255,255,0.08),_0px_8px_20px_rgba(255,255,255,0.05)] group">
-        <Popover open={isPopoverOpen} onOpenChange={setIsPopoverOpen}>
+        {isAdmin ? <Popover open={isPopoverOpen} onOpenChange={setIsPopoverOpen}>
           <PopoverTrigger asChild>
             <Button
               variant="ghost"
@@ -85,7 +87,7 @@ export function EventCard({ event }: EventCardProps) {
               </Button>
             </div>
           </PopoverContent>
-        </Popover>
+        </Popover> : null}
         <CardHeader>
           <div>
             <Link href={event.link} key={event.id}>
@@ -100,9 +102,7 @@ export function EventCard({ event }: EventCardProps) {
                   alt={event.title}
                   width={400}
                   height={300}
-                  className={`w-full h-48 object-cover rounded-t-lg transition-opacity duration-200 ${
-                    isLoading ? 'opacity-0' : 'opacity-100'
-                  }`}
+                  className={`w-full h-48 object-cover rounded-t-lg transition-opacity duration-200 ${isLoading ? 'opacity-0' : 'opacity-100'}`}
                   onError={handleImageError}
                   onLoad={() => setIsLoading(false)}
                 />
