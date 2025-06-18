@@ -45,9 +45,9 @@ export function DeleteEventModal({ isOpen, onClose, eventId, eventName }: Delete
           <Button type="button" variant="outline" onClick={onClose}>
             Отмена
           </Button>
-          <Button 
-            type="button" 
-            variant="destructive" 
+          <Button
+            type="button"
+            variant="destructive"
             onClick={handleDelete}
             disabled={loading}
           >

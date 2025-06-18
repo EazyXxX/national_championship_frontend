@@ -11,6 +11,7 @@ import { formatDate } from "@/shared/lib/date/formatDate";
 import { Button } from "@/shared/ui/button";
 import { toast } from "sonner";
 import { GET_ME } from "@/entities/user/model/queries";
+import { usePermissionsStore } from "@/entities/user/permissions/store/permissionsStore";
 
 const Event = () => {
  const params = useParams();
@@ -27,6 +28,8 @@ const Event = () => {
  });
 
  const { data: meData } = useQuery(GET_ME);
+
+ const { isAuth } = usePermissionsStore();
 
  const [registerForEvent] = useMutation(REGISTER_FOR_EVENT, {
   onCompleted: () => {
@@ -159,30 +162,30 @@ const Event = () => {
      </div>
     </div>
 
-    <div className="mt-8 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8">
+    {isAuth && <div className="mt-8 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8">
      <div className="flex justify-center">
-      {isRegistered ? (
-       <Button
-        onClick={() => setIsUnregisterModalOpen(true)}
-        variant="destructive"
-       >
-        Отозвать регистрацию
-       </Button>
+      isRegistered ? (
+      <Button
+       onClick={() => setIsUnregisterModalOpen(true)}
+       variant="destructive"
+      >
+       Отозвать регистрацию
+      </Button>
       ) : (
-       <Button
-        onClick={() => setIsModalOpen(true)}
-        variant="default"
-       >
-        Зарегистрироваться на событие
-       </Button>
-      )}
+      <Button
+       onClick={() => setIsModalOpen(true)}
+       variant="default"
+      >
+       Зарегистрироваться на событие
+      </Button>
+      )
      </div>
-    </div>
+    </div>}
 
     <div className="mt-8 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8">
-     <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-6">
+     {participants.length > 0 && <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-6">
       Зарегистрированные участники:
-     </h2>
+     </h2>}
      <div className="space-y-4">
       {participants.map((participant: EventParticipant) => (
        <Link
