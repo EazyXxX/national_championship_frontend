@@ -6,6 +6,7 @@ import { useQuery, useMutation } from "@apollo/client";
 import React, { useState } from "react";
 import { useParams } from "next/navigation";
 import Image from "next/image";
+import Link from "next/link";
 import { formatDate } from "@/shared/lib/date/formatDate";
 import { Button } from "@/shared/ui/button";
 import { toast } from "sonner";
@@ -95,14 +96,13 @@ const Event = () => {
   }
  };
 
- // Проверяем, зарегистрирован ли текущий пользователь
  const isRegistered = participants.some((participant: EventParticipant) => participant.id === currentUserId);
 
  return (
   <div className="min-h-screen bg-[var(--background)] dark:bg-gray-900 py-12">
    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     <div className="flex flex-col xl:flex-row gap-8">
-     <div className="w-full xl:w-1/2 bg-white dark:bg-gray-800 rounded-lg shadow-lg overflow-hidden">
+     <div className="max-h-[900px] w-full xl:w-1/2 bg-white dark:bg-gray-800 rounded-lg shadow-lg overflow-hidden">
       <div className="relative h-96 w-full">
        <Image
         src={'/mock.jpg'}
@@ -147,7 +147,7 @@ const Event = () => {
       </div>
      </div>
 
-     <div className="w-full xl:w-1/2 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8 overflow-auto">
+     <div className="max-h-[900px] w-full xl:w-1/2 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8 overflow-auto">
       <div className="prose dark:prose-invert max-w-none">
        <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-4">
         Описание
@@ -185,9 +185,10 @@ const Event = () => {
      </h2>
      <div className="space-y-4">
       {participants.map((participant: EventParticipant) => (
-       <div
+       <Link
         key={participant.id}
-        className="flex items-center gap-4 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg"
+        href={`/profile/${participant.id}`}
+        className="flex items-center gap-4 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors cursor-pointer"
        >
         <div className="relative w-12 h-12 rounded-full overflow-hidden">
          <Image
@@ -202,7 +203,7 @@ const Event = () => {
           {participant.name}
          </h3>
         </div>
-       </div>
+       </Link>
       ))}
       {participants.length === 0 && (
        <p className="text-gray-500 dark:text-gray-400 text-center py-4">

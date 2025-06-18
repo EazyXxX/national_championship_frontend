@@ -13,3 +13,17 @@ query Me {
   }
 }
 `;
+
+export const GET_USER = gql`
+  query GetUser($userId: ID!) {
+    user(id: $userId) {
+      id
+      name
+      email
+      avatar
+      createdAt
+      updatedAt
+      isAdmin
+    }
+  }
+`;
