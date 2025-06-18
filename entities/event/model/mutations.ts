@@ -33,3 +33,29 @@ export const DELETE_EVENT = gql`
     }
   }
 `;
+
+export const REGISTER_FOR_EVENT = gql`
+  mutation Mutation($eventId: ID!) {
+    registerForEvent(eventId: $eventId) {
+      event {
+        id
+        title
+      }
+    }
+  }
+`;
+
+export const UNREGISTER_FROM_EVENT = gql`
+  mutation UnregisterFromEvent($eventId: ID!) {
+    unregisterFromEvent(eventId: $eventId) {
+      event {
+        title
+        id
+      }
+      user {
+        name
+        id
+      }
+    }
+  }
+`;

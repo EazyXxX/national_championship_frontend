@@ -1,20 +1,57 @@
 'use client'
-import { GET_EVENT } from "@/entities/event/model/queries";
-import { useQuery } from "@apollo/client";
-import React from "react";
+import { GET_EVENT, GET_EVENT_PARTICIPANTS } from "@/entities/event/model/queries";
+import { REGISTER_FOR_EVENT, UNREGISTER_FROM_EVENT } from "@/entities/event/model/mutations";
+import { EventParticipant } from "@/entities/event/model/types";
+import { useQuery, useMutation } from "@apollo/client";
+import React, { useState } from "react";
 import { useParams } from "next/navigation";
 import Image from "next/image";
 import { formatDate } from "@/shared/lib/date/formatDate";
+import { Button } from "@/shared/ui/button";
+import { toast } from "sonner";
+import { GET_ME } from "@/entities/user/model/queries";
 
 const Event = () => {
  const params = useParams();
  const id = params.id as string;
+ const [isModalOpen, setIsModalOpen] = useState(false);
+ const [isUnregisterModalOpen, setIsUnregisterModalOpen] = useState(false);
 
- const { data, loading, error } = useQuery(GET_EVENT, {
+ const { data: eventData, loading: eventLoading, error: eventError } = useQuery(GET_EVENT, {
   variables: { eventId: id }
  });
 
- if (loading) {
+ const { data: participantsData, loading: participantsLoading, refetch: refetchParticipants } = useQuery(GET_EVENT_PARTICIPANTS, {
+  variables: { eventId: id }
+ });
+
+ const { data: meData } = useQuery(GET_ME);
+
+ const [registerForEvent] = useMutation(REGISTER_FOR_EVENT, {
+  onCompleted: () => {
+   setIsModalOpen(false);
+   refetchParticipants();
+   toast("Успешно! ✅", { description: "Вы зарегистрированы на событие." });
+  },
+  onError: (error) => {
+   toast("Ошибка", { description: error.message || "Не удалось зарегистрироваться на событие." });
+   console.error('Registration error:', error);
+  }
+ });
+
+ const [unregisterFromEvent] = useMutation(UNREGISTER_FROM_EVENT, {
+  onCompleted: () => {
+   setIsUnregisterModalOpen(false);
+   refetchParticipants();
+   toast("Успешно! ✅", { description: "Регистрация на событие отменена." });
+  },
+  onError: (error) => {
+   toast("Ошибка", { description: error.message || "Не удалось отменить регистрацию на событие." });
+   console.error('Unregistration error:', error);
+  }
+ });
+
+ if (eventLoading || participantsLoading) {
   return (
    <div className="min-h-screen flex items-center justify-center">
     <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
@@ -22,17 +59,19 @@ const Event = () => {
   );
  }
 
- if (error) {
+ if (eventError) {
   return (
    <div className="min-h-screen flex items-center justify-center">
     <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
-     <p>Ошибка: {error.message}</p>
+     <p>Ошибка: {eventError.message}</p>
     </div>
    </div>
   );
  }
 
- const event = data?.event;
+ const event = eventData?.event;
+ const participants = participantsData?.eventParticipants || [];
+ const currentUserId = meData?.me?.id;
 
  if (!event) {
   return (
@@ -43,6 +82,21 @@ const Event = () => {
    </div>
   );
  }
+
+ const handleModalClick = (e: React.MouseEvent) => {
+  if (e.target === e.currentTarget) {
+   setIsModalOpen(false);
+  }
+ };
+
+ const handleUnregisterModalClick = (e: React.MouseEvent) => {
+  if (e.target === e.currentTarget) {
+   setIsUnregisterModalOpen(false);
+  }
+ };
+
+ // Проверяем, зарегистрирован ли текущий пользователь
+ const isRegistered = participants.some((participant: EventParticipant) => participant.id === currentUserId);
 
  return (
   <div className="min-h-screen bg-[var(--background)] dark:bg-gray-900 py-12">
@@ -93,7 +147,7 @@ const Event = () => {
       </div>
      </div>
 
-     <div className="w-full xl:w-1/2 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8">
+     <div className="w-full xl:w-1/2 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8 overflow-auto">
       <div className="prose dark:prose-invert max-w-none">
        <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-4">
         Описание
@@ -104,7 +158,136 @@ const Event = () => {
       </div>
      </div>
     </div>
+
+    <div className="mt-8 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8">
+     <div className="flex justify-center">
+      {isRegistered ? (
+       <Button
+        onClick={() => setIsUnregisterModalOpen(true)}
+        variant="destructive"
+       >
+        Отозвать регистрацию
+       </Button>
+      ) : (
+       <Button
+        onClick={() => setIsModalOpen(true)}
+        variant="default"
+       >
+        Зарегистрироваться на событие
+       </Button>
+      )}
+     </div>
+    </div>
+
+    <div className="mt-8 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8">
+     <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-6">
+      Зарегистрированные участники:
+     </h2>
+     <div className="space-y-4">
+      {participants.map((participant: EventParticipant) => (
+       <div
+        key={participant.id}
+        className="flex items-center gap-4 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg"
+       >
+        <div className="relative w-12 h-12 rounded-full overflow-hidden">
+         <Image
+          src={participant.avatar || '/mock.jpg'}
+          alt={participant.name}
+          fill
+          className="object-cover"
+         />
+        </div>
+        <div className="flex-1">
+         <h3 className="font-medium text-gray-900 dark:text-white">
+          {participant.name}
+         </h3>
+        </div>
+       </div>
+      ))}
+      {participants.length === 0 && (
+       <p className="text-gray-500 dark:text-gray-400 text-center py-4">
+        Пока нет зарегистрированных участников
+       </p>
+      )}
+     </div>
+    </div>
    </div>
+
+   {isModalOpen && (
+    <div
+     className="fixed inset-0 bg-[var(--background)]/80 backdrop-blur-sm flex items-center justify-center z-50"
+     onClick={handleModalClick}
+    >
+     <div className="bg-[var(--card)] border border-[var(--border)] rounded-lg p-6 max-w-md w-full mx-4">
+      <div className="flex flex-col gap-4">
+       <h3 className="text-xl font-semibold text-[var(--foreground)]">
+        Подтверждение регистрации
+       </h3>
+       <p className="text-[var(--muted-foreground)]">
+        Вы уверены, что хотите зарегистрироваться на событие "{event.title}"?
+       </p>
+       <div className="flex justify-end gap-3 mt-2">
+        <Button
+         onClick={() => setIsModalOpen(false)}
+         variant="outline"
+        >
+         Отмена
+        </Button>
+        <Button
+         onClick={() => {
+          registerForEvent({
+           variables: {
+            eventId: id
+           }
+          });
+         }}
+         variant="default"
+        >
+         Подтвердить
+        </Button>
+       </div>
+      </div>
+     </div>
+    </div>
+   )}
+
+   {isUnregisterModalOpen && (
+    <div
+     className="fixed inset-0 bg-[var(--background)]/80 backdrop-blur-sm flex items-center justify-center z-50"
+     onClick={handleUnregisterModalClick}
+    >
+     <div className="bg-[var(--card)] border border-[var(--border)] rounded-lg p-6 max-w-md w-full mx-4">
+      <div className="flex flex-col gap-4">
+       <h3 className="text-xl font-semibold text-[var(--foreground)]">
+        Подтверждение отмены регистрации
+       </h3>
+       <p className="text-[var(--muted-foreground)]">
+        Вы уверены, что хотите отменить регистрацию на событие "{event.title}"?
+       </p>
+       <div className="flex justify-end gap-3 mt-2">
+        <Button
+         onClick={() => setIsUnregisterModalOpen(false)}
+         variant="outline"
+        >
+         Отмена
+        </Button>
+        <Button
+         onClick={() => {
+          unregisterFromEvent({
+           variables: {
+            eventId: id
+           }
+          });
+         }}
+         variant="destructive"
+        >
+         Подтвердить
+        </Button>
+       </div>
+      </div>
+     </div>
+    </div>
+   )}
   </div>
  );
 }

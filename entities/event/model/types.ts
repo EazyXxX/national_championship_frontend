@@ -8,4 +8,11 @@ export type EventCardProps = {
     location: string;
     description?: string;
   };
-}; 
+};
+
+export interface EventParticipant {
+  id: string;
+  name: string;
+  isAdmin: boolean;
+  avatar?: string;
+} 

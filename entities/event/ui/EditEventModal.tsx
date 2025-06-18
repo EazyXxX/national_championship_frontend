@@ -45,7 +45,7 @@ export function EditEventModal({ isOpen, onClose, eventId, eventName, initialDat
     e.preventDefault();
     try {
       const formattedDate = new Date(formData.date).toISOString();
-      
+
       await updateEvent({
         variables: {
           id: eventId,
@@ -63,7 +63,7 @@ export function EditEventModal({ isOpen, onClose, eventId, eventName, initialDat
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-[600px] overflow-auto max-h-[90vh]">
         <DialogHeader>
           <DialogTitle>Редактировать событие {eventName}</DialogTitle>
         </DialogHeader>
@@ -78,7 +78,7 @@ export function EditEventModal({ isOpen, onClose, eventId, eventName, initialDat
               required
             />
           </div>
-          
+
           <div className="space-y-2">
             <Label htmlFor="date">Дата</Label>
             <Input
