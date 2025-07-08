@@ -31,7 +31,7 @@ const Header = () => {
           </h1>
         </div>
       </div>
-      <MainNavigation />
+      {/* <MainNavigation /> */}
       <div className="flex gap-5">
         <AuthButton />
         <ThemeToggle />

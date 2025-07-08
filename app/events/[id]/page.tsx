@@ -164,21 +164,21 @@ const Event = () => {
 
     {isAuth && <div className="mt-8 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8">
      <div className="flex justify-center">
-      isRegistered ? (
-      <Button
-       onClick={() => setIsUnregisterModalOpen(true)}
-       variant="destructive"
-      >
-       Отозвать регистрацию
-      </Button>
+      {isRegistered ? (
+       <Button
+        onClick={() => setIsUnregisterModalOpen(true)}
+        variant="destructive"
+       >
+        Отозвать регистрацию
+       </Button>
       ) : (
-      <Button
-       onClick={() => setIsModalOpen(true)}
-       variant="default"
-      >
-       Зарегистрироваться на событие
-      </Button>
-      )
+       <Button
+        onClick={() => setIsModalOpen(true)}
+        variant="default"
+       >
+        Зарегистрироваться на событие
+       </Button>
+      )}
      </div>
     </div>}
 
