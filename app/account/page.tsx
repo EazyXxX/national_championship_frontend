@@ -6,7 +6,7 @@ import { ME_QUERY } from "@/features/account/models/query/queries";
 import { UPDATE_AVATAR_MUTATION } from "./models/mutation/mutations";
 import { toast } from "sonner";
 import Image from "next/image";
-import { Pencil, User } from "lucide-react";
+import { Pencil, User, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/shared/ui/button";
 import { useAuthStore } from "@/features/auth/model/auth.store";
@@ -76,7 +76,7 @@ export default function Account() {
               className="hidden"
             />
             <div
-              className="relative cursor-pointer group"
+              className="relative cursor-pointer group w-24 h-24"
               onClick={handleAvatarClick}
               onMouseEnter={() => setIsHovering(true)}
               onMouseLeave={() => setIsHovering(false)}
@@ -85,18 +85,17 @@ export default function Account() {
                 <Image
                   src={avatar}
                   alt="Аватар пользователя"
-                  width={96}
-                  height={96}
+                  fill
                   className="rounded-full object-cover"
                 />
               ) : (
-                <div className="w-24 h-24 rounded-full bg-gray-300 dark:bg-zinc-700 flex items-center justify-center">
+                <div className="w-full h-full rounded-full bg-gray-300 dark:bg-zinc-700 flex items-center justify-center">
                   <User className="w-12 h-12 text-white opacity-80" />
                 </div>
               )}
               {isHovering && (
                 <div className="absolute inset-0 bg-black bg-opacity-40 rounded-full flex items-center justify-center">
-                  <Pencil className="text-white w-6 h-6" />
+                  <Upload className="text-white w-6 h-6" />
                 </div>
               )}
             </div>

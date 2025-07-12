@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
@@ -9,6 +9,8 @@ import { Textarea } from "@/shared/ui/textarea";
 import { useMutation } from "@apollo/client";
 import { CREATE_EVENT } from "../model/mutations";
 import { GET_ALL_EVENTS } from "../model/queries";
+import { Upload, X } from "lucide-react";
+import { toast } from "sonner";
 
 type Event = {
   id: number;
@@ -33,9 +35,12 @@ export function CreateEventModal({ isOpen, onClose }: CreateEventModalProps) {
     title: "",
     date: "",
     location: "",
-    imageUrl: "",
     description: ""
   });
+
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [createEvent, { loading }] = useMutation(CREATE_EVENT, {
     onCompleted: () => {
@@ -44,9 +49,9 @@ export function CreateEventModal({ isOpen, onClose }: CreateEventModalProps) {
         title: "",
         date: "",
         location: "",
-        imageUrl: "",
         description: ""
       });
+      setSelectedFile(null);
     },
     update: (cache, { data: { createEvent } }) => {
       const existingEvents = cache.readQuery<EventsData>({ query: GET_ALL_EVENTS });
@@ -69,9 +74,57 @@ export function CreateEventModal({ isOpen, onClose }: CreateEventModalProps) {
     }));
   };
 
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Проверяем тип файла
+    if (!file.type.startsWith('image/')) {
+      toast.error("Пожалуйста, выберите изображение");
+      return;
+    }
+
+    // Проверяем размер файла (5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Размер файла не должен превышать 5MB");
+      return;
+    }
+
+    setSelectedFile(file);
+  };
+
+  const handleRemoveImage = () => {
+    setSelectedFile(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setIsUploading(true);
+
     try {
+      let imageUrl = null;
+
+      // Загружаем изображение только если файл выбран
+      if (selectedFile) {
+        const formData = new FormData();
+        formData.append("avatar", selectedFile);
+
+        const uploadRes = await fetch("http://localhost:5000/upload/avatar", {
+          method: "POST",
+          body: formData,
+        });
+
+        if (!uploadRes.ok) {
+          throw new Error("Ошибка загрузки изображения");
+        }
+
+        const { url } = await uploadRes.json();
+        imageUrl = url;
+      }
+
       // Преобразуем дату в формат ISO
       const formattedDate = new Date(formData.date).toISOString();
 
@@ -81,11 +134,14 @@ export function CreateEventModal({ isOpen, onClose }: CreateEventModalProps) {
           description: formData.description,
           date: formattedDate,
           location: formData.location,
-          imageUrl: formData.imageUrl || null
+          imageUrl: imageUrl
         }
       });
     } catch (error) {
       console.error('Error creating event:', error);
+      toast.error("Ошибка при создании события");
+    } finally {
+      setIsUploading(false);
     }
   };
 
@@ -131,13 +187,58 @@ export function CreateEventModal({ isOpen, onClose }: CreateEventModalProps) {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="imageUrl">URL изображения</Label>
-            <Input
-              id="imageUrl"
-              name="imageUrl"
-              value={formData.imageUrl}
-              onChange={handleChange}
+            <Label>Изображение события</Label>
+            <input
+              type="file"
+              accept="image/*"
+              ref={fileInputRef}
+              onChange={handleFileChange}
+              className="hidden"
             />
+
+            {!selectedFile ? (
+              <div
+                className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-6 text-center cursor-pointer hover:border-gray-400 dark:hover:border-gray-500 transition-colors"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Upload className="w-8 h-8 mx-auto text-gray-400 mb-2" />
+                <p className="text-sm text-gray-500 dark:text-gray-400">
+                  Нажмите для выбора изображения
+                </p>
+                <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
+                  JPG, PNG до 5MB
+                </p>
+              </div>
+            ) : (
+              <div className="relative">
+                <div className="border rounded-lg p-4 bg-gray-50 dark:bg-gray-800">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-2">
+                      <div className="w-8 h-8 bg-blue-100 dark:bg-blue-900 rounded flex items-center justify-center">
+                        <Upload className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                          {selectedFile.name}
+                        </p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                          {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
+                        </p>
+                      </div>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleRemoveImage}
+                      className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="space-y-2">
@@ -155,8 +256,8 @@ export function CreateEventModal({ isOpen, onClose }: CreateEventModalProps) {
             <Button type="button" variant="outline" onClick={onClose}>
               Отмена
             </Button>
-            <Button type="submit" disabled={loading}>
-              {loading ? "Создание..." : "Создать"}
+            <Button type="submit" disabled={loading || isUploading}>
+              {loading || isUploading ? "Создание..." : "Создать"}
             </Button>
           </div>
         </form>

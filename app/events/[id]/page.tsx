@@ -3,7 +3,7 @@ import { GET_EVENT, GET_EVENT_PARTICIPANTS } from "@/entities/event/model/querie
 import { REGISTER_FOR_EVENT, UNREGISTER_FROM_EVENT } from "@/entities/event/model/mutations";
 import { EventParticipant } from "@/entities/event/model/types";
 import { useQuery, useMutation } from "@apollo/client";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -12,12 +12,29 @@ import { Button } from "@/shared/ui/button";
 import { toast } from "sonner";
 import { GET_ME } from "@/entities/user/model/queries";
 import { usePermissionsStore } from "@/entities/user/permissions/store/permissionsStore";
+import { X } from "lucide-react";
+
+const DEFAULT_IMAGE = "/mock.jpg";
+
+const isValidImageUrl = (url: string): boolean => {
+ try {
+  const parsedUrl = new URL(url);
+  return parsedUrl.protocol.startsWith('http') &&
+   (parsedUrl.pathname.endsWith('.jpg') ||
+    parsedUrl.pathname.endsWith('.jpeg') ||
+    parsedUrl.pathname.endsWith('.png') ||
+    parsedUrl.pathname.endsWith('.webp'));
+ } catch {
+  return false;
+ }
+};
 
 const Event = () => {
  const params = useParams();
  const id = params.id as string;
  const [isModalOpen, setIsModalOpen] = useState(false);
  const [isUnregisterModalOpen, setIsUnregisterModalOpen] = useState(false);
+ const [isImageModalOpen, setIsImageModalOpen] = useState(false);
 
  const { data: eventData, loading: eventLoading, error: eventError } = useQuery(GET_EVENT, {
   variables: { eventId: id }
@@ -30,6 +47,20 @@ const Event = () => {
  const { data: meData } = useQuery(GET_ME);
 
  const { isAuth } = usePermissionsStore();
+
+ // Обработка клавиши Escape для закрытия модального окна
+ useEffect(() => {
+  const handleEscape = (e: KeyboardEvent) => {
+   if (e.key === 'Escape') {
+    setIsImageModalOpen(false);
+   }
+  };
+
+  if (isImageModalOpen) {
+   document.addEventListener('keydown', handleEscape);
+   return () => document.removeEventListener('keydown', handleEscape);
+  }
+ }, [isImageModalOpen]);
 
  const [registerForEvent] = useMutation(REGISTER_FOR_EVENT, {
   onCompleted: () => {
@@ -99,21 +130,48 @@ const Event = () => {
   }
  };
 
+ const handleImageModalClick = (e: React.MouseEvent) => {
+  if (e.target === e.currentTarget) {
+   setIsImageModalOpen(false);
+  }
+ };
+
  const isRegistered = participants.some((participant: EventParticipant) => participant.id === currentUserId);
+
+ // Определяем URL изображения события
+ const getEventImageUrl = () => {
+  if (!event.imageUrl) return DEFAULT_IMAGE;
+
+  if (isValidImageUrl(event.imageUrl)) {
+   return event.imageUrl;
+  }
+
+  return DEFAULT_IMAGE;
+ };
+
+ const eventImageUrl = getEventImageUrl();
 
  return (
   <div className="min-h-screen bg-[var(--background)] dark:bg-gray-900 py-12">
    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     <div className="flex flex-col xl:flex-row gap-8">
      <div className="max-h-[900px] w-full xl:w-1/2 bg-white dark:bg-gray-800 rounded-lg shadow-lg overflow-hidden">
-      <div className="relative h-96 w-full">
+      <div
+       className="relative h-96 w-full cursor-pointer group"
+       onClick={() => setIsImageModalOpen(true)}
+      >
        <Image
-        src={'/mock.jpg'}
+        src={eventImageUrl}
         alt={event.title}
         fill
-        className="object-cover"
+        className="object-cover transition-opacity group-hover:opacity-90"
         priority
        />
+       <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all duration-200 flex items-center justify-center">
+        <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 text-white text-sm font-medium bg-black/50 px-3 py-1 rounded">
+         Нажмите для увеличения
+        </div>
+       </div>
       </div>
 
       <div className="p-8">
@@ -289,6 +347,34 @@ const Event = () => {
         </Button>
        </div>
       </div>
+     </div>
+    </div>
+   )}
+
+   {isImageModalOpen && (
+    <div
+     className="fixed inset-0 bg-white/90 dark:bg-black/90 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+     onClick={handleImageModalClick}
+    >
+     <div className="relative max-w-[90vw] max-h-[90vh] w-full h-full flex items-center justify-center">
+      <button
+       onClick={(e) => {
+        e.stopPropagation();
+        setIsImageModalOpen(false);
+       }}
+       className="absolute -top-2 -right-4 z-10 bg-black/70 hover:bg-black/90 text-white rounded-full p-2 transition-all duration-200 hover:opacity-80 cursor-pointer"
+      >
+       <X className="h-5 w-5" />
+      </button>
+      <Image
+       src={eventImageUrl}
+       alt={event.title}
+       width={1200}
+       height={800}
+       className="max-w-full max-h-full object-contain rounded-lg cursor-default bg-white/70 dark:bg-gray-800/20"
+       priority
+       onClick={(e) => e.stopPropagation()}
+      />
      </div>
     </div>
    )}
