@@ -17,369 +17,375 @@ import { X } from "lucide-react";
 const DEFAULT_IMAGE = "/mock.jpg";
 
 const isValidImageUrl = (url: string): boolean => {
- try {
-  const parsedUrl = new URL(url);
-  return parsedUrl.protocol.startsWith('http') &&
-   (parsedUrl.pathname.endsWith('.jpg') ||
-    parsedUrl.pathname.endsWith('.jpeg') ||
-    parsedUrl.pathname.endsWith('.png') ||
-    parsedUrl.pathname.endsWith('.webp'));
- } catch {
-  return false;
- }
+   try {
+      const parsedUrl = new URL(url);
+      return parsedUrl.protocol.startsWith('http') &&
+         (parsedUrl.pathname.endsWith('.jpg') ||
+            parsedUrl.pathname.endsWith('.jpeg') ||
+            parsedUrl.pathname.endsWith('.png') ||
+            parsedUrl.pathname.endsWith('.webp'));
+   } catch {
+      return false;
+   }
 };
 
 const Event = () => {
- const params = useParams();
- const id = params.id as string;
- const [isModalOpen, setIsModalOpen] = useState(false);
- const [isUnregisterModalOpen, setIsUnregisterModalOpen] = useState(false);
- const [isImageModalOpen, setIsImageModalOpen] = useState(false);
+   const params = useParams();
+   const id = params.id as string;
+   const [isModalOpen, setIsModalOpen] = useState(false);
+   const [isUnregisterModalOpen, setIsUnregisterModalOpen] = useState(false);
+   const [isImageModalOpen, setIsImageModalOpen] = useState(false);
 
- const { data: eventData, loading: eventLoading, error: eventError } = useQuery(GET_EVENT, {
-  variables: { eventId: id }
- });
+   const { data: eventData, loading: eventLoading, error: eventError } = useQuery(GET_EVENT, {
+      variables: { eventId: id }
+   });
 
- const { data: participantsData, loading: participantsLoading, refetch: refetchParticipants } = useQuery(GET_EVENT_PARTICIPANTS, {
-  variables: { eventId: id }
- });
+   const { data: participantsData, loading: participantsLoading, refetch: refetchParticipants } = useQuery(GET_EVENT_PARTICIPANTS, {
+      variables: { eventId: id }
+   });
 
- const { data: meData } = useQuery(GET_ME);
+   const { data: meData } = useQuery(GET_ME);
 
- const { isAuth } = usePermissionsStore();
+   const { isAuth } = usePermissionsStore();
 
- // Обработка клавиши Escape для закрытия модального окна
- useEffect(() => {
-  const handleEscape = (e: KeyboardEvent) => {
-   if (e.key === 'Escape') {
-    setIsImageModalOpen(false);
+   // Обработка клавиши Escape для закрытия модального окна
+   useEffect(() => {
+      const handleEscape = (e: KeyboardEvent) => {
+         if (e.key === 'Escape') {
+            setIsImageModalOpen(false);
+         }
+      };
+
+      if (isImageModalOpen) {
+         document.addEventListener('keydown', handleEscape);
+         return () => document.removeEventListener('keydown', handleEscape);
+      }
+   }, [isImageModalOpen]);
+
+   const [registerForEvent] = useMutation(REGISTER_FOR_EVENT, {
+      onCompleted: () => {
+         setIsModalOpen(false);
+         refetchParticipants();
+         toast("Успешно! ✅", { description: "Вы зарегистрированы на событие." });
+      },
+      onError: (error) => {
+         toast("Ошибка", { description: error.message || "Не удалось зарегистрироваться на событие." });
+         console.error('Registration error:', error);
+      }
+   });
+
+   const [unregisterFromEvent] = useMutation(UNREGISTER_FROM_EVENT, {
+      onCompleted: () => {
+         setIsUnregisterModalOpen(false);
+         refetchParticipants();
+         toast("Успешно! ✅", { description: "Регистрация на событие отменена." });
+      },
+      onError: (error) => {
+         toast("Ошибка", { description: error.message || "Не удалось отменить регистрацию на событие." });
+         console.error('Unregistration error:', error);
+      }
+   });
+
+   if (eventLoading || participantsLoading) {
+      return (
+         <div className="min-h-screen flex items-center justify-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+         </div>
+      );
    }
-  };
 
-  if (isImageModalOpen) {
-   document.addEventListener('keydown', handleEscape);
-   return () => document.removeEventListener('keydown', handleEscape);
-  }
- }, [isImageModalOpen]);
+   if (eventError) {
+      return (
+         <div className="min-h-screen flex items-center justify-center">
+            <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
+               <p>Ошибка: {eventError.message}</p>
+            </div>
+         </div>
+      );
+   }
 
- const [registerForEvent] = useMutation(REGISTER_FOR_EVENT, {
-  onCompleted: () => {
-   setIsModalOpen(false);
-   refetchParticipants();
-   toast("Успешно! ✅", { description: "Вы зарегистрированы на событие." });
-  },
-  onError: (error) => {
-   toast("Ошибка", { description: error.message || "Не удалось зарегистрироваться на событие." });
-   console.error('Registration error:', error);
-  }
- });
+   const event = eventData?.event;
+   const participants = participantsData?.eventParticipants || [];
+   const currentUserId = meData?.me?.id;
 
- const [unregisterFromEvent] = useMutation(UNREGISTER_FROM_EVENT, {
-  onCompleted: () => {
-   setIsUnregisterModalOpen(false);
-   refetchParticipants();
-   toast("Успешно! ✅", { description: "Регистрация на событие отменена." });
-  },
-  onError: (error) => {
-   toast("Ошибка", { description: error.message || "Не удалось отменить регистрацию на событие." });
-   console.error('Unregistration error:', error);
-  }
- });
+   if (!event) {
+      return (
+         <div className="min-h-screen flex items-center justify-center">
+            <div className="bg-yellow-100 border border-yellow-400 text-yellow-700 px-4 py-3 rounded">
+               <p>Событие не найдено</p>
+            </div>
+         </div>
+      );
+   }
 
- if (eventLoading || participantsLoading) {
-  return (
-   <div className="min-h-screen flex items-center justify-center">
-    <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
-   </div>
-  );
- }
+   const handleModalClick = (e: React.MouseEvent) => {
+      if (e.target === e.currentTarget) {
+         setIsModalOpen(false);
+      }
+   };
 
- if (eventError) {
-  return (
-   <div className="min-h-screen flex items-center justify-center">
-    <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
-     <p>Ошибка: {eventError.message}</p>
-    </div>
-   </div>
-  );
- }
+   const handleUnregisterModalClick = (e: React.MouseEvent) => {
+      if (e.target === e.currentTarget) {
+         setIsUnregisterModalOpen(false);
+      }
+   };
 
- const event = eventData?.event;
- const participants = participantsData?.eventParticipants || [];
- const currentUserId = meData?.me?.id;
+   const handleImageModalClick = (e: React.MouseEvent) => {
+      if (e.target === e.currentTarget) {
+         setIsImageModalOpen(false);
+      }
+   };
 
- if (!event) {
-  return (
-   <div className="min-h-screen flex items-center justify-center">
-    <div className="bg-yellow-100 border border-yellow-400 text-yellow-700 px-4 py-3 rounded">
-     <p>Событие не найдено</p>
-    </div>
-   </div>
-  );
- }
+   const isRegistered = participants.some((participant: EventParticipant) => participant.id === currentUserId);
 
- const handleModalClick = (e: React.MouseEvent) => {
-  if (e.target === e.currentTarget) {
-   setIsModalOpen(false);
-  }
- };
+   // Определяем URL изображения события
+   const getEventImageUrl = () => {
+      if (!event.imageUrl) return DEFAULT_IMAGE;
 
- const handleUnregisterModalClick = (e: React.MouseEvent) => {
-  if (e.target === e.currentTarget) {
-   setIsUnregisterModalOpen(false);
-  }
- };
+      if (isValidImageUrl(event.imageUrl)) {
+         return event.imageUrl;
+      }
 
- const handleImageModalClick = (e: React.MouseEvent) => {
-  if (e.target === e.currentTarget) {
-   setIsImageModalOpen(false);
-  }
- };
+      return DEFAULT_IMAGE;
+   };
 
- const isRegistered = participants.some((participant: EventParticipant) => participant.id === currentUserId);
+   const eventImageUrl = getEventImageUrl();
 
- // Определяем URL изображения события
- const getEventImageUrl = () => {
-  if (!event.imageUrl) return DEFAULT_IMAGE;
+   return (
+      <div className="min-h-screen bg-[var(--background)] dark:bg-gray-900 py-12">
+         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col xl:flex-row gap-8">
+               <div className="max-h-[900px] w-full xl:w-1/2 bg-white dark:bg-gray-800 rounded-lg shadow-lg overflow-hidden">
+                  <div
+                     className={`relative h-96 w-full group ${eventImageUrl !== DEFAULT_IMAGE ? 'cursor-pointer' : ''}`}
+                     onClick={() => {
+                        if (eventImageUrl !== DEFAULT_IMAGE) {
+                           setIsImageModalOpen(true);
+                        }
+                     }}
+                  >
+                     <Image
+                        src={eventImageUrl}
+                        alt={event.title}
+                        fill
+                        className={`object-cover transition-opacity ${eventImageUrl !== DEFAULT_IMAGE ? 'group-hover:opacity-90' : ''}`}
+                        priority
+                     />
+                     {eventImageUrl !== DEFAULT_IMAGE && (
+                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all duration-200 flex items-center justify-center">
+                           <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 text-white text-sm font-medium bg-black/50 px-3 py-1 rounded">
+                              Нажмите для увеличения
+                           </div>
+                        </div>
+                     )}
+                  </div>
 
-  if (isValidImageUrl(event.imageUrl)) {
-   return event.imageUrl;
-  }
+                  <div className="p-8">
+                     <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-6">
+                        {event.title}
+                     </h1>
 
-  return DEFAULT_IMAGE;
- };
+                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
+                           <h2 className="text-lg font-semibold text-gray-700 dark:text-gray-200 mb-2">
+                              Дата и время
+                           </h2>
+                           <p className="text-gray-600 dark:text-gray-300">
+                              {formatDate(event.date)}
+                           </p>
+                        </div>
 
- const eventImageUrl = getEventImageUrl();
+                        <div className="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
+                           <h2 className="text-lg font-semibold text-gray-700 dark:text-gray-200 mb-2">
+                              Место проведения
+                           </h2>
+                           <p className="text-gray-600 dark:text-gray-300">
+                              {event.location}
+                           </p>
+                        </div>
+                     </div>
 
- return (
-  <div className="min-h-screen bg-[var(--background)] dark:bg-gray-900 py-12">
-   <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <div className="flex flex-col xl:flex-row gap-8">
-     <div className="max-h-[900px] w-full xl:w-1/2 bg-white dark:bg-gray-800 rounded-lg shadow-lg overflow-hidden">
-      <div
-       className="relative h-96 w-full cursor-pointer group"
-       onClick={() => setIsImageModalOpen(true)}
-      >
-       <Image
-        src={eventImageUrl}
-        alt={event.title}
-        fill
-        className="object-cover transition-opacity group-hover:opacity-90"
-        priority
-       />
-       <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all duration-200 flex items-center justify-center">
-        <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 text-white text-sm font-medium bg-black/50 px-3 py-1 rounded">
-         Нажмите для увеличения
-        </div>
-       </div>
+                     <div className="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
+                        <div className="flex justify-between text-sm text-gray-500 dark:text-gray-400">
+                           <p>Создано: {formatDate(event.createdAt)}</p>
+                           {event.createdAt === event.updatedAt ? null : <p>Обновлено: {formatDate(event.updatedAt)}</p>}
+                        </div>
+                     </div>
+                  </div>
+               </div>
+
+               <div className="max-h-[900px] w-full xl:w-1/2 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8 overflow-auto">
+                  <div className="prose dark:prose-invert max-w-none">
+                     <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-4">
+                        Описание
+                     </h2>
+                     <p className="text-gray-600 dark:text-gray-300 leading-relaxed">
+                        {event.description}
+                     </p>
+                  </div>
+               </div>
+            </div>
+
+            {isAuth && <div className="mt-8 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8">
+               <div className="flex justify-center">
+                  {isRegistered ? (
+                     <Button
+                        onClick={() => setIsUnregisterModalOpen(true)}
+                        variant="destructive"
+                     >
+                        Отозвать регистрацию
+                     </Button>
+                  ) : (
+                     <Button
+                        onClick={() => setIsModalOpen(true)}
+                        variant="default"
+                     >
+                        Зарегистрироваться на событие
+                     </Button>
+                  )}
+               </div>
+            </div>}
+
+            <div className="mt-8 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8">
+               {participants.length > 0 && <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-6">
+                  Зарегистрированные участники:
+               </h2>}
+               <div className="space-y-4">
+                  {participants.map((participant: EventParticipant) => (
+                     <Link
+                        key={participant.id}
+                        href={`/profile/${participant.id}`}
+                        className="flex items-center gap-4 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors cursor-pointer"
+                     >
+                        <div className="relative w-12 h-12 rounded-full overflow-hidden">
+                           <Image
+                              src={participant.avatar || '/mock.jpg'}
+                              alt={participant.name}
+                              fill
+                              className="object-cover"
+                           />
+                        </div>
+                        <div className="flex-1">
+                           <h3 className="font-medium text-gray-900 dark:text-white">
+                              {participant.name}
+                           </h3>
+                        </div>
+                     </Link>
+                  ))}
+                  {participants.length === 0 && (
+                     <p className="text-gray-500 dark:text-gray-400 text-center py-4">
+                        Пока нет зарегистрированных участников
+                     </p>
+                  )}
+               </div>
+            </div>
+         </div>
+
+         {isModalOpen && (
+            <div
+               className="fixed inset-0 bg-[var(--background)]/80 backdrop-blur-sm flex items-center justify-center z-50"
+               onClick={handleModalClick}
+            >
+               <div className="bg-[var(--card)] border border-[var(--border)] rounded-lg p-6 max-w-md w-full mx-4">
+                  <div className="flex flex-col gap-4">
+                     <h3 className="text-xl font-semibold text-[var(--foreground)]">
+                        Подтверждение регистрации
+                     </h3>
+                     <p className="text-[var(--muted-foreground)]">
+                        Вы уверены, что хотите зарегистрироваться на событие "{event.title}"?
+                     </p>
+                     <div className="flex justify-end gap-3 mt-2">
+                        <Button
+                           onClick={() => setIsModalOpen(false)}
+                           variant="outline"
+                        >
+                           Отмена
+                        </Button>
+                        <Button
+                           onClick={() => {
+                              registerForEvent({
+                                 variables: {
+                                    eventId: id
+                                 }
+                              });
+                           }}
+                           variant="default"
+                        >
+                           Подтвердить
+                        </Button>
+                     </div>
+                  </div>
+               </div>
+            </div>
+         )}
+
+         {isUnregisterModalOpen && (
+            <div
+               className="fixed inset-0 bg-[var(--background)]/80 backdrop-blur-sm flex items-center justify-center z-50"
+               onClick={handleUnregisterModalClick}
+            >
+               <div className="bg-[var(--card)] border border-[var(--border)] rounded-lg p-6 max-w-md w-full mx-4">
+                  <div className="flex flex-col gap-4">
+                     <h3 className="text-xl font-semibold text-[var(--foreground)]">
+                        Подтверждение отмены регистрации
+                     </h3>
+                     <p className="text-[var(--muted-foreground)]">
+                        Вы уверены, что хотите отменить регистрацию на событие "{event.title}"?
+                     </p>
+                     <div className="flex justify-end gap-3 mt-2">
+                        <Button
+                           onClick={() => setIsUnregisterModalOpen(false)}
+                           variant="outline"
+                        >
+                           Отмена
+                        </Button>
+                        <Button
+                           onClick={() => {
+                              unregisterFromEvent({
+                                 variables: {
+                                    eventId: id
+                                 }
+                              });
+                           }}
+                           variant="destructive"
+                        >
+                           Подтвердить
+                        </Button>
+                     </div>
+                  </div>
+               </div>
+            </div>
+         )}
+
+         {isImageModalOpen && (
+            <div
+               className="fixed inset-0 bg-white/90 dark:bg-black/90 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+               onClick={handleImageModalClick}
+            >
+               <div className="relative max-w-[90vw] max-h-[90vh] w-full h-full flex items-center justify-center">
+                  <button
+                     onClick={(e) => {
+                        e.stopPropagation();
+                        setIsImageModalOpen(false);
+                     }}
+                     className="absolute -top-2 -right-4 z-10 bg-black/70 hover:bg-black/90 text-white rounded-full p-2 transition-all duration-200 hover:opacity-80 cursor-pointer"
+                  >
+                     <X className="h-5 w-5" />
+                  </button>
+                  <Image
+                     src={eventImageUrl}
+                     alt={event.title}
+                     width={1200}
+                     height={800}
+                     className="max-w-full max-h-full object-contain rounded-lg cursor-default bg-white/70 dark:bg-gray-800/20"
+                     priority
+                     onClick={(e) => e.stopPropagation()}
+                  />
+               </div>
+            </div>
+         )}
       </div>
-
-      <div className="p-8">
-       <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-6">
-        {event.title}
-       </h1>
-
-       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
-         <h2 className="text-lg font-semibold text-gray-700 dark:text-gray-200 mb-2">
-          Дата и время
-         </h2>
-         <p className="text-gray-600 dark:text-gray-300">
-          {formatDate(event.date)}
-         </p>
-        </div>
-
-        <div className="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
-         <h2 className="text-lg font-semibold text-gray-700 dark:text-gray-200 mb-2">
-          Место проведения
-         </h2>
-         <p className="text-gray-600 dark:text-gray-300">
-          {event.location}
-         </p>
-        </div>
-       </div>
-
-       <div className="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
-        <div className="flex justify-between text-sm text-gray-500 dark:text-gray-400">
-         <p>Создано: {formatDate(event.createdAt)}</p>
-         {event.createdAt === event.updatedAt ? null : <p>Обновлено: {formatDate(event.updatedAt)}</p>}
-        </div>
-       </div>
-      </div>
-     </div>
-
-     <div className="max-h-[900px] w-full xl:w-1/2 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8 overflow-auto">
-      <div className="prose dark:prose-invert max-w-none">
-       <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-4">
-        Описание
-       </h2>
-       <p className="text-gray-600 dark:text-gray-300 leading-relaxed">
-        {event.description}
-       </p>
-      </div>
-     </div>
-    </div>
-
-    {isAuth && <div className="mt-8 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8">
-     <div className="flex justify-center">
-      {isRegistered ? (
-       <Button
-        onClick={() => setIsUnregisterModalOpen(true)}
-        variant="destructive"
-       >
-        Отозвать регистрацию
-       </Button>
-      ) : (
-       <Button
-        onClick={() => setIsModalOpen(true)}
-        variant="default"
-       >
-        Зарегистрироваться на событие
-       </Button>
-      )}
-     </div>
-    </div>}
-
-    <div className="mt-8 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8">
-     {participants.length > 0 && <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-6">
-      Зарегистрированные участники:
-     </h2>}
-     <div className="space-y-4">
-      {participants.map((participant: EventParticipant) => (
-       <Link
-        key={participant.id}
-        href={`/profile/${participant.id}`}
-        className="flex items-center gap-4 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors cursor-pointer"
-       >
-        <div className="relative w-12 h-12 rounded-full overflow-hidden">
-         <Image
-          src={participant.avatar || '/mock.jpg'}
-          alt={participant.name}
-          fill
-          className="object-cover"
-         />
-        </div>
-        <div className="flex-1">
-         <h3 className="font-medium text-gray-900 dark:text-white">
-          {participant.name}
-         </h3>
-        </div>
-       </Link>
-      ))}
-      {participants.length === 0 && (
-       <p className="text-gray-500 dark:text-gray-400 text-center py-4">
-        Пока нет зарегистрированных участников
-       </p>
-      )}
-     </div>
-    </div>
-   </div>
-
-   {isModalOpen && (
-    <div
-     className="fixed inset-0 bg-[var(--background)]/80 backdrop-blur-sm flex items-center justify-center z-50"
-     onClick={handleModalClick}
-    >
-     <div className="bg-[var(--card)] border border-[var(--border)] rounded-lg p-6 max-w-md w-full mx-4">
-      <div className="flex flex-col gap-4">
-       <h3 className="text-xl font-semibold text-[var(--foreground)]">
-        Подтверждение регистрации
-       </h3>
-       <p className="text-[var(--muted-foreground)]">
-        Вы уверены, что хотите зарегистрироваться на событие "{event.title}"?
-       </p>
-       <div className="flex justify-end gap-3 mt-2">
-        <Button
-         onClick={() => setIsModalOpen(false)}
-         variant="outline"
-        >
-         Отмена
-        </Button>
-        <Button
-         onClick={() => {
-          registerForEvent({
-           variables: {
-            eventId: id
-           }
-          });
-         }}
-         variant="default"
-        >
-         Подтвердить
-        </Button>
-       </div>
-      </div>
-     </div>
-    </div>
-   )}
-
-   {isUnregisterModalOpen && (
-    <div
-     className="fixed inset-0 bg-[var(--background)]/80 backdrop-blur-sm flex items-center justify-center z-50"
-     onClick={handleUnregisterModalClick}
-    >
-     <div className="bg-[var(--card)] border border-[var(--border)] rounded-lg p-6 max-w-md w-full mx-4">
-      <div className="flex flex-col gap-4">
-       <h3 className="text-xl font-semibold text-[var(--foreground)]">
-        Подтверждение отмены регистрации
-       </h3>
-       <p className="text-[var(--muted-foreground)]">
-        Вы уверены, что хотите отменить регистрацию на событие "{event.title}"?
-       </p>
-       <div className="flex justify-end gap-3 mt-2">
-        <Button
-         onClick={() => setIsUnregisterModalOpen(false)}
-         variant="outline"
-        >
-         Отмена
-        </Button>
-        <Button
-         onClick={() => {
-          unregisterFromEvent({
-           variables: {
-            eventId: id
-           }
-          });
-         }}
-         variant="destructive"
-        >
-         Подтвердить
-        </Button>
-       </div>
-      </div>
-     </div>
-    </div>
-   )}
-
-   {isImageModalOpen && (
-    <div
-     className="fixed inset-0 bg-white/90 dark:bg-black/90 backdrop-blur-sm flex items-center justify-center z-50 p-4"
-     onClick={handleImageModalClick}
-    >
-     <div className="relative max-w-[90vw] max-h-[90vh] w-full h-full flex items-center justify-center">
-      <button
-       onClick={(e) => {
-        e.stopPropagation();
-        setIsImageModalOpen(false);
-       }}
-       className="absolute -top-2 -right-4 z-10 bg-black/70 hover:bg-black/90 text-white rounded-full p-2 transition-all duration-200 hover:opacity-80 cursor-pointer"
-      >
-       <X className="h-5 w-5" />
-      </button>
-      <Image
-       src={eventImageUrl}
-       alt={event.title}
-       width={1200}
-       height={800}
-       className="max-w-full max-h-full object-contain rounded-lg cursor-default bg-white/70 dark:bg-gray-800/20"
-       priority
-       onClick={(e) => e.stopPropagation()}
-      />
-     </div>
-    </div>
-   )}
-  </div>
- );
+   );
 }
 
 export default Event;
