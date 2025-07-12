@@ -6,7 +6,7 @@ import { ME_QUERY } from "@/features/account/models/query/queries";
 import { UPDATE_AVATAR_MUTATION } from "./models/mutation/mutations";
 import { toast } from "sonner";
 import Image from "next/image";
-import { Pencil } from "lucide-react";
+import { Pencil, User } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/shared/ui/button";
 import { useAuthStore } from "@/features/auth/model/auth.store";
@@ -22,58 +22,39 @@ export default function Account() {
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const logout = useAuthStore((s) => s.logout);
 
-  if (loading) {
-    return (
-      <main className="p-10 flex justify-center items-center min-h-screen">
-        <p className="text-lg text-muted-foreground">Загрузка профиля...</p>
-      </main>
-    );
-  }
-
-  if (error) {
-    return (
-      <main className="p-10 flex justify-center items-center min-h-screen">
-        <p className="text-lg text-red-500">Ошибка загрузки: {error.message}</p>
-      </main>
-    );
-  }
-
-  if (!meData?.me) {
-    return (
-      <main className="p-10 flex justify-center items-center min-h-screen">
-        <p className="text-lg text-gray-500">Нет данных о пользователе</p>
-      </main>
-    );
-  }
+  if (loading) return <main>Загрузка профиля...</main>;
+  if (error) return <main>Ошибка: {error.message}</main>;
+  if (!meData?.me) return <main>Нет данных о пользователе</main>;
 
   const { name, email, avatar, createdAt } = meData.me;
 
-  const handleAvatarClick = () => {
-    fileInputRef.current?.click();
-  };
+  const handleAvatarClick = () => fileInputRef.current?.click();
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     try {
-      const base64 = await toBase64(file);
-      await updateAvatar({ variables: { avatar: base64 } });
+      // 1. Загрузка файла на сервер
+      const formData = new FormData();
+      formData.append("avatar", file);
+
+      const uploadRes = await fetch("http://localhost:5000/upload/avatar", {
+        method: "POST",
+        body: formData,
+      });
+      if (!uploadRes.ok) throw new Error("Ошибка загрузки файла");
+      const { url } = await uploadRes.json();
+
+      // 2. Привязка аватара к пользователю через GraphQL
+      await updateAvatar({ variables: { avatar: url } });
       toast.success("Аватар обновлён!");
       refetch();
     } catch (err) {
+      toast.error("Ошибка при загрузке аватара");
       console.error(err);
-      toast.error("Ошибка при обновлении аватара");
     }
   };
-
-  const toBase64 = (file: File) =>
-    new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = () => resolve(reader.result as string);
-      reader.onerror = (error) => reject(error);
-    });
 
   const handleLogout = async () => {
     localStorage.removeItem("token");
@@ -109,8 +90,8 @@ export default function Account() {
                   className="rounded-full object-cover"
                 />
               ) : (
-                <div className="w-24 h-24 rounded-full bg-gray-300 dark:bg-zinc-700 flex items-center justify-center text-3xl font-semibold text-white">
-                  {name?.charAt(0).toUpperCase()}
+                <div className="w-24 h-24 rounded-full bg-gray-300 dark:bg-zinc-700 flex items-center justify-center">
+                  <User className="w-12 h-12 text-white opacity-80" />
                 </div>
               )}
               {isHovering && (
@@ -119,13 +100,11 @@ export default function Account() {
                 </div>
               )}
             </div>
-
             <div>
               <h1 className="text-2xl font-bold">{name}</h1>
               <p className="text-gray-500 dark:text-gray-400">{email}</p>
             </div>
           </div>
-
           <div className="space-y-4 text-gray-700 dark:text-gray-300">
             <div className="flex justify-between">
               <span className="font-semibold">Дата регистрации:</span>

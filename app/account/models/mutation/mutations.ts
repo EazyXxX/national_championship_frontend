@@ -8,3 +8,12 @@ export const UPDATE_AVATAR_MUTATION = gql`
     }
   }
 `;
+
+export const ADD_USER_AVATAR_MUTATION = gql`
+  mutation AddUserAvatar($avatarUrl: String!) {
+    addUserAvatar(avatarUrl: $avatarUrl) {
+      avatar
+      name
+    }
+  }
+`;
