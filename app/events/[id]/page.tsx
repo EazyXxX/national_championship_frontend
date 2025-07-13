@@ -12,7 +12,7 @@ import { Button } from "@/shared/ui/button";
 import { toast } from "sonner";
 import { GET_ME } from "@/entities/user/model/queries";
 import { usePermissionsStore } from "@/entities/user/permissions/store/permissionsStore";
-import { X } from "lucide-react";
+import { X, ChevronLeft, ChevronRight } from "lucide-react";
 
 const DEFAULT_IMAGE = "/mock.jpg";
 
@@ -35,6 +35,7 @@ const Event = () => {
    const [isModalOpen, setIsModalOpen] = useState(false);
    const [isUnregisterModalOpen, setIsUnregisterModalOpen] = useState(false);
    const [isImageModalOpen, setIsImageModalOpen] = useState(false);
+   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
    const { data: eventData, loading: eventLoading, error: eventError } = useQuery(GET_EVENT, {
       variables: { eventId: id }
@@ -138,18 +139,46 @@ const Event = () => {
 
    const isRegistered = participants.some((participant: EventParticipant) => participant.id === currentUserId);
 
-   // Определяем URL изображения события
-   const getEventImageUrl = () => {
-      if (!event.imageUrl) return DEFAULT_IMAGE;
+   // Получаем все изображения события
+   const getEventImages = () => {
+      // Используем новое поле imageUrls из GraphQL
+      const imageUrls = event.imageUrls || [];
+      const mainImage = event.imageUrl && isValidImageUrl(event.imageUrl) ? event.imageUrl : null;
 
-      if (isValidImageUrl(event.imageUrl)) {
-         return event.imageUrl;
+      // Отладочная информация
+      console.log('Event data from backend:', {
+         imageUrl: event.imageUrl,
+         imageUrls: event.imageUrls,
+         mainImage,
+         imageUrlsLength: imageUrls.length
+      });
+
+      if (mainImage && !imageUrls.includes(mainImage)) {
+         const result = [mainImage, ...imageUrls];
+         console.log('Final image order (with mainImage):', result);
+         return result;
       }
 
-      return DEFAULT_IMAGE;
+      const result = imageUrls.length > 0 ? imageUrls : [DEFAULT_IMAGE];
+      console.log('Final image order (without mainImage):', result);
+      return result;
    };
 
-   const eventImageUrl = getEventImageUrl();
+   const eventImages = getEventImages();
+   const hasMultipleImages = eventImages.length > 1;
+   const currentImageUrl = eventImages[currentImageIndex];
+
+   const nextImage = () => {
+      setCurrentImageIndex(prev =>
+         prev === eventImages.length - 1 ? 0 : prev + 1
+      );
+   };
+
+   const prevImage = () => {
+      setCurrentImageIndex(prev =>
+         prev === 0 ? eventImages.length - 1 : prev - 1
+      );
+   };
 
    return (
       <div className="min-h-screen bg-[var(--background)] dark:bg-gray-900 py-12">
@@ -157,21 +186,46 @@ const Event = () => {
             <div className="flex flex-col xl:flex-row gap-8">
                <div className="max-h-[900px] w-full xl:w-1/2 bg-white dark:bg-gray-800 rounded-lg shadow-lg overflow-hidden">
                   <div
-                     className={`relative h-96 w-full group ${eventImageUrl !== DEFAULT_IMAGE ? 'cursor-pointer' : ''}`}
+                     className={`relative h-96 w-full group ${currentImageUrl !== DEFAULT_IMAGE ? 'cursor-pointer' : ''}`}
                      onClick={() => {
-                        if (eventImageUrl !== DEFAULT_IMAGE) {
+                        if (currentImageUrl !== DEFAULT_IMAGE) {
                            setIsImageModalOpen(true);
                         }
                      }}
                   >
                      <Image
-                        src={eventImageUrl}
+                        src={currentImageUrl}
                         alt={event.title}
                         fill
-                        className={`object-cover transition-opacity ${eventImageUrl !== DEFAULT_IMAGE ? 'group-hover:opacity-90' : ''}`}
+                        className={`object-cover transition-opacity ${currentImageUrl !== DEFAULT_IMAGE ? 'group-hover:opacity-90' : ''}`}
                         priority
                      />
-                     {eventImageUrl !== DEFAULT_IMAGE && (
+
+                     {/* Навигационные кнопки для карусели */}
+                     {hasMultipleImages && (
+                        <>
+                           <button
+                              onClick={(e) => {
+                                 e.stopPropagation();
+                                 prevImage();
+                              }}
+                              className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full p-2 transition-colors z-10"
+                           >
+                              <ChevronLeft className="w-5 h-5" />
+                           </button>
+                           <button
+                              onClick={(e) => {
+                                 e.stopPropagation();
+                                 nextImage();
+                              }}
+                              className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full p-2 transition-colors z-10"
+                           >
+                              <ChevronRight className="w-5 h-5" />
+                           </button>
+                        </>
+                     )}
+
+                     {currentImageUrl !== DEFAULT_IMAGE && (
                         <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all duration-200 flex items-center justify-center">
                            <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 text-white text-sm font-medium bg-black/50 px-3 py-1 rounded">
                               Нажмите для увеличения
@@ -179,6 +233,22 @@ const Event = () => {
                         </div>
                      )}
                   </div>
+
+                  {/* Индикаторы карусели */}
+                  {hasMultipleImages && (
+                     <div className="flex justify-center py-4 space-x-2">
+                        {eventImages.map((_: string, index: number) => (
+                           <button
+                              key={index}
+                              onClick={() => setCurrentImageIndex(index)}
+                              className={`w-3 h-3 rounded-full transition-colors ${index === currentImageIndex
+                                 ? 'bg-blue-500'
+                                 : 'bg-gray-300 dark:bg-gray-600'
+                                 }`}
+                           />
+                        ))}
+                     </div>
+                  )}
 
                   <div className="p-8">
                      <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-6">
@@ -372,8 +442,33 @@ const Event = () => {
                   >
                      <X className="h-5 w-5" />
                   </button>
+
+                  {/* Навигационные кнопки для полноэкранного просмотра */}
+                  {hasMultipleImages && (
+                     <>
+                        <button
+                           onClick={(e) => {
+                              e.stopPropagation();
+                              prevImage();
+                           }}
+                           className="absolute left-4 top-1/2 -translate-y-1/2 bg-black/70 hover:bg-black/90 text-white rounded-full p-3 transition-colors z-10"
+                        >
+                           <ChevronLeft className="w-6 h-6" />
+                        </button>
+                        <button
+                           onClick={(e) => {
+                              e.stopPropagation();
+                              nextImage();
+                           }}
+                           className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/70 hover:bg-black/90 text-white rounded-full p-3 transition-colors z-10"
+                        >
+                           <ChevronRight className="w-6 h-6" />
+                        </button>
+                     </>
+                  )}
+
                   <Image
-                     src={eventImageUrl}
+                     src={currentImageUrl}
                      alt={event.title}
                      width={1200}
                      height={800}
@@ -381,6 +476,25 @@ const Event = () => {
                      priority
                      onClick={(e) => e.stopPropagation()}
                   />
+
+                  {/* Индикаторы для полноэкранного просмотра */}
+                  {hasMultipleImages && (
+                     <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex space-x-2">
+                        {eventImages.map((_: string, index: number) => (
+                           <button
+                              key={index}
+                              onClick={(e) => {
+                                 e.stopPropagation();
+                                 setCurrentImageIndex(index);
+                              }}
+                              className={`w-3 h-3 rounded-full transition-colors ${index === currentImageIndex
+                                 ? 'bg-white'
+                                 : 'bg-white/50'
+                                 }`}
+                           />
+                        ))}
+                     </div>
+                  )}
                </div>
             </div>
          )}

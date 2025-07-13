@@ -5,6 +5,7 @@ export type EventCardProps = {
     date: string;
     link: string;
     imageUrl: string;
+    imageUrls?: string[];
     location: string;
     description?: string;
   };

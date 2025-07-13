@@ -1,26 +1,28 @@
 import { gql } from '@apollo/client';
 
 export const CREATE_EVENT = gql`
-  mutation CreateEvent($title: String!, $description: String!, $date: DateTime!, $location: String!, $imageUrl: String) {
-    createEvent(title: $title, description: $description, date: $date, location: $location, imageUrl: $imageUrl) {
+  mutation CreateEvent($title: String!, $description: String!, $date: DateTime!, $location: String!, $imageUrl: String, $imageUrls: [String!]) {
+    createEvent(title: $title, description: $description, date: $date, location: $location, imageUrl: $imageUrl, imageUrls: $imageUrls) {
       id
       title
       date
       location
       imageUrl
+      imageUrls
       description
     }
   }
 `;
 
 export const UPDATE_EVENT = gql`
-  mutation UpdateEvent($id: ID!, $title: String!, $description: String!, $date: DateTime!, $location: String!, $imageUrl: String) {
-    updateEvent(id: $id, title: $title, description: $description, date: $date, location: $location, imageUrl: $imageUrl) {
+  mutation UpdateEvent($id: ID!, $title: String!, $description: String!, $date: DateTime!, $location: String!, $imageUrl: String, $imageUrls: [String!]) {
+    updateEvent(id: $id, title: $title, description: $description, date: $date, location: $location, imageUrl: $imageUrl, imageUrls: $imageUrls) {
       id
       title
       date
       location
       imageUrl
+      imageUrls
       description
     }
   }

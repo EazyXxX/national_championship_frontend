@@ -9,6 +9,7 @@ export const GET_ALL_EVENTS = gql`
       date
       location
       imageUrl
+      imageUrls
     }
   }
 `;
@@ -22,6 +23,7 @@ export const GET_EVENT = gql`
       date
       location
       imageUrl
+      imageUrls
       createdAt
       updatedAt
     }
