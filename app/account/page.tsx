@@ -3,20 +3,23 @@
 import { useRef, useState } from "react";
 import { useQuery, useMutation, useApolloClient } from "@apollo/client";
 import { ME_QUERY } from "@/features/account/models/query/queries";
-import { UPDATE_AVATAR_MUTATION } from "./models/mutation/mutations";
+import { UPDATE_AVATAR_MUTATION, DELETE_USER_AVATAR_MUTATION } from "./models/mutation/mutations";
 import { toast } from "sonner";
 import Image from "next/image";
-import { Pencil, User, Upload } from "lucide-react";
+import { Pencil, User, Upload, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/shared/ui/button";
 import { useAuthStore } from "@/features/auth/model/auth.store";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 
 export default function Account() {
   const { data: meData, loading, error, refetch } = useQuery(ME_QUERY);
   const [updateAvatar] = useMutation(UPDATE_AVATAR_MUTATION);
+  const [deleteUserAvatar] = useMutation(DELETE_USER_AVATAR_MUTATION);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isHovering, setIsHovering] = useState(false);
+  const [isAvatarPopoverOpen, setIsAvatarPopoverOpen] = useState(false);
   const router = useRouter();
   const apolloClient = useApolloClient();
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
@@ -28,7 +31,9 @@ export default function Account() {
 
   const { name, email, avatar, createdAt } = meData.me;
 
-  const handleAvatarClick = () => fileInputRef.current?.click();
+  const handleAvatarClick = () => {
+    setIsAvatarPopoverOpen(true);
+  };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -50,8 +55,21 @@ export default function Account() {
       await updateAvatar({ variables: { avatar: url } });
       toast.success("Аватар обновлён!");
       refetch();
+      setIsAvatarPopoverOpen(false);
     } catch (err) {
       toast.error("Ошибка при загрузке аватара");
+      console.error(err);
+    }
+  };
+
+  const handleDeleteAvatar = async () => {
+    try {
+      await deleteUserAvatar();
+      toast.success("Аватар удалён!");
+      refetch();
+      setIsAvatarPopoverOpen(false);
+    } catch (err) {
+      toast.error("Ошибка при удалении аватара");
       console.error(err);
     }
   };
@@ -75,30 +93,56 @@ export default function Account() {
               onChange={handleFileChange}
               className="hidden"
             />
-            <div
-              className="relative cursor-pointer group w-24 h-24"
-              onClick={handleAvatarClick}
-              onMouseEnter={() => setIsHovering(true)}
-              onMouseLeave={() => setIsHovering(false)}
-            >
-              {avatar ? (
-                <Image
-                  src={avatar}
-                  alt="Аватар пользователя"
-                  fill
-                  className="rounded-full object-cover"
-                />
-              ) : (
-                <div className="w-full h-full rounded-full bg-gray-300 dark:bg-zinc-700 flex items-center justify-center">
-                  <User className="w-12 h-12 text-white opacity-80" />
+            <Popover open={isAvatarPopoverOpen} onOpenChange={setIsAvatarPopoverOpen}>
+              <PopoverTrigger asChild>
+                <div
+                  className="relative cursor-pointer group w-24 h-24"
+                  onClick={handleAvatarClick}
+                  onMouseEnter={() => setIsHovering(true)}
+                  onMouseLeave={() => setIsHovering(false)}
+                >
+                  {avatar ? (
+                    <Image
+                      src={avatar}
+                      alt="Аватар пользователя"
+                      fill
+                      className="rounded-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full rounded-full bg-gray-300 dark:bg-zinc-700 flex items-center justify-center">
+                      <User className="w-12 h-12 text-white opacity-80" />
+                    </div>
+                  )}
+                  {(isHovering || isAvatarPopoverOpen) && (
+                    <div className="absolute inset-0 bg-black bg-opacity-40 rounded-full flex items-center justify-center">
+                      <Pencil className="text-white w-6 h-6" />
+                    </div>
+                  )}
                 </div>
-              )}
-              {isHovering && (
-                <div className="absolute inset-0 bg-black bg-opacity-40 rounded-full flex items-center justify-center">
-                  <Upload className="text-white w-6 h-6" />
+              </PopoverTrigger>
+              <PopoverContent className="w-48 p-2">
+                <div className="flex flex-col gap-1">
+                  <Button
+                    variant="ghost"
+                    className="justify-start gap-2"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <Upload className="h-4 w-4" />
+                    Загрузить аватар
+                  </Button>
+                  {avatar && (
+                    <Button
+                      variant="ghost"
+                      className="justify-start gap-2 text-red-600 hover:text-red-700 hover:bg-red-50"
+                      onClick={handleDeleteAvatar}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      Удалить аватар
+                    </Button>
+                  )}
                 </div>
-              )}
-            </div>
+              </PopoverContent>
+            </Popover>
             <div>
               <h1 className="text-2xl font-bold">{name}</h1>
               <p className="text-gray-500 dark:text-gray-400">{email}</p>

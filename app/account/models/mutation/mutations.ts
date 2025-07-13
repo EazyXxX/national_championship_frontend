@@ -17,3 +17,11 @@ export const ADD_USER_AVATAR_MUTATION = gql`
     }
   }
 `;
+
+export const DELETE_USER_AVATAR_MUTATION = gql`
+  mutation DeleteUserAvatar {
+    deleteUserAvatar {
+      id
+    }
+  }
+`;
