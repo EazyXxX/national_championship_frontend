@@ -209,7 +209,7 @@ const Event = () => {
                                  e.stopPropagation();
                                  prevImage();
                               }}
-                              className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full p-2 transition-colors z-10"
+                              className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full p-2 transition-colors z-10 cursor-pointer"
                            >
                               <ChevronLeft className="w-5 h-5" />
                            </button>
@@ -218,7 +218,7 @@ const Event = () => {
                                  e.stopPropagation();
                                  nextImage();
                               }}
-                              className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full p-2 transition-colors z-10"
+                              className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full p-2 transition-colors z-10 cursor-pointer"
                            >
                               <ChevronRight className="w-5 h-5" />
                            </button>
@@ -241,7 +241,7 @@ const Event = () => {
                            <button
                               key={index}
                               onClick={() => setCurrentImageIndex(index)}
-                              className={`w-3 h-3 rounded-full transition-colors ${index === currentImageIndex
+                              className={`w-3 h-3 rounded-full transition-colors cursor-pointer ${index === currentImageIndex
                                  ? 'bg-blue-500'
                                  : 'bg-gray-300 dark:bg-gray-600'
                                  }`}
@@ -432,7 +432,7 @@ const Event = () => {
                className="fixed inset-0 bg-white/90 dark:bg-black/90 backdrop-blur-sm flex items-center justify-center z-50 p-4"
                onClick={handleImageModalClick}
             >
-               <div className="relative max-w-[90vw] max-h-[90vh] w-full h-full flex items-center justify-center">
+               <div className="relative flex items-center justify-center w-auto h-auto max-w-[95vw] max-h-[95vh] group">
                   <button
                      onClick={(e) => {
                         e.stopPropagation();
@@ -451,7 +451,7 @@ const Event = () => {
                               e.stopPropagation();
                               prevImage();
                            }}
-                           className="absolute left-4 top-1/2 -translate-y-1/2 bg-black/70 hover:bg-black/90 text-white rounded-full p-3 transition-colors z-10"
+                           className="absolute left-4 top-1/2 -translate-y-1/2 bg-black/70 hover:bg-black/90 text-white rounded-full p-3 transition-colors z-10 cursor-pointer opacity-0 group-hover:opacity-100 hover:opacity-100 transition-opacity"
                         >
                            <ChevronLeft className="w-6 h-6" />
                         </button>
@@ -460,7 +460,7 @@ const Event = () => {
                               e.stopPropagation();
                               nextImage();
                            }}
-                           className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/70 hover:bg-black/90 text-white rounded-full p-3 transition-colors z-10"
+                           className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/70 hover:bg-black/90 text-white rounded-full p-3 transition-colors z-10 cursor-pointer opacity-0 group-hover:opacity-100 hover:opacity-100 transition-opacity"
                         >
                            <ChevronRight className="w-6 h-6" />
                         </button>
@@ -472,7 +472,7 @@ const Event = () => {
                      alt={event.title}
                      width={1200}
                      height={800}
-                     className="max-w-full max-h-full object-contain rounded-lg cursor-default bg-white/70 dark:bg-gray-800/20"
+                     className="max-w-full max-h-[90vh] object-contain rounded-lg cursor-default bg-white/70 dark:bg-gray-800/20"
                      priority
                      onClick={(e) => e.stopPropagation()}
                   />
@@ -487,7 +487,7 @@ const Event = () => {
                                  e.stopPropagation();
                                  setCurrentImageIndex(index);
                               }}
-                              className={`w-3 h-3 rounded-full transition-colors ${index === currentImageIndex
+                              className={`w-3 h-3 rounded-full transition-colors cursor-pointer ${index === currentImageIndex
                                  ? 'bg-white'
                                  : 'bg-white/50'
                                  }`}
