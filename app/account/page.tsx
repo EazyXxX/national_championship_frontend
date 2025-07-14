@@ -6,12 +6,13 @@ import { ME_QUERY } from "@/features/account/models/query/queries";
 import { UPDATE_AVATAR_MUTATION, DELETE_USER_AVATAR_MUTATION } from "./models/mutation/mutations";
 import { toast } from "sonner";
 import Image from "next/image";
-import { Pencil, User, Upload, Trash2 } from "lucide-react";
+import { Pencil, User, Upload, Trash2, Calendar, MapPin } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/shared/ui/button";
 import { useAuthStore } from "@/features/auth/model/auth.store";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
+import { formatDateTimeRu } from "@/shared/lib/date/formatDate";
 
 export default function Account() {
   const { data: meData, loading, error, refetch } = useQuery(ME_QUERY);
@@ -29,7 +30,7 @@ export default function Account() {
   if (error) return <main>Ошибка: {error.message}</main>;
   if (!meData?.me) return <main>Нет данных о пользователе</main>;
 
-  const { name, email, avatar, createdAt } = meData.me;
+  const { name, email, avatar, createdAt, registrations = [] } = meData.me;
 
   const handleAvatarClick = () => {
     setIsAvatarPopoverOpen(true);
@@ -84,7 +85,7 @@ export default function Account() {
   return (
     <main className="p-10 flex justify-center">
       <div>
-        <div className="bg-white dark:bg-zinc-900 shadow-lg rounded-2xl p-8 w-full max-w-2xl">
+        <div className="bg-white dark:bg-zinc-900 shadow-lg rounded-2xl p-8 w-full max-w-3xl">
           <div className="flex items-center gap-6 mb-8 relative">
             <input
               type="file"
@@ -161,6 +162,50 @@ export default function Account() {
           >
             Выйти из учётной записи
           </Button>
+        </div>
+        {/* Мои регистрации */}
+        <div className="bg-white dark:bg-zinc-900 shadow-lg rounded-2xl p-8 w-full max-w-3xl mt-8">
+          <h2 className="text-xl font-bold mb-6">Мои регистрации:</h2>
+          {registrations.length === 0 ? (
+            <p className="text-gray-500 dark:text-gray-400">Вы пока не зарегистрированы ни на одно событие.</p>
+          ) : (
+            <ul className="divide-y divide-gray-200 dark:divide-gray-700">
+              {registrations.map((reg: any) => {
+                if (!reg.event) return null;
+                return (
+                  <li
+                    key={reg.event.id}
+                    className="group py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-2 rounded-lg transition bg-transparent hover:bg-blue-50/70 dark:hover:bg-blue-950/40 cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <Calendar className="w-5 h-5 text-blue-500 shrink-0" />
+                      {(() => {
+                        const { date, time } = formatDateTimeRu(reg.event.date);
+                        return (
+                          <span className="flex-col items-start bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 text-xs font-semibold px-2 py-1 rounded mr-2 min-h-[2.5em] text-center align-middle leading-tight flex justify-center items-center">
+                            <span>{date}</span>
+                            <span>{time}</span>
+                          </span>
+                        );
+                      })()}
+                      <a
+                        href={`/events/${reg.event.id}`}
+                        className="break-words whitespace-pre-line text-lg font-semibold text-blue-700 dark:text-blue-300 group-hover:underline"
+                        style={{ wordBreak: 'break-word', maxWidth: '100%' }}
+                        title={reg.event.title}
+                      >
+                        {reg.event.title}
+                      </a>
+                    </div>
+                    <div className="flex items-center gap-2 text-gray-500 dark:text-gray-400 text-sm mt-1 sm:mt-0">
+                      <MapPin className="w-4 h-4 text-green-500" />
+                      <span className="truncate max-w-[180px]" title={reg.event.location}>{reg.event.location}</span>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
         <Dialog open={isLogoutModalOpen} onOpenChange={setIsLogoutModalOpen}>
           <DialogContent className="sm:max-w-[400px]">

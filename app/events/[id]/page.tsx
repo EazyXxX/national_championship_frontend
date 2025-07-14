@@ -36,6 +36,7 @@ const Event = () => {
    const [isUnregisterModalOpen, setIsUnregisterModalOpen] = useState(false);
    const [isImageModalOpen, setIsImageModalOpen] = useState(false);
    const [currentImageIndex, setCurrentImageIndex] = useState(0);
+   const [modalImageIndex, setModalImageIndex] = useState<number | null>(null);
 
    const { data: eventData, loading: eventLoading, error: eventError } = useQuery(GET_EVENT, {
       variables: { eventId: id }
@@ -79,11 +80,14 @@ const Event = () => {
       const handleKeyDown = (e: KeyboardEvent) => {
          if (e.key === 'Escape') {
             setIsImageModalOpen(false);
+            setModalImageIndex(null);
          } else if (isImageModalOpen && hasMultipleImages) {
-            if (e.key === 'ArrowLeft') {
-               prevImage();
-            } else if (e.key === 'ArrowRight') {
-               nextImage();
+            if (modalImageIndex !== null) {
+               if (e.key === 'ArrowLeft') {
+                  setModalImageIndex(modalImageIndex === 0 ? eventImages.length - 1 : modalImageIndex - 1);
+               } else if (e.key === 'ArrowRight') {
+                  setModalImageIndex(modalImageIndex === eventImages.length - 1 ? 0 : modalImageIndex + 1);
+               }
             }
          }
       };
@@ -92,7 +96,7 @@ const Event = () => {
          document.addEventListener('keydown', handleKeyDown);
          return () => document.removeEventListener('keydown', handleKeyDown);
       }
-   }, [isImageModalOpen, hasMultipleImages, prevImage, nextImage]);
+   }, [isImageModalOpen, hasMultipleImages, modalImageIndex, eventImages.length]);
 
    const [registerForEvent] = useMutation(REGISTER_FOR_EVENT, {
       onCompleted: () => {
@@ -181,6 +185,7 @@ const Event = () => {
                      onClick={() => {
                         if (currentImageUrl !== DEFAULT_IMAGE) {
                            setIsImageModalOpen(true);
+                           setModalImageIndex(currentImageIndex);
                         }
                      }}
                   >
@@ -428,6 +433,7 @@ const Event = () => {
                      onClick={(e) => {
                         e.stopPropagation();
                         setIsImageModalOpen(false);
+                        setModalImageIndex(null);
                      }}
                      className="fixed top-6 right-8 z-[100] bg-black/70 hover:bg-black/90 text-white rounded-full p-2 transition-all duration-200 hover:opacity-80 cursor-pointer"
                   >
@@ -440,7 +446,9 @@ const Event = () => {
                         <button
                            onClick={(e) => {
                               e.stopPropagation();
-                              prevImage();
+                              if (modalImageIndex !== null) {
+                                 setModalImageIndex(modalImageIndex === 0 ? eventImages.length - 1 : modalImageIndex - 1);
+                              }
                            }}
                            className="absolute left-4 top-1/2 -translate-y-1/2 bg-black/70 hover:bg-black/90 text-white rounded-full p-3 transition-colors z-10 cursor-pointer opacity-0 group-hover:opacity-100 hover:opacity-100 transition-opacity"
                         >
@@ -449,7 +457,9 @@ const Event = () => {
                         <button
                            onClick={(e) => {
                               e.stopPropagation();
-                              nextImage();
+                              if (modalImageIndex !== null) {
+                                 setModalImageIndex(modalImageIndex === eventImages.length - 1 ? 0 : modalImageIndex + 1);
+                              }
                            }}
                            className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/70 hover:bg-black/90 text-white rounded-full p-3 transition-colors z-10 cursor-pointer opacity-0 group-hover:opacity-100 hover:opacity-100 transition-opacity"
                         >
@@ -459,7 +469,7 @@ const Event = () => {
                   )}
 
                   <Image
-                     src={currentImageUrl}
+                     src={eventImages[modalImageIndex ?? 0]}
                      alt={event.title}
                      width={1200}
                      height={800}
@@ -476,9 +486,9 @@ const Event = () => {
                               key={index}
                               onClick={(e) => {
                                  e.stopPropagation();
-                                 setCurrentImageIndex(index);
+                                 setModalImageIndex(index);
                               }}
-                              className={`w-3 h-3 rounded-full transition-colors cursor-pointer ${index === currentImageIndex
+                              className={`w-3 h-3 rounded-full transition-colors cursor-pointer ${index === (modalImageIndex ?? 0)
                                  ? 'bg-white'
                                  : 'bg-white/50'
                                  }`}

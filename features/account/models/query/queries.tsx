@@ -9,6 +9,15 @@ export const ME_QUERY = gql`
       avatar
       createdAt
       updatedAt
+      registrations {
+        event {
+          title
+          id
+          location
+          date
+          imageUrl
+        }
+      }
     }
   }
 `;

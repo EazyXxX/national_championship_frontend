@@ -21,3 +21,13 @@ export const formatDate = (dateString: string, options: DateFormatOptions = {}) 
 
   return new Intl.DateTimeFormat('ru-RU', formatOptions).format(date);
 }; 
+
+export const formatDateTimeRu = (dateString: string) => {
+  const date = new Date(dateString);
+  if (isNaN(date.getTime())) {
+    return { date: dateString, time: '' };
+  }
+  const datePart = date.toLocaleDateString('ru-RU');
+  const timePart = date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  return { date: datePart, time: timePart };
+}; 
