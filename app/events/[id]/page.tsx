@@ -49,19 +49,50 @@ const Event = () => {
 
    const { isAuth } = usePermissionsStore();
 
-   // Обработка клавиши Escape для закрытия модального окна
+   // Получаем все изображения события (нужно для hasMultipleImages)
+   const event = eventData?.event;
+   const getEventImages = () => {
+      const imageUrls = event?.imageUrls || [];
+      const mainImage = event?.imageUrl && isValidImageUrl(event.imageUrl) ? event.imageUrl : null;
+      if (mainImage && !imageUrls.includes(mainImage)) {
+         return [mainImage, ...imageUrls];
+      }
+      return imageUrls.length > 0 ? imageUrls : [DEFAULT_IMAGE];
+   };
+   const eventImages = getEventImages();
+   const hasMultipleImages = eventImages.length > 1;
+
+   const nextImage = () => {
+      setCurrentImageIndex(prev =>
+         prev === eventImages.length - 1 ? 0 : prev + 1
+      );
+   };
+
+   const prevImage = () => {
+      setCurrentImageIndex(prev =>
+         prev === 0 ? eventImages.length - 1 : prev - 1
+      );
+   };
+
+   // useEffect должен быть до любого return!
    useEffect(() => {
-      const handleEscape = (e: KeyboardEvent) => {
+      const handleKeyDown = (e: KeyboardEvent) => {
          if (e.key === 'Escape') {
             setIsImageModalOpen(false);
+         } else if (isImageModalOpen && hasMultipleImages) {
+            if (e.key === 'ArrowLeft') {
+               prevImage();
+            } else if (e.key === 'ArrowRight') {
+               nextImage();
+            }
          }
       };
 
       if (isImageModalOpen) {
-         document.addEventListener('keydown', handleEscape);
-         return () => document.removeEventListener('keydown', handleEscape);
+         document.addEventListener('keydown', handleKeyDown);
+         return () => document.removeEventListener('keydown', handleKeyDown);
       }
-   }, [isImageModalOpen]);
+   }, [isImageModalOpen, hasMultipleImages, prevImage, nextImage]);
 
    const [registerForEvent] = useMutation(REGISTER_FOR_EVENT, {
       onCompleted: () => {
@@ -105,9 +136,8 @@ const Event = () => {
       );
    }
 
-   const event = eventData?.event;
-   const participants = participantsData?.eventParticipants || [];
    const currentUserId = meData?.me?.id;
+   const participants = participantsData?.eventParticipants || [];
 
    if (!event) {
       return (
@@ -139,46 +169,7 @@ const Event = () => {
 
    const isRegistered = participants.some((participant: EventParticipant) => participant.id === currentUserId);
 
-   // Получаем все изображения события
-   const getEventImages = () => {
-      // Используем новое поле imageUrls из GraphQL
-      const imageUrls = event.imageUrls || [];
-      const mainImage = event.imageUrl && isValidImageUrl(event.imageUrl) ? event.imageUrl : null;
-
-      // Отладочная информация
-      console.log('Event data from backend:', {
-         imageUrl: event.imageUrl,
-         imageUrls: event.imageUrls,
-         mainImage,
-         imageUrlsLength: imageUrls.length
-      });
-
-      if (mainImage && !imageUrls.includes(mainImage)) {
-         const result = [mainImage, ...imageUrls];
-         console.log('Final image order (with mainImage):', result);
-         return result;
-      }
-
-      const result = imageUrls.length > 0 ? imageUrls : [DEFAULT_IMAGE];
-      console.log('Final image order (without mainImage):', result);
-      return result;
-   };
-
-   const eventImages = getEventImages();
-   const hasMultipleImages = eventImages.length > 1;
    const currentImageUrl = eventImages[currentImageIndex];
-
-   const nextImage = () => {
-      setCurrentImageIndex(prev =>
-         prev === eventImages.length - 1 ? 0 : prev + 1
-      );
-   };
-
-   const prevImage = () => {
-      setCurrentImageIndex(prev =>
-         prev === 0 ? eventImages.length - 1 : prev - 1
-      );
-   };
 
    return (
       <div className="min-h-screen bg-[var(--background)] dark:bg-gray-900 py-12">
@@ -438,7 +429,7 @@ const Event = () => {
                         e.stopPropagation();
                         setIsImageModalOpen(false);
                      }}
-                     className="absolute -top-2 -right-4 z-10 bg-black/70 hover:bg-black/90 text-white rounded-full p-2 transition-all duration-200 hover:opacity-80 cursor-pointer"
+                     className="fixed top-6 right-8 z-[100] bg-black/70 hover:bg-black/90 text-white rounded-full p-2 transition-all duration-200 hover:opacity-80 cursor-pointer"
                   >
                      <X className="h-5 w-5" />
                   </button>
