@@ -185,17 +185,12 @@ export function CreateEventModal({ isOpen, onClose }: CreateEventModalProps) {
       console.log('Drag & Drop - New order:', newFiles.map(f => f.name));
       console.log(`Moved "${draggedFile.name}" from index ${draggedIndex} to ${dropIndex}`);
 
+      // После перестановки ищем draggedFile по url и выставляем currentImageIndex на новое место
+      const newIdx = newFiles.findIndex(f => f.url === draggedFile.url);
+      setCurrentImageIndex(newIdx);
+
       return newFiles;
     });
-
-    // Обновляем индекс текущего изображения
-    if (currentImageIndex === draggedIndex) {
-      setCurrentImageIndex(dropIndex);
-    } else if (currentImageIndex > draggedIndex && currentImageIndex <= dropIndex) {
-      setCurrentImageIndex(currentImageIndex - 1);
-    } else if (currentImageIndex < draggedIndex && currentImageIndex >= dropIndex) {
-      setCurrentImageIndex(currentImageIndex + 1);
-    }
 
     setDraggedIndex(null);
   };

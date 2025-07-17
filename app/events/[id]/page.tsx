@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { GET_ME } from "@/entities/user/model/queries";
 import { usePermissionsStore } from "@/entities/user/permissions/store/permissionsStore";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
+import { EditEventModal } from "@/entities/event/ui/EditEventModal";
 
 const DEFAULT_IMAGE = "/mock.jpg";
 
@@ -37,6 +38,7 @@ const Event = () => {
    const [isImageModalOpen, setIsImageModalOpen] = useState(false);
    const [currentImageIndex, setCurrentImageIndex] = useState(0);
    const [modalImageIndex, setModalImageIndex] = useState<number | null>(null);
+   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
    const { data: eventData, loading: eventLoading, error: eventError } = useQuery(GET_EVENT, {
       variables: { eventId: id }
@@ -48,17 +50,16 @@ const Event = () => {
 
    const { data: meData } = useQuery(GET_ME);
 
-   const { isAuth } = usePermissionsStore();
+   const { isAuth, isAdmin } = usePermissionsStore();
 
    // Получаем все изображения события (нужно для hasMultipleImages)
    const event = eventData?.event;
    const getEventImages = () => {
-      const imageUrls = event?.imageUrls || [];
-      const mainImage = event?.imageUrl && isValidImageUrl(event.imageUrl) ? event.imageUrl : null;
-      if (mainImage && !imageUrls.includes(mainImage)) {
-         return [mainImage, ...imageUrls];
+      if (event?.imageUrls && event.imageUrls.length > 0) {
+         return event.imageUrls;
       }
-      return imageUrls.length > 0 ? imageUrls : [DEFAULT_IMAGE];
+      const mainImage = event?.imageUrl && isValidImageUrl(event.imageUrl) ? event.imageUrl : null;
+      return mainImage ? [mainImage] : [DEFAULT_IMAGE];
    };
    const eventImages = getEventImages();
    const hasMultipleImages = eventImages.length > 1;
@@ -178,6 +179,20 @@ const Event = () => {
    return (
       <div className="min-h-screen bg-[var(--background)] dark:bg-gray-900 py-12">
          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            {isAuth && (
+               <div className="mb-8 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8">
+                  <div className="flex justify-center gap-4">
+                     {isAdmin && (
+                        <Button
+                           onClick={() => setIsEditModalOpen(true)}
+                           variant="outline"
+                        >
+                           Редактировать событие
+                        </Button>
+                     )}
+                  </div>
+               </div>
+            )}
             <div className="flex flex-col xl:flex-row gap-8">
                <div className="max-h-[900px] w-full xl:w-1/2 bg-white dark:bg-gray-800 rounded-lg shadow-lg overflow-hidden">
                   <div
@@ -499,6 +514,20 @@ const Event = () => {
                </div>
             </div>
          )}
+         <EditEventModal
+            isOpen={isEditModalOpen}
+            onClose={() => setIsEditModalOpen(false)}
+            eventId={event.id}
+            eventName={event.title}
+            initialData={{
+               title: event.title,
+               description: event.description || "",
+               date: new Date(event.date).toISOString().slice(0, 16),
+               location: event.location,
+               imageUrl: event.imageUrl,
+               imageUrls: event.imageUrls || []
+            }}
+         />
       </div>
    );
 }
