@@ -15,7 +15,7 @@ import { usePermissionsStore } from "@/entities/user/permissions/store/permissio
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
 import { EditEventModal } from "@/entities/event/ui/EditEventModal";
 
-const DEFAULT_IMAGE = "/mock.jpg";
+const DEFAULT_IMAGE = "/pankr_mock.png";
 
 const isValidImageUrl = (url: string): boolean => {
    try {
@@ -340,7 +340,7 @@ const Event = () => {
                      >
                         <div className="relative w-12 h-12 rounded-full overflow-hidden">
                            <Image
-                              src={participant.avatar || '/mock.jpg'}
+                              src={participant.avatar || '/pankr_mock.png'}
                               alt={participant.name}
                               fill
                               className="object-cover"

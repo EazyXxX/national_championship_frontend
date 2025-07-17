@@ -13,7 +13,7 @@ import { Button } from "@/shared/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { usePermissionsStore } from "@/entities/user/permissions/store/permissionsStore";
 
-const DEFAULT_IMAGE = "/mock.jpg";
+const DEFAULT_IMAGE = "/pankr_mock.png";
 
 const isValidImageUrl = (url: string): boolean => {
   try {

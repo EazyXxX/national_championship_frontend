@@ -52,7 +52,7 @@ const UserProfile = () => {
        <div className="flex items-center space-x-6">
         <div className="relative w-24 h-24 rounded-full overflow-hidden border-4 border-white dark:border-gray-800 shadow-lg">
          <Image
-          src={user.avatar || '/mock.jpg'}
+          src={user.avatar || '/pankr_mock.png'}
           alt={user.name}
           fill
           className="object-cover"
