@@ -5,6 +5,7 @@ import { Providers } from "@/app/Providers";
 import Header from "@/widgets/Header";
 import Footer from "@/widgets/Footer";
 import { Toaster } from "@/shared/ui/sonner";
+import { MePrefetcher } from "@/shared/components/MePrefetcher";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -32,6 +33,7 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         <Providers>
+          <MePrefetcher />
           <Header />
           <div className="min-h-screen">{children}</div>
           <Footer />

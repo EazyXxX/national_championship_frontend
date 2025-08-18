@@ -36,6 +36,8 @@ type ImageFile = {
   url: string;
   name: string;
   size: number;
+  hasError?: boolean;
+  errorMessage?: string;
 };
 
 export function CreateEventModal({ isOpen, onClose }: CreateEventModalProps) {
@@ -85,6 +87,15 @@ export function CreateEventModal({ isOpen, onClose }: CreateEventModalProps) {
     }));
   };
 
+  const validateImageUrl = (url: string): Promise<boolean> => {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve(true);
+      img.onerror = () => resolve(false);
+      img.src = url;
+    });
+  };
+
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
@@ -128,18 +139,29 @@ export function CreateEventModal({ isOpen, onClose }: CreateEventModalProps) {
         }
 
         const { urls } = await uploadRes.json();
+        const uploadedUrl = urls[0];
 
-        // Добавляем только первый URL (так как загружаем по одному файлу)
+        // Валидируем, что URL реально грузится как изображение
+        const isValid = await validateImageUrl(uploadedUrl);
+        if (!isValid) {
+          toast.error(`Изображение "${file.name}" не удалось отобразить`);
+        }
+
         newImageFiles.push({
           file,
-          url: urls[0],
+          url: uploadedUrl,
           name: file.name,
-          size: file.size
+          size: file.size,
+          hasError: !isValid,
+          errorMessage: !isValid ? "Ошибка загрузки изображения" : undefined
         });
       }
 
       setSelectedFiles(prev => [...prev, ...newImageFiles]);
-      toast.success(`Загружено ${newImageFiles.length} изображений!`);
+      const errorsCount = newImageFiles.filter(f => f.hasError).length;
+      const successCount = newImageFiles.length - errorsCount;
+      if (successCount > 0) toast.success(`Загружено ${successCount} изображений!`);
+      if (errorsCount > 0) toast.error(`Не удалось отобразить ${errorsCount} изображений`);
     } catch (err) {
       toast.error("Ошибка при загрузке изображений");
       console.error(err);
@@ -201,7 +223,7 @@ export function CreateEventModal({ isOpen, onClose }: CreateEventModalProps) {
 
     try {
       // Получаем все URL изображений в правильном порядке (после drag & drop)
-      const imageUrls = selectedFiles.map(img => img.url);
+      const imageUrls = selectedFiles.filter(f => !f.hasError).map(img => img.url);
       const mainImageUrl = imageUrls.length > 0 ? imageUrls[0] : null;
 
       // Отладочная информация
@@ -328,7 +350,18 @@ export function CreateEventModal({ isOpen, onClose }: CreateEventModalProps) {
                       src={selectedFiles[currentImageIndex].url}
                       alt={selectedFiles[currentImageIndex].name}
                       className="w-full h-full object-cover"
+                      onError={() => {
+                        setSelectedFiles(prev => prev.map((f, i) => i === currentImageIndex ? { ...f, hasError: true, errorMessage: "Ошибка загрузки изображения" } : f));
+                        toast.error("Ошибка загрузки изображения");
+                      }}
                     />
+
+                    {/* Overlay ошибки */}
+                    {selectedFiles[currentImageIndex].hasError && (
+                      <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                        <span className="text-white text-sm font-medium">{selectedFiles[currentImageIndex].errorMessage || "Ошибка загрузки изображения"}</span>
+                      </div>
+                    )}
 
                     {/* Навигационные кнопки */}
                     {selectedFiles.length > 1 && (
@@ -393,6 +426,9 @@ export function CreateEventModal({ isOpen, onClose }: CreateEventModalProps) {
                           <p className="text-xs text-gray-500 dark:text-gray-400">
                             {(imageFile.size / 1024 / 1024).toFixed(2)} MB
                           </p>
+                          {imageFile.hasError && (
+                            <p className="text-xs text-red-500">{imageFile.errorMessage || "Ошибка загрузки изображения"}</p>
+                          )}
                         </div>
                       </div>
                       <Button

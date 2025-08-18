@@ -12,6 +12,7 @@ import { EditEventModal } from "./EditEventModal";
 import { Button } from "@/shared/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { usePermissionsStore } from "@/entities/user/permissions/store/permissionsStore";
+import { useMe } from "@/shared/hooks/useMe";
 
 const DEFAULT_IMAGE = "/pankr_mock.png";
 
@@ -28,8 +29,10 @@ const isValidImageUrl = (url: string): boolean => {
   }
 };
 
-export function EventCard({ event }: EventCardProps) {
-  const { isAdmin, isAuth } = usePermissionsStore();
+export const EventCard = ({ event }: EventCardProps) => {
+  const { isAuth } = usePermissionsStore();
+  const { data: meData } = useMe();
+  const isAdmin = Boolean(meData?.me?.isAdmin);
   const [imgSrc, setImgSrc] = useState(() => {
     // Проверяем валидность URL при инициализации
     return isValidImageUrl(event.imageUrl) ? event.imageUrl : DEFAULT_IMAGE;
@@ -141,4 +144,4 @@ export function EventCard({ event }: EventCardProps) {
       />
     </>
   );
-}
+};

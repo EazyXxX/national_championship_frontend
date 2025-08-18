@@ -4,6 +4,7 @@ import { GET_ALL_EVENTS } from "../model/queries";
 import { useQuery } from "@apollo/client";
 import { CreateEventCard } from "./CreateEventCard";
 import { usePermissionsStore } from "@/entities/user/permissions/store/permissionsStore";
+import { useMe } from "@/shared/hooks/useMe";
 
 type Event = {
   id: number;
@@ -15,7 +16,9 @@ type Event = {
 
 const CardGroup = () => {
   const { data, loading, error } = useQuery(GET_ALL_EVENTS);
-  const { isAuth, isAdmin } = usePermissionsStore();
+  const { data: meData } = useMe();
+  const { isAuth } = usePermissionsStore();
+  const isAdmin = Boolean(meData?.me?.isAdmin);
 
   if (loading) {
     return <div>Загрузка событий...</div>;

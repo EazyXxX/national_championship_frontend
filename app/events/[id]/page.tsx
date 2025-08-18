@@ -10,10 +10,10 @@ import Link from "next/link";
 import { formatDate } from "@/shared/lib/date/formatDate";
 import { Button } from "@/shared/ui/button";
 import { toast } from "sonner";
-import { GET_ME } from "@/entities/user/model/queries";
 import { usePermissionsStore } from "@/entities/user/permissions/store/permissionsStore";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
 import { EditEventModal } from "@/entities/event/ui/EditEventModal";
+import { useMe } from "@/shared/hooks/useMe";
 
 const DEFAULT_IMAGE = "/pankr_mock.png";
 
@@ -48,18 +48,24 @@ const Event = () => {
       variables: { eventId: id }
    });
 
-   const { data: meData } = useQuery(GET_ME);
+   const { data: meData } = useMe();
 
-   const { isAuth, isAdmin } = usePermissionsStore();
+   const { isAuth } = usePermissionsStore();
+   const isAdmin = Boolean(meData?.me?.isAdmin);
 
    // Получаем все изображения события (нужно для hasMultipleImages)
    const event = eventData?.event;
    const getEventImages = () => {
-      if (event?.imageUrls && event.imageUrls.length > 0) {
-         return event.imageUrls;
+      const imgs = event?.imageUrls || [];
+      const validImgs = imgs.filter(isValidImageUrl);
+      if (validImgs.length > 0) {
+         return validImgs;
       }
-      const mainImage = event?.imageUrl && isValidImageUrl(event.imageUrl) ? event.imageUrl : null;
-      return mainImage ? [mainImage] : [DEFAULT_IMAGE];
+      const mainImage = event?.imageUrl;
+      if (mainImage && isValidImageUrl(mainImage)) {
+         return [mainImage];
+      }
+      return [DEFAULT_IMAGE];
    };
    const eventImages = getEventImages();
    const hasMultipleImages = eventImages.length > 1;
@@ -210,6 +216,12 @@ const Event = () => {
                         fill
                         className={`object-cover transition-opacity ${currentImageUrl !== DEFAULT_IMAGE ? 'group-hover:opacity-90' : ''}`}
                         priority
+                        onError={() => {
+                           // подменяем текущую картинку на мок
+                           if (currentImageUrl !== DEFAULT_IMAGE) {
+                              setCurrentImageIndex(0);
+                           }
+                        }}
                      />
 
                      {/* Навигационные кнопки для карусели */}

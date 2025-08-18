@@ -6,11 +6,10 @@ import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { Textarea } from "@/shared/ui/textarea";
-import { useMutation } from "@apollo/client";
+import { useMutation, useApolloClient } from "@apollo/client";
 import { UPDATE_EVENT } from "../model/mutations";
 import { Upload, X, ChevronLeft, ChevronRight, GripVertical } from "lucide-react";
 import { toast } from "sonner";
-import { useApolloClient } from "@apollo/client";
 import { GET_ALL_EVENTS, GET_EVENT } from "../model/queries";
 
 // Тип для файла изображения (локальный или уже загруженный)
@@ -19,6 +18,8 @@ type ImageFile = {
   url: string;
   name: string;
   size: number;
+  hasError?: boolean;
+  errorMessage?: string;
 };
 
 type EditEventModalProps = {
@@ -53,6 +54,15 @@ export function EditEventModal({ isOpen, onClose, eventId, eventName, initialDat
   const fileInputRef = useRef<HTMLInputElement>(null);
   const client = useApolloClient();
 
+  const validateImageUrl = (url: string): Promise<boolean> => {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve(true);
+      img.onerror = () => resolve(false);
+      img.src = url;
+    });
+  };
+
   // Сброс и инициализация при открытии/смене initialData
   useEffect(() => {
     setFormData({
@@ -68,7 +78,8 @@ export function EditEventModal({ isOpen, onClose, eventId, eventName, initialDat
       uniqueUrls.map((url, idx) => ({
         url,
         name: `image${idx + 1}`,
-        size: 0 // неизвестно, но не используется
+        size: 0, // неизвестно, но не используется
+        hasError: false,
       }))
     );
     setCurrentImageIndex(0);
@@ -123,15 +134,25 @@ export function EditEventModal({ isOpen, onClose, eventId, eventName, initialDat
           throw new Error(`Ошибка загрузки файла "${file.name}"`);
         }
         const { urls } = await uploadRes.json();
+        const uploadedUrl = urls[0];
+        const isValid = await validateImageUrl(uploadedUrl);
+        if (!isValid) {
+          toast.error(`Изображение "${file.name}" не удалось отобразить`);
+        }
         newImageFiles.push({
           file,
-          url: urls[0],
+          url: uploadedUrl,
           name: file.name,
-          size: file.size
+          size: file.size,
+          hasError: !isValid,
+          errorMessage: !isValid ? "Ошибка загрузки изображения" : undefined
         });
       }
       setSelectedFiles(prev => [...prev, ...newImageFiles]);
-      toast.success(`Загружено ${newImageFiles.length} изображений!`);
+      const errorsCount = newImageFiles.filter(f => f.hasError).length;
+      const successCount = newImageFiles.length - errorsCount;
+      if (successCount > 0) toast.success(`Загружено ${successCount} изображений!`);
+      if (errorsCount > 0) toast.error(`Не удалось отобразить ${errorsCount} изображений`);
     } catch (err) {
       toast.error("Ошибка при загрузке изображений");
       console.error(err);
@@ -179,7 +200,7 @@ export function EditEventModal({ isOpen, onClose, eventId, eventName, initialDat
     e.preventDefault();
     setIsUploading(true);
     try {
-      const imageUrls = selectedFiles.map(img => img.url);
+      const imageUrls = selectedFiles.filter(f => !f.hasError).map(img => img.url);
       const mainImageUrl = imageUrls.length > 0 ? imageUrls[0] : null;
       if (!formData.date) {
         toast.error("Пожалуйста, выберите дату события");
@@ -294,7 +315,17 @@ export function EditEventModal({ isOpen, onClose, eventId, eventName, initialDat
                         src={selectedFiles[currentImageIndex].url}
                         alt={selectedFiles[currentImageIndex].name}
                         className="w-full h-full object-cover"
+                        onError={() => {
+                          setSelectedFiles(prev => prev.map((f, i) => i === currentImageIndex ? { ...f, hasError: true, errorMessage: "Ошибка загрузки изображения" } : f));
+                          toast.error("Ошибка загрузки изображения");
+                        }}
                       />
+                    )}
+                    {/* Overlay ошибки */}
+                    {selectedFiles[currentImageIndex]?.hasError && (
+                      <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                        <span className="text-white text-sm font-medium">{selectedFiles[currentImageIndex].errorMessage || "Ошибка загрузки изображения"}</span>
+                      </div>
                     )}
                     {/* Навигационные кнопки */}
                     {selectedFiles.length > 1 && (
@@ -357,6 +388,9 @@ export function EditEventModal({ isOpen, onClose, eventId, eventName, initialDat
                           <p className="text-xs text-gray-500 dark:text-gray-400">
                             {imageFile.size ? (imageFile.size / 1024 / 1024).toFixed(2) + ' MB' : ''}
                           </p>
+                          {imageFile.hasError && (
+                            <p className="text-xs text-red-500">{imageFile.errorMessage || "Ошибка загрузки изображения"}</p>
+                          )}
                         </div>
                       </div>
                       <Button
