@@ -25,3 +25,12 @@ export const DELETE_USER_AVATAR_MUTATION = gql`
     }
   }
 `;
+
+export const UPDATE_ID_DOCUMENT_MUTATION = gql`
+  mutation UpdateIdDocument($idDocumentUrl: String!) {
+    updateIdDocument(idDocumentUrl: $idDocumentUrl) {
+      id
+      idDocumentUrl
+    }
+  }
+`;

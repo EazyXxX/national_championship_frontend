@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useQuery, useMutation, useApolloClient } from "@apollo/client";
 import { ME_QUERY } from "@/features/account/models/query/queries";
 import { UPDATE_AVATAR_MUTATION, DELETE_USER_AVATAR_MUTATION } from "./models/mutation/mutations";
+import IdDocumentUploader from "@/entities/user/ui/IdDocumentUploader";
 import { toast } from "sonner";
 import Image from "next/image";
 import { Pencil, User, Upload, Trash2, Calendar, MapPin } from "lucide-react";
@@ -15,7 +16,11 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { formatDateTimeRu } from "@/shared/lib/date/formatDate";
 
 export default function Account() {
-  const { data: meData, loading, error, refetch } = useQuery(ME_QUERY);
+  const { data: meData, loading, error, refetch } = useQuery(ME_QUERY, {
+    fetchPolicy: "cache-and-network",
+    nextFetchPolicy: "cache-first",
+    returnPartialData: true,
+  });
   const [updateAvatar] = useMutation(UPDATE_AVATAR_MUTATION);
   const [deleteUserAvatar] = useMutation(DELETE_USER_AVATAR_MUTATION);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -26,11 +31,11 @@ export default function Account() {
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const logout = useAuthStore((s) => s.logout);
 
-  if (loading) return <main>Загрузка профиля...</main>;
+  if (loading && !meData?.me) return <main>Загрузка профиля...</main>;
   if (error) return <main>Ошибка: {error.message}</main>;
   if (!meData?.me) return <main>Нет данных о пользователе</main>;
 
-  const { name, email, avatar, createdAt, registrations = [] } = meData.me;
+  const { name, email, avatar, createdAt, registrations } = meData.me;
 
   const handleAvatarClick = () => {
     setIsAvatarPopoverOpen(true);
@@ -166,7 +171,9 @@ export default function Account() {
         {/* Мои регистрации */}
         <div className="bg-white dark:bg-zinc-900 shadow-lg rounded-2xl p-8 w-full max-w-3xl mt-8">
           <h2 className="text-xl font-bold mb-6">Мои регистрации:</h2>
-          {registrations.length === 0 ? (
+          {registrations === undefined ? (
+            <p className="text-gray-500 dark:text-gray-400">Загрузка регистраций...</p>
+          ) : registrations.length === 0 ? (
             <p className="text-gray-500 dark:text-gray-400">Вы пока не зарегистрированы ни на одно событие.</p>
           ) : (
             <ul className="divide-y divide-gray-200 dark:divide-gray-700">
@@ -207,6 +214,7 @@ export default function Account() {
             </ul>
           )}
         </div>
+        <IdDocumentUploader onUpdated={() => refetch()} />
         <Dialog open={isLogoutModalOpen} onOpenChange={setIsLogoutModalOpen}>
           <DialogContent className="sm:max-w-[400px]">
             <DialogHeader>
