@@ -185,6 +185,18 @@ const Event = () => {
    return (
       <div className="min-h-screen bg-[var(--background)] dark:bg-gray-900 py-12">
          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+         {isAuth && isAdmin && <div className="mt-8 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8 mb-8">
+               <div className="flex justify-center">
+               <Link href={`/admin/${id}`}>
+                  <Button
+                     onClick={() => toast("В разработке")}
+                     variant="default"
+                  >
+                     Администрировать событие 🥊
+                  </Button>
+               </Link>
+               </div>
+            </div>}
             {isAuth && isAdmin && (
                <div className="mb-8 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8">
                   <div className="flex justify-center gap-4">

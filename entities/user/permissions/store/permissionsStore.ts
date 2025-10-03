@@ -9,6 +9,7 @@ interface PermissionsState {
 export const usePermissionsStore = create<PermissionsState>(() => ({
   isAuth: useAuthStore.getState().isAuthorized,
   isAdmin: false,
+  isSuperAdmin: false,
 }));
 
 useAuthStore.subscribe((state) => {
