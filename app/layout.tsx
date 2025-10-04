@@ -2,8 +2,6 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "@/shared/config/globals.css";
 import { Providers } from "@/app/Providers";
-import Header from "@/widgets/Header";
-import Footer from "@/widgets/Footer";
 import { Toaster } from "@/shared/ui/sonner";
 import { MePrefetcher } from "@/shared/components/MePrefetcher";
 
@@ -34,9 +32,7 @@ export default function RootLayout({
       >
         <Providers>
           <MePrefetcher />
-          <Header />
-          <div className="min-h-screen">{children}</div>
-          <Footer />
+          {children}
           <Toaster />
         </Providers>
       </body>
