@@ -24,6 +24,7 @@ export default function AdminLayout({
               alt="logo"
               src="/pankr_logo.png"
               className="max-w-[50px] lg:max-w-[60px] transition-opacity duration-200 hover:opacity-88"
+              priority
             />
           </Link>
           <div className="pb-1">
@@ -40,16 +41,22 @@ export default function AdminLayout({
         <div className="flex items-center gap-6">
           <nav className="flex gap-4">
             <Link 
+              href={`/events/${eventId}`}
+              className="text-white hover:text-[var(--common-white-80)] transition-colors duration-200 font-medium"
+            >
+              Возврат к событию
+            </Link>
+            <Link 
+              href={`/admin/${eventId}`}
+              className="text-white hover:text-[var(--common-white-80)] transition-colors duration-200 font-medium"
+            >
+              Событие
+            </Link>
+            <Link 
               href={`/admin/${eventId}/participants`}
               className="text-white hover:text-[var(--common-white-80)] transition-colors duration-200 font-medium"
             >
               Участники
-            </Link>
-            <Link 
-              href={`/admin/${eventId}/misc`}
-              className="text-white hover:text-[var(--common-white-80)] transition-colors duration-200 font-medium"
-            >
-              Другое
             </Link>
           </nav>
           <ThemeToggle />

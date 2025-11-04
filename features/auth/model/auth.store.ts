@@ -7,15 +7,25 @@ type AuthState = {
   logout: () => void;
 };
 
+// Безопасное получение значения из localStorage
+const getStoredToken = (): string | null => {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem("token");
+};
+
 export const useAuthStore = create<AuthState>((set) => ({
-  isAuthorized: !!localStorage.getItem("token"),
-  token: localStorage.getItem("token"),
+  isAuthorized: !!getStoredToken(),
+  token: getStoredToken(),
   setToken: (token) => {
-    localStorage.setItem("token", token);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("token", token);
+    }
     set({ isAuthorized: true, token });
   },
   logout: () => {
-    localStorage.removeItem("token");
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("token");
+    }
     set({ isAuthorized: false, token: null });
   },
 }));

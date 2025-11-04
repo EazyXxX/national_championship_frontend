@@ -29,22 +29,19 @@ const isValidImageUrl = (url: string): boolean => {
   }
 };
 
-export const EventCard = ({ event }: EventCardProps) => {
+export const EventCard = ({ event, priority }: EventCardProps & { priority?: boolean }) => {
   const { isAuth } = usePermissionsStore();
   const { data: meData } = useMe();
   const isAdmin = Boolean(meData?.me?.isAdmin);
   const [imgSrc, setImgSrc] = useState(() => {
-    // Проверяем валидность URL при инициализации
     return isValidImageUrl(event.imageUrl) ? event.imageUrl : DEFAULT_IMAGE;
   });
-  const [isLoading, setIsLoading] = useState(true);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
 
   const handleImageError = () => {
     setImgSrc(DEFAULT_IMAGE);
-    setIsLoading(false);
   };
 
   const handleEdit = () => {
@@ -92,33 +89,33 @@ export const EventCard = ({ event }: EventCardProps) => {
           </PopoverContent>
         </Popover> : null}
         <CardHeader>
-          <div>
-            <Link href={event.link} key={event.id}>
-              <div className="relative w-full h-48">
-                {isLoading && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-gray-100 dark:bg-gray-800">
-                    <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-                  </div>
-                )}
+          <div suppressHydrationWarning>
+            <Link href={event.link} key={event.id} suppressHydrationWarning>
+              <div 
+                className="relative w-full overflow-hidden rounded-t-lg bg-gray-100 dark:bg-gray-800" 
+                style={{ height: '192px' }}
+                suppressHydrationWarning
+              >
                 <Image
                   src={imgSrc}
                   alt={event.title}
-                  width={400}
-                  height={300}
-                  className={`w-full h-48 object-cover rounded-t-lg transition-opacity duration-200 ${isLoading ? 'opacity-0' : 'opacity-100'}`}
+                  fill
+                  className="object-cover transition-opacity duration-200"
                   onError={handleImageError}
-                  onLoad={() => setIsLoading(false)}
+                  priority={priority}
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
+                  loading={priority ? "eager" : "lazy"}
                 />
               </div>
             </Link>
           </div>
-          <Link className="mt-6 w-fit" href={`/events/${event.link}`} key={event.id + 1}>
-            <CardTitle>{event.title}</CardTitle>
+          <Link className="mt-6 w-fit" href={`/events/${event.link}`} key={event.id + 1} suppressHydrationWarning>
+            <CardTitle suppressHydrationWarning>{event.title}</CardTitle>
           </Link>
         </CardHeader>
         <CardContent className="h-full">
-          <p>{formatDate(event.date)}</p>
-          <p className="text-sm text-gray-500 mt-1">{event.location}</p>
+          <p suppressHydrationWarning>{formatDate(event.date)}</p>
+          <p className="text-sm text-gray-500 mt-1" suppressHydrationWarning>{event.location}</p>
         </CardContent>
       </Card>
 

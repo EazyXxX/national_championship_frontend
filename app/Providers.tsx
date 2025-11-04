@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 import { ThemeProvider } from "../features/theme/ThemeProvider";
 import {
   ApolloClient,
@@ -13,46 +13,43 @@ import { setContext } from "@apollo/client/link/context";
 import { onError } from "@apollo/client/link/error";
 
 export function Providers({ children }: { children: React.ReactNode }) {
-  const [mounted, setMounted] = useState(false);
+  const client = useMemo(() => {
+    const httpLink = createHttpLink({
+      uri: "http://localhost:5000/graphql",
+      credentials: "same-origin",
+    });
 
-  const httpLink = createHttpLink({
-    uri: "http://localhost:5000/graphql",
-    credentials: "same-origin",
-  });
+    // Token injection interceptor
+    const authLink = setContext((_, { headers }) => {
+      // Безопасный доступ к localStorage только на клиенте
+      if (typeof window === "undefined") {
+        return { headers };
+      }
+      const token = localStorage.getItem("token");
+      return {
+        headers: {
+          ...headers,
+          authorization: token ? `Bearer ${token}` : "",
+        },
+      };
+    });
 
-  // Token injection interceptor
-  const authLink = setContext((_, { headers }) => {
-    const token = localStorage.getItem("token");
-    return {
-      headers: {
-        ...headers,
-        authorization: token ? `Bearer ${token}` : "",
-      },
-    };
-  });
+    // Error handler
+    const errorLink = onError(({ graphQLErrors, networkError }) => {
+      if (graphQLErrors) {
+        graphQLErrors.forEach(({ message }) =>
+          console.log(`GraphQL error: ${message}`)
+        );
+      }
+      if (networkError) console.log(`Network error: ${networkError.message}`);
+    });
 
-  // Error handler
-  const errorLink = onError(({ graphQLErrors, networkError }) => {
-    if (graphQLErrors) {
-      graphQLErrors.forEach(({ message }) =>
-        console.log(`GraphQL error: ${message}`)
-      );
-    }
-    if (networkError) console.log(`Network error: ${networkError.message}`);
-  });
-
-  const client = new ApolloClient({
-    link: from([errorLink, authLink, httpLink]),
-    cache: new InMemoryCache(),
-  });
-
-  useEffect(() => {
-    setMounted(true);
+    return new ApolloClient({
+      link: from([errorLink, authLink, httpLink]),
+      cache: new InMemoryCache(),
+      ssrMode: typeof window === "undefined",
+    });
   }, []);
-
-  if (!mounted) {
-    return null;
-  }
 
   return (
     <ApolloProvider client={client}>

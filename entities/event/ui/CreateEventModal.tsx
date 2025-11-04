@@ -67,14 +67,26 @@ export function CreateEventModal({ isOpen, onClose }: CreateEventModalProps) {
       setCurrentImageIndex(0);
     },
     update: (cache, { data: { createEvent } }) => {
-      const existingEvents = cache.readQuery<EventsData>({ query: GET_ALL_EVENTS });
-      if (existingEvents) {
-        cache.writeQuery<EventsData>({
-          query: GET_ALL_EVENTS,
-          data: {
-            events: [...existingEvents.events, createEvent]
-          }
-        });
+      try {
+        const existingEvents = cache.readQuery<EventsData>({ query: GET_ALL_EVENTS });
+        if (existingEvents) {
+          cache.writeQuery<EventsData>({
+            query: GET_ALL_EVENTS,
+            data: {
+              events: [...existingEvents.events, createEvent]
+            }
+          });
+        } else {
+          // Если cache пустой, создаем новый запрос с одним событием
+          cache.writeQuery<EventsData>({
+            query: GET_ALL_EVENTS,
+            data: {
+              events: [createEvent]
+            }
+          });
+        }
+      } catch (error) {
+        console.error("Error updating cache after creating event:", error);
       }
     }
   });

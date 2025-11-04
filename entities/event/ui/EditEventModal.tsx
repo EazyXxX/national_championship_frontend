@@ -25,7 +25,7 @@ type ImageFile = {
 type EditEventModalProps = {
   isOpen: boolean;
   onClose: () => void;
-  eventId: number;
+  eventId: string;
   eventName: string;
   initialData: {
     title: string;
@@ -86,13 +86,39 @@ export function EditEventModal({ isOpen, onClose, eventId, eventName, initialDat
   }, [isOpen, initialData]);
 
   const [updateEvent, { loading }] = useMutation(UPDATE_EVENT, {
-    onCompleted: async () => {
+    onCompleted: () => {
       onClose();
       toast.success("Событие обновлено!");
-      // Форсируем refetch для GetEvent и GetAllEvents
-      await client.refetchQueries({ include: [GET_EVENT, GET_ALL_EVENTS] });
     },
-    refetchQueries: ["GetAllEvents", "GetEvent"]
+    update: (cache, { data: { updateEvent } }) => {
+      try {
+        // Обновляем список всех событий
+        const existingEvents = cache.readQuery<{ events: any[] }>({ query: GET_ALL_EVENTS });
+        if (existingEvents) {
+          cache.writeQuery({
+            query: GET_ALL_EVENTS,
+            data: {
+              events: existingEvents.events.map((event) =>
+                String(event.id) === String(updateEvent.id) ? updateEvent : event
+              )
+            }
+          });
+        }
+
+        // Обновляем конкретное событие, если оно загружено
+        try {
+          cache.writeQuery({
+            query: GET_EVENT,
+            variables: { eventId: String(eventId) },
+            data: { event: updateEvent }
+          });
+        } catch (e) {
+          // Игнорируем, если событие не было загружено в cache
+        }
+      } catch (error) {
+        console.error("Error updating cache after updating event:", error);
+      }
+    }
   });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {

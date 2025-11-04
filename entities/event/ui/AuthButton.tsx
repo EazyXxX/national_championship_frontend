@@ -17,7 +17,12 @@ import ForgotPasswordDialog from "@/features/auth/ForgotPasswordDialog";
 const AuthButton = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [isForgotOpen, setIsForgotOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const { isAuthorized } = useAuthStore();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (isAuthorized) {
@@ -25,10 +30,14 @@ const AuthButton = () => {
     }
   }, [isAuthorized]);
 
+  // На сервере показываем кнопку "Войти" для одинакового SSR и SEO
+  // После гидратации состояние обновится автоматически
+  const showAuthorized = mounted && isAuthorized;
+
   return (
     <>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        {isAuthorized ? (
+        {showAuthorized ? (
           <Link href="/account">
             <Button className="md:ml-6 xl:ml-0 text-black bg-[var(--common-white)] hover:text-black hover:bg-[var(--common-white-80)]">
               Личный кабинет

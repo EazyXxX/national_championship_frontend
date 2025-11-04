@@ -1,6 +1,6 @@
 export type EventCardProps = {
   event: {
-    id: number;
+    id: string;
     title: string;
     date: string;
     link: string;

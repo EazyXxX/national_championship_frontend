@@ -4,11 +4,26 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/di
 import { Button } from "@/shared/ui/button";
 import { useMutation } from "@apollo/client";
 import { DELETE_EVENT } from "../model/mutations";
+import { GET_ALL_EVENTS } from "../model/queries";
+
+type Event = {
+  id: string;
+  title: string;
+  date: string;
+  imageUrl: string | null;
+  imageUrls?: string[] | null;
+  location: string;
+  description?: string;
+};
+
+type EventsData = {
+  events: Event[];
+};
 
 type DeleteEventModalProps = {
   isOpen: boolean;
   onClose: () => void;
-  eventId: number;
+  eventId: string;
   eventName: string;
 };
 
@@ -17,7 +32,24 @@ export function DeleteEventModal({ isOpen, onClose, eventId, eventName }: Delete
     onCompleted: () => {
       onClose();
     },
-    refetchQueries: ['GetAllEvents']
+    update: (cache, { data: { deleteEvent } }) => {
+      try {
+        const existingEvents = cache.readQuery<EventsData>({ query: GET_ALL_EVENTS });
+        if (existingEvents) {
+          // Удаляем событие из списка по ID
+          cache.writeQuery<EventsData>({
+            query: GET_ALL_EVENTS,
+            data: {
+              events: existingEvents.events.filter(
+                (event) => String(event.id) !== String(deleteEvent.id)
+              )
+            }
+          });
+        }
+      } catch (error) {
+        console.error("Error updating cache after deleting event:", error);
+      }
+    }
   });
 
   const handleDelete = async () => {

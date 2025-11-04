@@ -6,7 +6,7 @@ const Email = "pankration.rostovregion@gmail.com";
 
 const Footer = () => {
   return (
-    <footer className="bg-gradient-to-br from-[var(--main-blue)] to-[var(--secondary-blue)] px-5 py-8 flex flex-col lg:flex-row items-center lg:items-start justify-center lg:justify-between gap-y-6 lg:gap-y-0 lg:gap-x-8 text-center lg:text-left">
+    <footer className="bg-gradient-to-br from-[var(--main-blue)] to-[var(--secondary-blue)] px-5 py-8 flex flex-col lg:flex-row items-center lg:items-start justify-center lg:justify-between gap-y-6 lg:gap-y-0 lg:gap-x-8 text-center lg:text-left" suppressHydrationWarning>
       <div className="flex flex-col lg:flex-row items-center gap-2 md:gap-4">
         <p className="text-white text-base font-normal mb-2 md:mb-0">Связаться с нами:</p>
         <UnderlinedLink

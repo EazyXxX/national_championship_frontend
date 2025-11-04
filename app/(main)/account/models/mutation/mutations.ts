@@ -9,15 +9,6 @@ export const UPDATE_AVATAR_MUTATION = gql`
   }
 `;
 
-export const ADD_USER_AVATAR_MUTATION = gql`
-  mutation AddUserAvatar($avatarUrl: String!) {
-    addUserAvatar(avatarUrl: $avatarUrl) {
-      avatar
-      name
-    }
-  }
-`;
-
 export const DELETE_USER_AVATAR_MUTATION = gql`
   mutation DeleteUserAvatar {
     deleteUserAvatar {
@@ -27,10 +18,19 @@ export const DELETE_USER_AVATAR_MUTATION = gql`
 `;
 
 export const UPDATE_ID_DOCUMENT_MUTATION = gql`
-  mutation UpdateIdDocument($idDocumentUrl: String!) {
-    updateIdDocument(idDocumentUrl: $idDocumentUrl) {
+  mutation UpdateIdDoc($idDoc: String!) {
+    updateIdDoc(idDoc: $idDoc) {
       id
-      idDocumentUrl
+      idDoc
+    }
+  }
+`;
+
+export const DELETE_USER_ID_DOC_MUTATION = gql`
+  mutation DeleteUserIdDoc {
+    deleteUserIdDoc {
+      id
+      idDoc
     }
   }
 `;

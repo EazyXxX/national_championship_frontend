@@ -6,7 +6,7 @@ import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Upload, FileText } from "lucide-react";
 import { toast } from "sonner";
-import { UPDATE_ID_DOCUMENT_MUTATION } from "@/app/account/models/mutation/mutations";
+import { UPDATE_ID_DOCUMENT_MUTATION } from "@/app/(main)/account/models/mutation/mutations";
 
 type Props = {
   currentUrl?: string | null;
@@ -41,7 +41,7 @@ export default function IdDocumentUploader({ currentUrl, onUpdated }: Props) {
       const { url } = payload as { url: string };
 
       try {
-        await updateIdDocument({ variables: { idDocumentUrl: url } });
+        await updateIdDocument({ variables: { idDoc: url } });
         toast.success("Документ обновлён!");
       } catch (apolloErr: any) {
         // Если на бэке ещё нет соответствующей GQL-мутации — не считаем это фатальной ошибкой
