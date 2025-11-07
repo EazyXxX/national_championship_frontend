@@ -2,8 +2,16 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { ChevronLeft } from "lucide-react";
 import { ThemeToggle } from "@/features/theme/ThemeToggle";
 import { useParams } from "next/navigation";
+import { Button } from "@/shared/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/shared/ui/tooltip";
 
 export default function AdminLayout({
   children,
@@ -39,13 +47,27 @@ export default function AdminLayout({
           </div>
         </div>
         <div className="flex items-center gap-6">
-          <nav className="flex gap-4">
-            <Link 
-              href={`/events/${eventId}`}
-              className="text-white hover:text-[var(--common-white-80)] transition-colors duration-200 font-medium"
-            >
-              Возврат к событию
-            </Link>
+          <nav className="flex gap-4 items-center">
+            <TooltipProvider>
+              <Tooltip delayDuration={500}>
+                <TooltipTrigger asChild>
+                  <Button
+                    asChild
+                    variant="ghost"
+                    size="icon"
+                    className="rounded-full bg-white/20 hover:bg-white/30 text-white border-0"
+                  >
+                    <Link href={`/events/${eventId}`}>
+                      <ChevronLeft className="h-5 w-5" />
+                      <span className="sr-only">Возврат к странице события</span>
+                    </Link>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent light side="bottom">
+                  <p>Возврат к странице события</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
             <Link 
               href={`/admin/${eventId}`}
               className="text-white hover:text-[var(--common-white-80)] transition-colors duration-200 font-medium"
@@ -57,6 +79,12 @@ export default function AdminLayout({
               className="text-white hover:text-[var(--common-white-80)] transition-colors duration-200 font-medium"
             >
               Участники
+            </Link>
+            <Link 
+              href={`/admin/${eventId}/weighing`}
+              className="text-white hover:text-[var(--common-white-80)] transition-colors duration-200 font-medium"
+            >
+              Взвешивание
             </Link>
           </nav>
           <ThemeToggle />
