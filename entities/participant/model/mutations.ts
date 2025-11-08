@@ -7,6 +7,7 @@ export const CREATE_PARTICIPANT = gql`
     $dateOfBirth: DateTime!
     $gender: Gender!
     $weight: Float!
+    $organization: String
     $phone: String
     $email: String
     $emergencyContact: String
@@ -18,6 +19,7 @@ export const CREATE_PARTICIPANT = gql`
       dateOfBirth: $dateOfBirth
       gender: $gender
       weight: $weight
+      organization: $organization
       phone: $phone
       email: $email
       emergencyContact: $emergencyContact
@@ -29,6 +31,7 @@ export const CREATE_PARTICIPANT = gql`
       dateOfBirth
       gender
       weight
+      organization
       phone
       email
     }
@@ -51,11 +54,97 @@ export const REGISTER_FOR_COMPETITION = gql`
         id
         firstName
         lastName
+        dateOfBirth
+        gender
+        weight
       }
       weightCategory {
         id
         label
         weight
+        isOpen
+        gender
+        ageGroup {
+          name
+        }
+        discipline {
+          displayName
+        }
+      }
+      status
+      registrationDate
+    }
+  }
+`;
+
+export const UPDATE_PARTICIPANT = gql`
+  mutation UpdateParticipant(
+    $id: ID!
+    $firstName: String
+    $lastName: String
+    $dateOfBirth: DateTime
+    $gender: Gender
+    $weight: Float
+    $organization: String
+    $phone: String
+    $email: String
+  ) {
+    updateParticipant(
+      id: $id
+      firstName: $firstName
+      lastName: $lastName
+      dateOfBirth: $dateOfBirth
+      gender: $gender
+      weight: $weight
+      organization: $organization
+      phone: $phone
+      email: $email
+    ) {
+      id
+      firstName
+      lastName
+      dateOfBirth
+      gender
+      weight
+      organization
+      phone
+      email
+    }
+  }
+`;
+
+export const UPDATE_COMPETITION_REGISTRATION = gql`
+  mutation UpdateCompetitionRegistration(
+    $id: ID!
+    $weightCategoryId: ID
+    $status: RegistrationStatus
+  ) {
+    updateCompetitionRegistration(
+      id: $id
+      weightCategoryId: $weightCategoryId
+      status: $status
+    ) {
+      id
+      participant {
+        id
+        firstName
+        lastName
+        dateOfBirth
+        gender
+        weight
+      }
+      weightCategory {
+        id
+        label
+        weight
+        isOpen
+        gender
+        ageGroup {
+          name
+        }
+        discipline {
+          displayName
+        }
       }
       status
       registrationDate

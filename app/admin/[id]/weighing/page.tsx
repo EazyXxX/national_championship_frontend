@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useParams } from "next/navigation";
 import { useQuery, useMutation, useLazyQuery } from "@apollo/client";
 import { Button } from "@/shared/ui/button";
@@ -9,14 +9,19 @@ import { Label } from "@/shared/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { toast } from "sonner";
-import { GET_DISCIPLINES, FIND_WEIGHT_CATEGORY } from "@/entities/participant/model/queries";
-import { CREATE_PARTICIPANT, REGISTER_FOR_COMPETITION } from "@/entities/participant/model/mutations";
-
-type Discipline = {
-  id: string;
-  name: string;
-  displayName: string;
-};
+import { DISCIPLINES, FIND_WEIGHT_CATEGORY, GET_COMPETITION_REGISTRATIONS_BY_EVENT } from "@/entities/participant/model/queries";
+import { CREATE_PARTICIPANT, REGISTER_FOR_COMPETITION, UPDATE_PARTICIPANT, UPDATE_COMPETITION_REGISTRATION } from "@/entities/participant/model/mutations";
+import { formatDate } from "@/shared/lib/date/formatDate";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
+import { Search, Edit } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/ui/dialog";
 
 type WeightCategory = {
   id: string;
@@ -38,6 +43,39 @@ type WeightCategory = {
   };
 };
 
+type CompetitionRegistration = {
+  id: string;
+  participant: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    dateOfBirth: string;
+    gender: string;
+    weight: number;
+    organization?: string | null;
+    phone?: string | null;
+    email?: string | null;
+  };
+  weightCategory: {
+    id: string;
+    externalId: string;
+    label: string;
+    weight: number;
+    isOpen: boolean;
+    gender: string;
+    ageGroup: {
+      name: string;
+    };
+    discipline: {
+      id: string;
+      name: string;
+      displayName: string;
+    };
+  };
+  status: string;
+  registrationDate: string;
+};
+
 export default function WeighingPage() {
   const params = useParams();
   const eventId = params.id as string;
@@ -48,47 +86,123 @@ export default function WeighingPage() {
     dateOfBirth: "",
     gender: "",
     weight: "",
-    phone: "",
-    email: "",
-    disciplineId: "",
+    organization: "",
+    disciplineName: "",
   });
 
   const [foundCategory, setFoundCategory] = useState<WeightCategory | null>(null);
   const [isSearching, setIsSearching] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [validationErrors, setValidationErrors] = useState<{
+    firstName?: boolean;
+    lastName?: boolean;
+    dateOfBirth?: boolean;
+    gender?: boolean;
+    weight?: boolean;
+    disciplineName?: boolean;
+  }>({});
 
-  const { data: disciplinesData, loading: disciplinesLoading, error: disciplinesError } = useQuery<{ disciplines: Discipline[] }>(
-    GET_DISCIPLINES,
+  const [editingRegistration, setEditingRegistration] = useState<CompetitionRegistration | null>(null);
+  const [editFormData, setEditFormData] = useState({
+    firstName: "",
+    lastName: "",
+    dateOfBirth: "",
+    gender: "",
+    weight: "",
+    organization: "",
+    disciplineName: "",
+  });
+  const [editFoundCategory, setEditFoundCategory] = useState<WeightCategory | null>(null);
+
+  // GraphQL queries and mutations
+  const { data: registrationsData, loading: registrationsLoading } = useQuery<{
+    competitionRegistrationsByEvent: CompetitionRegistration[];
+  }>(GET_COMPETITION_REGISTRATIONS_BY_EVENT, {
+    variables: { eventId },
+    fetchPolicy: "cache-and-network",
+  });
+
+  const [createParticipant, { loading: creatingParticipant }] = useMutation(CREATE_PARTICIPANT);
+  const [registerForCompetition, { loading: registering }] = useMutation(REGISTER_FOR_COMPETITION, {
+    refetchQueries: [{ query: GET_COMPETITION_REGISTRATIONS_BY_EVENT, variables: { eventId } }],
+  });
+  const [updateParticipant, { loading: updatingParticipant }] = useMutation(UPDATE_PARTICIPANT);
+  const [updateCompetitionRegistration, { loading: updatingRegistration }] = useMutation(UPDATE_COMPETITION_REGISTRATION, {
+    refetchQueries: [{ query: GET_COMPETITION_REGISTRATIONS_BY_EVENT, variables: { eventId } }],
+  });
+
+  const [findWeightCategory, { loading: findingCategory }] = useLazyQuery<{ findWeightCategory: WeightCategory | null }>(
+    FIND_WEIGHT_CATEGORY,
     {
-      errorPolicy: "all",
-      fetchPolicy: "cache-and-network",
       onCompleted: (data) => {
-        console.log("Disciplines loaded:", data);
-        console.log("Disciplines count:", data?.disciplines?.length);
+        if (data?.findWeightCategory) {
+          setFoundCategory(data.findWeightCategory);
+          setValidationErrors({});
+          toast.success("Весовая категория найдена");
+        } else {
+          setFoundCategory(null);
+          toast.error("Подходящая весовая категория не найдена");
+        }
+        setIsSearching(false);
       },
       onError: (error) => {
-        console.error("Error loading disciplines:", error);
-        console.error("Error details:", {
-          message: error.message,
-          graphQLErrors: error.graphQLErrors,
-          networkError: error.networkError,
-        });
+        toast.error("Ошибка при поиске категории: " + (error.message || "Неизвестная ошибка"));
+        setIsSearching(false);
       },
     }
   );
 
-  const [createParticipant, { loading: creatingParticipant }] = useMutation(CREATE_PARTICIPANT);
-  const [registerForCompetition, { loading: registering }] = useMutation(REGISTER_FOR_COMPETITION);
+  const [findEditWeightCategory, { loading: findingEditCategory }] = useLazyQuery<{ findWeightCategory: WeightCategory | null }>(
+    FIND_WEIGHT_CATEGORY,
+    {
+      onCompleted: (data) => {
+        if (data?.findWeightCategory) {
+          setEditFoundCategory(data.findWeightCategory);
+          toast.success("Весовая категория найдена");
+        } else {
+          setEditFoundCategory(null);
+          toast.error("Подходящая весовая категория не найдена");
+        }
+      },
+      onError: (error) => {
+        toast.error("Ошибка при поиске категории: " + (error.message || "Неизвестная ошибка"));
+      },
+    }
+  );
 
-  // Отладка состояния дисциплин
-  useEffect(() => {
-    console.log("Disciplines state:", {
-      loading: disciplinesLoading,
-      error: disciplinesError,
-      data: disciplinesData,
-      disciplinesCount: disciplinesData?.disciplines?.length,
+  // Computed values
+  const filteredRegistrations = useMemo(() => {
+    if (!registrationsData?.competitionRegistrationsByEvent) return [];
+    if (!searchQuery.trim()) return registrationsData.competitionRegistrationsByEvent;
+
+    const query = searchQuery.toLowerCase().trim();
+    
+    return registrationsData.competitionRegistrationsByEvent.filter((registration) => {
+      const fullName = `${registration.participant.lastName} ${registration.participant.firstName}`.toLowerCase();
+      const weight = registration.participant.weight.toString();
+      const organization = (registration.participant.organization || "").toLowerCase();
+      const categoryLabel = registration.weightCategory.label.toLowerCase();
+      const ageGroup = registration.weightCategory.ageGroup.name.toLowerCase();
+      const disciplineDisplayName = registration.weightCategory.discipline.displayName === "Traditional Pankration"
+        ? "традиционный панкратион"
+        : registration.weightCategory.discipline.displayName === "Classical Pankration"
+        ? "классический панкратион"
+        : registration.weightCategory.discipline.displayName.toLowerCase();
+
+      return (
+        fullName.includes(query) ||
+        weight.includes(query) ||
+        organization.includes(query) ||
+        categoryLabel.includes(query) ||
+        ageGroup.includes(query) ||
+        disciplineDisplayName.includes(query) ||
+        registration.participant.firstName.toLowerCase().includes(query) ||
+        registration.participant.lastName.toLowerCase().includes(query)
+      );
     });
-  }, [disciplinesLoading, disciplinesError, disciplinesData]);
+  }, [registrationsData, searchQuery]);
 
+  // Helper functions
   const calculateAge = (dateOfBirth: string): number => {
     const birthDate = new Date(dateOfBirth);
     const today = new Date();
@@ -100,43 +214,31 @@ export default function WeighingPage() {
     return age;
   };
 
-  const [findWeightCategory, { loading: findingCategory }] = useLazyQuery<{ findWeightCategory: WeightCategory | null }>(
-    FIND_WEIGHT_CATEGORY,
-    {
-      onCompleted: (data) => {
-        if (data?.findWeightCategory) {
-          setFoundCategory(data.findWeightCategory);
-          toast.success("Весовая категория найдена");
-        } else {
-          setFoundCategory(null);
-          toast.error("Подходящая весовая категория не найдена");
-        }
-        setIsSearching(false);
-      },
-      onError: (error) => {
-        console.error("Error finding weight category:", error);
-        toast.error("Ошибка при поиске категории: " + (error.message || "Неизвестная ошибка"));
-        setIsSearching(false);
-      },
-    }
-  );
-
+  // Event handlers
   const handleFindCategory = async () => {
-    if (!formData.firstName || !formData.lastName || !formData.dateOfBirth || !formData.gender || !formData.weight || !formData.disciplineId) {
+    const errors: typeof validationErrors = {};
+    if (!formData.firstName) errors.firstName = true;
+    if (!formData.lastName) errors.lastName = true;
+    if (!formData.dateOfBirth) errors.dateOfBirth = true;
+    if (!formData.gender) errors.gender = true;
+    if (!formData.weight) errors.weight = true;
+    if (!formData.disciplineName) errors.disciplineName = true;
+
+    if (Object.keys(errors).length > 0) {
+      setValidationErrors(errors);
       toast.error("Заполните все обязательные поля");
       return;
     }
 
+    setValidationErrors({});
     setIsSearching(true);
-    const age = calculateAge(formData.dateOfBirth);
-    const weight = parseFloat(formData.weight);
-
+    
     findWeightCategory({
       variables: {
-        age,
-        weight,
+        age: calculateAge(formData.dateOfBirth),
+        weight: parseFloat(formData.weight),
         gender: formData.gender as "MALE" | "FEMALE",
-        disciplineId: formData.disciplineId,
+        disciplineName: formData.disciplineName,
       },
     });
   };
@@ -148,7 +250,6 @@ export default function WeighingPage() {
     }
 
     try {
-      // Создаем участника
       const participantResult = await createParticipant({
         variables: {
           firstName: formData.firstName,
@@ -156,18 +257,15 @@ export default function WeighingPage() {
           dateOfBirth: new Date(formData.dateOfBirth).toISOString(),
           gender: formData.gender,
           weight: parseFloat(formData.weight),
-          phone: formData.phone || null,
-          email: formData.email || null,
+          organization: formData.organization || null,
         },
       });
 
       const participantId = participantResult.data?.createParticipant?.id;
-
       if (!participantId) {
         throw new Error("Не удалось создать участника");
       }
 
-      // Регистрируем на соревнование
       await registerForCompetition({
         variables: {
           participantId,
@@ -178,23 +276,146 @@ export default function WeighingPage() {
 
       toast.success("Спортсмен успешно взвешен и зарегистрирован");
       
-      // Очищаем форму
+      const savedGender = formData.gender;
+      const savedDisciplineName = formData.disciplineName;
       setFormData({
         firstName: "",
         lastName: "",
         dateOfBirth: "",
-        gender: "",
+        gender: savedGender,
         weight: "",
-        phone: "",
-        email: "",
-        disciplineId: "",
+        organization: "",
+        disciplineName: savedDisciplineName,
       });
       setFoundCategory(null);
     } catch (error: any) {
-      console.error("Error registering participant:", error);
       toast.error("Ошибка при регистрации: " + (error.message || "Неизвестная ошибка"));
     }
   };
+
+  const handleEdit = (registration: CompetitionRegistration) => {
+    setEditingRegistration(registration);
+    const participant = registration.participant;
+    const dateOfBirth = new Date(participant.dateOfBirth).toISOString().split('T')[0];
+    
+    const disciplineName = registration.weightCategory.discipline.name === "traditional" 
+      ? DISCIPLINES.TRADITIONAL.name 
+      : registration.weightCategory.discipline.name === "classical"
+      ? DISCIPLINES.CLASSICAL.name
+      : registration.weightCategory.discipline.name;
+
+    setEditFormData({
+      firstName: participant.firstName,
+      lastName: participant.lastName,
+      dateOfBirth: dateOfBirth,
+      gender: participant.gender,
+      weight: participant.weight.toString(),
+      organization: participant.organization || "",
+      disciplineName: disciplineName,
+    });
+
+    setEditFoundCategory({
+      id: registration.weightCategory.id,
+      externalId: registration.weightCategory.externalId,
+      weight: registration.weightCategory.weight,
+      isOpen: registration.weightCategory.isOpen,
+      label: registration.weightCategory.label,
+      gender: registration.weightCategory.gender,
+      ageGroup: {
+        id: "",
+        name: registration.weightCategory.ageGroup.name,
+        minAge: 0,
+        maxAge: 0,
+      },
+      discipline: {
+        id: registration.weightCategory.discipline.id,
+        name: registration.weightCategory.discipline.name,
+        displayName: registration.weightCategory.discipline.displayName,
+      },
+    });
+  };
+
+  const handleFindEditCategory = async () => {
+    if (!editFormData.firstName || !editFormData.lastName || !editFormData.dateOfBirth || !editFormData.gender || !editFormData.weight || !editFormData.disciplineName) {
+      toast.error("Заполните все обязательные поля");
+      return;
+    }
+
+    findEditWeightCategory({
+      variables: {
+        age: calculateAge(editFormData.dateOfBirth),
+        weight: parseFloat(editFormData.weight),
+        gender: editFormData.gender as "MALE" | "FEMALE",
+        disciplineName: editFormData.disciplineName,
+      },
+    });
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editingRegistration || !editFoundCategory) {
+      toast.error("Сначала найдите весовую категорию");
+      return;
+    }
+
+    try {
+      await updateParticipant({
+        variables: {
+          id: editingRegistration.participant.id,
+          firstName: editFormData.firstName,
+          lastName: editFormData.lastName,
+          dateOfBirth: new Date(editFormData.dateOfBirth).toISOString(),
+          gender: editFormData.gender,
+          weight: parseFloat(editFormData.weight),
+          organization: editFormData.organization || null,
+        },
+      });
+
+      if (editFoundCategory.id !== editingRegistration.weightCategory.id) {
+        await updateCompetitionRegistration({
+          variables: {
+            id: editingRegistration.id,
+            weightCategoryId: editFoundCategory.id,
+          },
+        });
+      }
+
+      toast.success("Данные спортсмена успешно обновлены");
+      setEditingRegistration(null);
+      setEditFoundCategory(null);
+    } catch (error: any) {
+      toast.error("Ошибка при обновлении: " + (error.message || "Неизвестная ошибка"));
+    }
+  };
+
+  // Effects
+  useEffect(() => {
+    if (typeof window === "undefined" || !eventId) return;
+
+    const storageKey = `weighing_form_${eventId}`;
+    const stored = localStorage.getItem(storageKey);
+    if (stored) {
+      try {
+        const parsed = JSON.parse(stored);
+        setFormData((prev) => ({
+          ...prev,
+          gender: parsed.gender || "",
+          disciplineName: parsed.disciplineName || "",
+        }));
+      } catch (e) {
+        console.error("Error parsing stored form data:", e);
+      }
+    }
+  }, [eventId]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    
+    const storageKey = `weighing_form_${eventId}`;
+    localStorage.setItem(storageKey, JSON.stringify({
+      gender: formData.gender,
+      disciplineName: formData.disciplineName,
+    }));
+  }, [formData.gender, formData.disciplineName, eventId]);
 
   return (
     <div className="p-8 mx-auto w-fit">
@@ -211,8 +432,14 @@ export default function WeighingPage() {
               <Input
                 id="firstName"
                 value={formData.firstName}
-                onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
+                onChange={(e) => {
+                  setFormData({ ...formData, firstName: e.target.value });
+                  if (validationErrors.firstName) {
+                    setValidationErrors({ ...validationErrors, firstName: false });
+                  }
+                }}
                 placeholder="Имя"
+                className={validationErrors.firstName ? "border-red-500 focus-visible:ring-red-500" : ""}
               />
             </div>
             <div>
@@ -220,8 +447,14 @@ export default function WeighingPage() {
               <Input
                 id="lastName"
                 value={formData.lastName}
-                onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
+                onChange={(e) => {
+                  setFormData({ ...formData, lastName: e.target.value });
+                  if (validationErrors.lastName) {
+                    setValidationErrors({ ...validationErrors, lastName: false });
+                  }
+                }}
                 placeholder="Фамилия"
+                className={validationErrors.lastName ? "border-red-500 focus-visible:ring-red-500" : ""}
               />
             </div>
           </div>
@@ -233,16 +466,27 @@ export default function WeighingPage() {
                 id="dateOfBirth"
                 type="date"
                 value={formData.dateOfBirth}
-                onChange={(e) => setFormData({ ...formData, dateOfBirth: e.target.value })}
+                onChange={(e) => {
+                  setFormData({ ...formData, dateOfBirth: e.target.value });
+                  if (validationErrors.dateOfBirth) {
+                    setValidationErrors({ ...validationErrors, dateOfBirth: false });
+                  }
+                }}
+                className={validationErrors.dateOfBirth ? "border-red-500 focus-visible:ring-red-500" : ""}
               />
             </div>
             <div>
               <Label htmlFor="gender" className="mb-1">Пол *</Label>
               <Select
                 value={formData.gender}
-                onValueChange={(value) => setFormData({ ...formData, gender: value })}
+                onValueChange={(value) => {
+                  setFormData({ ...formData, gender: value });
+                  if (validationErrors.gender) {
+                    setValidationErrors({ ...validationErrors, gender: false });
+                  }
+                }}
               >
-                <SelectTrigger>
+                <SelectTrigger className={validationErrors.gender ? "border-red-500 focus:ring-red-500" : ""}>
                   <SelectValue placeholder="Выберите пол" />
                 </SelectTrigger>
                 <SelectContent>
@@ -261,86 +505,50 @@ export default function WeighingPage() {
                 type="number"
                 step="0.1"
                 value={formData.weight}
-                onChange={(e) => setFormData({ ...formData, weight: e.target.value })}
+                onChange={(e) => {
+                  setFormData({ ...formData, weight: e.target.value });
+                  if (validationErrors.weight) {
+                    setValidationErrors({ ...validationErrors, weight: false });
+                  }
+                }}
                 placeholder="Вес в кг"
+                className={validationErrors.weight ? "border-red-500 focus-visible:ring-red-500" : ""}
               />
             </div>
             <div>
               <Label htmlFor="discipline" className="mb-1">Дисциплина *</Label>
               <Select
-                value={formData.disciplineId}
-                onValueChange={(value) => setFormData({ ...formData, disciplineId: value })}
-                disabled={disciplinesLoading}
+                value={formData.disciplineName}
+                onValueChange={(value) => {
+                  setFormData({ ...formData, disciplineName: value });
+                  if (validationErrors.disciplineName) {
+                    setValidationErrors({ ...validationErrors, disciplineName: false });
+                  }
+                }}
               >
-                <SelectTrigger>
-                  <SelectValue placeholder={disciplinesLoading ? "Загрузка..." : "Выберите дисциплину"} />
+                <SelectTrigger className={validationErrors.disciplineName ? "border-red-500 focus:ring-red-500" : ""}>
+                  <SelectValue placeholder="Выберите дисциплину" />
                 </SelectTrigger>
                 <SelectContent>
-                  {disciplinesLoading && (
-                    <SelectItem value="loading" disabled>
-                      Загрузка дисциплин...
-                    </SelectItem>
-                  )}
-                  {disciplinesError && (
-                    <SelectItem value="error" disabled>
-                      Ошибка загрузки дисциплин
-                    </SelectItem>
-                  )}
-                  {!disciplinesLoading && !disciplinesError && disciplinesData?.disciplines && disciplinesData.disciplines.length === 0 && (
-                    <SelectItem value="empty" disabled>
-                      Дисциплины не найдены в базе данных
-                    </SelectItem>
-                  )}
-                  {!disciplinesLoading && disciplinesData?.disciplines && disciplinesData.disciplines.length > 0 && disciplinesData.disciplines.map((discipline) => {
-                    // Отображаем русские названия для лучшего UX
-                    const displayName = discipline.displayName === "Traditional Pankration" 
-                      ? "Традиционный панкратион"
-                      : discipline.displayName === "Classical Pankration"
-                      ? "Классический панкратион"
-                      : discipline.displayName;
-                    
-                    return (
-                      <SelectItem key={discipline.id} value={discipline.id}>
-                        {displayName}
-                      </SelectItem>
-                    );
-                  })}
+                  <SelectItem value={DISCIPLINES.TRADITIONAL.name}>
+                    {DISCIPLINES.TRADITIONAL.displayName}
+                  </SelectItem>
+                  <SelectItem value={DISCIPLINES.CLASSICAL.name}>
+                    {DISCIPLINES.CLASSICAL.displayName}
+                  </SelectItem>
                 </SelectContent>
               </Select>
-              {disciplinesError && (
-                <p className="text-sm text-red-500 mt-1">
-                  Ошибка: {disciplinesError.message}
-                </p>
-              )}
-              {!disciplinesLoading && disciplinesData?.disciplines && disciplinesData.disciplines.length === 0 && (
-                <p className="text-sm text-yellow-600 dark:text-yellow-400 mt-1">
-                  Дисциплины не найдены в базе данных. Они должны инициализироваться автоматически при первом запуске сервера.
-                </p>
-              )}
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label htmlFor="phone" className="mb-1">Телефон</Label>
-              <Input
-                id="phone"
-                type="tel"
-                value={formData.phone}
-                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                placeholder="Телефон"
-              />
-            </div>
-            <div>
-              <Label htmlFor="email" className="mb-1">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                placeholder="Email"
-              />
-            </div>
+          <div>
+            <Label htmlFor="organization" className="mb-1">Организация</Label>
+            <Input
+              id="organization"
+              value={formData.organization}
+              onChange={(e) => setFormData({ ...formData, organization: e.target.value })}
+              placeholder="Название организации/клуба"
+            />
           </div>
 
           <Button
@@ -382,7 +590,247 @@ export default function WeighingPage() {
           </Button>
         </CardContent>
       </Card>
+
+      <Card className="max-w-2xl mt-8">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle>Взвешенные спортсмены</CardTitle>
+            {registrationsData?.competitionRegistrationsByEvent && registrationsData.competitionRegistrationsByEvent.length > 0 && (
+              <span className="text-sm text-gray-500">
+                {filteredRegistrations.length} из {registrationsData.competitionRegistrationsByEvent.length}
+              </span>
+            )}
+          </div>
+        </CardHeader>
+        <CardContent>
+          {registrationsLoading ? (
+            <p className="text-center text-gray-500 py-4">Загрузка...</p>
+          ) : registrationsData?.competitionRegistrationsByEvent && registrationsData.competitionRegistrationsByEvent.length > 0 ? (
+            <>
+              <div className="relative mb-4">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                <Input
+                  type="text"
+                  placeholder="Поиск по имени, фамилии, организации, весу, категории, дисциплине..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-10"
+                />
+              </div>
+
+              {filteredRegistrations.length > 0 ? (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>ФИО</TableHead>
+                      <TableHead>Вес</TableHead>
+                      <TableHead>Категория</TableHead>
+                      <TableHead>Возрастная группа</TableHead>
+                      <TableHead>Дисциплина</TableHead>
+                      <TableHead>Дата регистрации</TableHead>
+                      <TableHead className="w-[70px]">Действия</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredRegistrations.map((registration) => {
+                      const disciplineDisplayName = registration.weightCategory.discipline.displayName === "Traditional Pankration"
+                        ? "Традиционный панкратион"
+                        : registration.weightCategory.discipline.displayName === "Classical Pankration"
+                        ? "Классический панкратион"
+                        : registration.weightCategory.discipline.displayName;
+
+                      return (
+                        <TableRow key={registration.id}>
+                          <TableCell className="font-medium">
+                            {registration.participant.lastName} {registration.participant.firstName}
+                          </TableCell>
+                          <TableCell>{registration.participant.weight} кг</TableCell>
+                          <TableCell>
+                            {registration.weightCategory.label} кг
+                            {registration.weightCategory.isOpen && " (открытая)"}
+                          </TableCell>
+                          <TableCell>{registration.weightCategory.ageGroup.name}</TableCell>
+                          <TableCell>{disciplineDisplayName}</TableCell>
+                          <TableCell>{formatDate(registration.registrationDate)}</TableCell>
+                          <TableCell className="text-center">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleEdit(registration)}
+                              className="h-8 w-8"
+                            >
+                              <Edit className="h-4 w-4" />
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              ) : (
+                <p className="text-center text-gray-500 py-4">
+                  Не найдено спортсменов по запросу &quot;{searchQuery}&quot;
+                </p>
+              )}
+            </>
+          ) : (
+            <p className="text-center text-gray-500 py-4">Пока нет взвешенных спортсменов</p>
+          )}
+        </CardContent>
+      </Card>
+
+      <Dialog open={!!editingRegistration} onOpenChange={(open) => !open && setEditingRegistration(null)}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Редактирование данных спортсмена</DialogTitle>
+            <DialogDescription>
+              Измените данные спортсмена и переопределите весовую категорию при необходимости
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="editFirstName" className="mb-1">Имя *</Label>
+                <Input
+                  id="editFirstName"
+                  value={editFormData.firstName}
+                  onChange={(e) => setEditFormData({ ...editFormData, firstName: e.target.value })}
+                  placeholder="Имя"
+                />
+              </div>
+              <div>
+                <Label htmlFor="editLastName" className="mb-1">Фамилия *</Label>
+                <Input
+                  id="editLastName"
+                  value={editFormData.lastName}
+                  onChange={(e) => setEditFormData({ ...editFormData, lastName: e.target.value })}
+                  placeholder="Фамилия"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="editDateOfBirth" className="mb-1">Дата рождения *</Label>
+                <Input
+                  id="editDateOfBirth"
+                  type="date"
+                  value={editFormData.dateOfBirth}
+                  onChange={(e) => setEditFormData({ ...editFormData, dateOfBirth: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label htmlFor="editGender" className="mb-1">Пол *</Label>
+                <Select
+                  value={editFormData.gender}
+                  onValueChange={(value) => setEditFormData({ ...editFormData, gender: value })}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Выберите пол" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="MALE">Мужской</SelectItem>
+                    <SelectItem value="FEMALE">Женский</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="editWeight" className="mb-1">Вес (кг) *</Label>
+                <Input
+                  id="editWeight"
+                  type="number"
+                  step="0.1"
+                  value={editFormData.weight}
+                  onChange={(e) => setEditFormData({ ...editFormData, weight: e.target.value })}
+                  placeholder="Вес в кг"
+                />
+              </div>
+              <div>
+                <Label htmlFor="editDiscipline" className="mb-1">Дисциплина *</Label>
+                <Select
+                  value={editFormData.disciplineName}
+                  onValueChange={(value) => setEditFormData({ ...editFormData, disciplineName: value })}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Выберите дисциплину" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={DISCIPLINES.TRADITIONAL.name}>
+                      {DISCIPLINES.TRADITIONAL.displayName}
+                    </SelectItem>
+                    <SelectItem value={DISCIPLINES.CLASSICAL.name}>
+                      {DISCIPLINES.CLASSICAL.displayName}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div>
+              <Label htmlFor="editOrganization" className="mb-1">Организация</Label>
+              <Input
+                id="editOrganization"
+                value={editFormData.organization}
+                onChange={(e) => setEditFormData({ ...editFormData, organization: e.target.value })}
+                placeholder="Название организации/клуба"
+              />
+            </div>
+
+            <Button
+              onClick={handleFindEditCategory}
+              disabled={findingEditCategory}
+              className="w-full"
+            >
+              {findingEditCategory ? "Поиск категории..." : "Определить весовую категорию"}
+            </Button>
+
+            {editFoundCategory && (
+              <div className="mt-4 p-4 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800">
+                <h3 className="font-semibold mb-2">Найдена весовая категория:</h3>
+                <p>
+                  <strong>Категория:</strong> {editFoundCategory.label} кг
+                  {editFoundCategory.isOpen && " (открытая)"}
+                </p>
+                <p>
+                  <strong>Возрастная группа:</strong> {editFoundCategory.ageGroup.name}
+                </p>
+                <p>
+                  <strong>Дисциплина:</strong> {editFoundCategory.discipline.displayName === "Traditional Pankration"
+                    ? "Традиционный панкратион"
+                    : editFoundCategory.discipline.displayName === "Classical Pankration"
+                    ? "Классический панкратион"
+                    : editFoundCategory.discipline.displayName}
+                </p>
+                <p>
+                  <strong>Пол:</strong> {editFoundCategory.gender === "MALE" ? "Мужской" : "Женский"}
+                </p>
+              </div>
+            )}
+          </div>
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setEditingRegistration(null);
+                setEditFoundCategory(null);
+              }}
+            >
+              Отмена
+            </Button>
+            <Button
+              onClick={handleSaveEdit}
+              disabled={!editFoundCategory || updatingParticipant || updatingRegistration}
+            >
+              {updatingParticipant || updatingRegistration ? "Сохранение..." : "Сохранить изменения"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
-

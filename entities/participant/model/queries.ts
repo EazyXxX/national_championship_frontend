@@ -1,18 +1,20 @@
 import { gql } from "@apollo/client";
 
-export const GET_DISCIPLINES = gql`
-  query Disciplines {
-    disciplines {
-      id
-      name
-      displayName
-    }
-  }
-`;
+// Константы дисциплин (не нужно загружать с бэкенда)
+export const DISCIPLINES = {
+  TRADITIONAL: {
+    name: "traditional",
+    displayName: "Традиционный панкратион",
+  },
+  CLASSICAL: {
+    name: "classical",
+    displayName: "Классический панкратион",
+  },
+} as const;
 
 export const FIND_WEIGHT_CATEGORY = gql`
-  query FindWeightCategory($age: Int!, $weight: Float!, $gender: Gender!, $disciplineId: ID!) {
-    findWeightCategory(age: $age, weight: $weight, gender: $gender, disciplineId: $disciplineId) {
+  query FindWeightCategory($age: Int!, $weight: Float!, $gender: Gender!, $disciplineName: String!) {
+    findWeightCategory(age: $age, weight: $weight, gender: $gender, disciplineName: $disciplineName) {
       id
       externalId
       weight
@@ -45,16 +47,23 @@ export const GET_COMPETITION_REGISTRATIONS_BY_EVENT = gql`
         dateOfBirth
         gender
         weight
+        organization
+        phone
+        email
       }
       weightCategory {
         id
+        externalId
         label
         weight
+        isOpen
         gender
         ageGroup {
           name
         }
         discipline {
+          id
+          name
           displayName
         }
       }
