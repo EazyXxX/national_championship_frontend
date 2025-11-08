@@ -34,3 +34,14 @@ export const DELETE_USER_ID_DOC_MUTATION = gql`
     }
   }
 `;
+
+export const UPDATE_USER_PROFILE_MUTATION = gql`
+  mutation UpdateUserProfile($organization: String, $gender: Gender, $dateOfBirth: DateTime) {
+    updateUserProfile(organization: $organization, gender: $gender, dateOfBirth: $dateOfBirth) {
+      id
+      organization
+      gender
+      dateOfBirth
+    }
+  }
+`;

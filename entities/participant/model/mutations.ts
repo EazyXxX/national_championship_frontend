@@ -4,6 +4,7 @@ export const CREATE_PARTICIPANT = gql`
   mutation CreateParticipant(
     $firstName: String!
     $lastName: String!
+    $middleName: String
     $dateOfBirth: DateTime!
     $gender: Gender!
     $weight: Float!
@@ -16,6 +17,7 @@ export const CREATE_PARTICIPANT = gql`
     createParticipant(
       firstName: $firstName
       lastName: $lastName
+      middleName: $middleName
       dateOfBirth: $dateOfBirth
       gender: $gender
       weight: $weight
@@ -28,6 +30,7 @@ export const CREATE_PARTICIPANT = gql`
       id
       firstName
       lastName
+      middleName
       dateOfBirth
       gender
       weight
@@ -54,6 +57,7 @@ export const REGISTER_FOR_COMPETITION = gql`
         id
         firstName
         lastName
+        middleName
         dateOfBirth
         gender
         weight
@@ -82,6 +86,7 @@ export const UPDATE_PARTICIPANT = gql`
     $id: ID!
     $firstName: String
     $lastName: String
+    $middleName: String
     $dateOfBirth: DateTime
     $gender: Gender
     $weight: Float
@@ -93,6 +98,7 @@ export const UPDATE_PARTICIPANT = gql`
       id: $id
       firstName: $firstName
       lastName: $lastName
+      middleName: $middleName
       dateOfBirth: $dateOfBirth
       gender: $gender
       weight: $weight
@@ -103,6 +109,7 @@ export const UPDATE_PARTICIPANT = gql`
       id
       firstName
       lastName
+      middleName
       dateOfBirth
       gender
       weight
@@ -129,6 +136,7 @@ export const UPDATE_COMPETITION_REGISTRATION = gql`
         id
         firstName
         lastName
+        middleName
         dateOfBirth
         gender
         weight

@@ -7,6 +7,9 @@ export const ME_QUERY = gql`
       email
       name
       avatar
+      organization
+      gender
+      dateOfBirth
       createdAt
       updatedAt
       registrations {

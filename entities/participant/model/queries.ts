@@ -44,6 +44,7 @@ export const GET_COMPETITION_REGISTRATIONS_BY_EVENT = gql`
         id
         firstName
         lastName
+        middleName
         dateOfBirth
         gender
         weight

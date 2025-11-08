@@ -1,15 +1,18 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import { useQuery, useMutation, useApolloClient } from "@apollo/client";
 import { ME_QUERY } from "@/features/account/models/query/queries";
-import { UPDATE_AVATAR_MUTATION, DELETE_USER_AVATAR_MUTATION } from "./models/mutation/mutations";
+import { UPDATE_AVATAR_MUTATION, DELETE_USER_AVATAR_MUTATION, UPDATE_USER_PROFILE_MUTATION } from "./models/mutation/mutations";
 import IdDocumentUploader from "@/entities/user/ui/IdDocumentUploader";
 import { toast } from "sonner";
 import Image from "next/image";
 import { Pencil, User, Upload, Trash2, Calendar, MapPin } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
+import { Label } from "@/shared/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { useAuthStore } from "@/features/auth/model/auth.store";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
@@ -23,6 +26,7 @@ export default function Account() {
   });
   const [updateAvatar] = useMutation(UPDATE_AVATAR_MUTATION);
   const [deleteUserAvatar] = useMutation(DELETE_USER_AVATAR_MUTATION);
+  const [updateUserProfile] = useMutation(UPDATE_USER_PROFILE_MUTATION);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isHovering, setIsHovering] = useState(false);
   const [isAvatarPopoverOpen, setIsAvatarPopoverOpen] = useState(false);
@@ -30,12 +34,30 @@ export default function Account() {
   const apolloClient = useApolloClient();
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const logout = useAuthStore((s) => s.logout);
+  const [organization, setOrganization] = useState("");
+  const [gender, setGender] = useState<"MALE" | "FEMALE" | "">("");
+  const [dateOfBirth, setDateOfBirth] = useState("");
 
   if (loading && !meData?.me) return <main>Загрузка профиля...</main>;
   if (error) return <main>Ошибка: {error.message}</main>;
   if (!meData?.me) return <main>Нет данных о пользователе</main>;
 
-  const { name, email, avatar, createdAt, registrations } = meData.me;
+  const { name, email, avatar, organization: userOrganization, gender: userGender, dateOfBirth: userDateOfBirth, createdAt, registrations } = meData.me;
+
+  // Инициализируем состояние при загрузке данных
+  useEffect(() => {
+    if (userOrganization !== undefined) {
+      setOrganization(userOrganization || "");
+    }
+    if (userGender !== undefined) {
+      setGender(userGender || "");
+    }
+    if (userDateOfBirth !== undefined && userDateOfBirth) {
+      const date = new Date(userDateOfBirth);
+      const formattedDate = date.toISOString().split('T')[0];
+      setDateOfBirth(formattedDate);
+    }
+  }, [userOrganization, userGender, userDateOfBirth]);
 
   const handleAvatarClick = () => {
     setIsAvatarPopoverOpen(true);
@@ -85,6 +107,23 @@ export default function Account() {
     logout();
     await apolloClient.clearStore();
     router.push("/");
+  };
+
+  const handleSaveProfile = async () => {
+    try {
+      await updateUserProfile({
+        variables: {
+          organization: organization || null,
+          gender: gender || null,
+          dateOfBirth: dateOfBirth ? new Date(dateOfBirth).toISOString() : null,
+        },
+      });
+      toast.success("Профиль обновлён!");
+      refetch();
+    } catch (err) {
+      toast.error("Ошибка при обновлении профиля");
+      console.error(err);
+    }
   };
 
   return (
@@ -159,6 +198,46 @@ export default function Account() {
               <span className="font-semibold">Дата регистрации:</span>
               <span>{new Date(createdAt).toLocaleDateString()}</span>
             </div>
+            <div className="space-y-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+              <div>
+                <Label htmlFor="organization" className="mb-2">Организация</Label>
+                <Input
+                  id="organization"
+                  value={organization}
+                  onChange={(e) => setOrganization(e.target.value)}
+                  placeholder="Название организации/клуба"
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="gender" className="mb-2">Пол</Label>
+                <Select
+                  value={gender}
+                  onValueChange={(value) => setGender(value as "MALE" | "FEMALE" | "")}
+                >
+                  <SelectTrigger className="mt-1">
+                    <SelectValue placeholder="Выберите пол" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="MALE">Мужской</SelectItem>
+                    <SelectItem value="FEMALE">Женский</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="dateOfBirth" className="mb-2">Дата рождения</Label>
+                <Input
+                  id="dateOfBirth"
+                  type="date"
+                  value={dateOfBirth}
+                  onChange={(e) => setDateOfBirth(e.target.value)}
+                  className="mt-1"
+                />
+              </div>
+              <Button onClick={handleSaveProfile} className="mt-2">
+                Сохранить изменения
+              </Button>
+            </div>
           </div>
           <Button
             onClick={() => setIsLogoutModalOpen(true)}
@@ -189,7 +268,7 @@ export default function Account() {
                       {(() => {
                         const { date, time } = formatDateTimeRu(reg.event.date);
                         return (
-                          <span className="flex-col items-start bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 text-xs font-semibold px-2 py-1 rounded mr-2 min-h-[2.5em] text-center align-middle leading-tight flex justify-center items-center">
+                          <span className="flex flex-col items-center justify-center bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 text-xs font-semibold px-2 py-1 rounded mr-2 min-h-[2.5em] text-center align-middle leading-tight">
                             <span>{date}</span>
                             <span>{time}</span>
                           </span>

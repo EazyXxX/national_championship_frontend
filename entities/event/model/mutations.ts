@@ -61,3 +61,20 @@ export const UNREGISTER_FROM_EVENT = gql`
     }
   }
 `;
+
+export const DELETE_EVENT_REGISTRATION = gql`
+  mutation DeleteEventRegistration($id: ID!) {
+    deleteEventRegistration(id: $id) {
+      id
+      user {
+        id
+        name
+        email
+      }
+      event {
+        id
+        title
+      }
+    }
+  }
+`;

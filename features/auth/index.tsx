@@ -22,7 +22,7 @@ enum AuthTabs {
   signUp = "sign-up",
 }
 
-type Field = "name" | "email" | "password";
+type Field = "lastName" | "firstName" | "middleName" | "email" | "password";
 type FormData = Record<Field, string>;
 type TabConfig = { description: string; fields: Field[] };
 
@@ -33,17 +33,21 @@ const authTabsConfig: Record<AuthTabs, TabConfig> = {
   },
   [AuthTabs.signUp]: {
     description: "Зарегистрируйтесь как новый пользователь",
-    fields: ["name", "email", "password"],
+    fields: ["lastName", "firstName", "middleName", "email", "password"],
   },
 };
 
 const initialForm: FormData = {
-  name: "",
+  lastName: "",
+  firstName: "",
+  middleName: "",
   email: "",
   password: "",
 };
 const initialErrors: Record<Field, string> = {
-  name: "",
+  lastName: "",
+  firstName: "",
+  middleName: "",
   email: "",
   password: "",
 };
@@ -61,7 +65,9 @@ export function AuthForm({ onForgotPassword }: { onForgotPassword?: () => void }
   const { fields } = authTabsConfig[tab];
 
   const validators: Record<Field, (value: string) => string> = {
-    name: (v) => (minNameRegex.test(v) ? "" : "Введите минимум 3 слова"),
+    lastName: (v) => (v.trim().length >= 2 ? "" : "Фамилия должна быть не менее 2 символов"),
+    firstName: (v) => (v.trim().length >= 2 ? "" : "Имя должно быть не менее 2 символов"),
+    middleName: () => "", // Отчество необязательное
     email: validateEmail,
     password: (v) =>
       v.length >= 6 ? "" : "Пароль должен быть не менее 6 символов",
@@ -86,9 +92,23 @@ export function AuthForm({ onForgotPassword }: { onForgotPassword?: () => void }
 
     try {
       const action = isSignUp ? signup : signin;
-      const variables = isSignUp
-        ? form
-        : { email: form.email, password: form.password };
+      let variables;
+      if (isSignUp) {
+        // Объединяем ФИО в одно имя через пробел
+        const nameParts = [
+          form.lastName.trim(),
+          form.firstName.trim(),
+          form.middleName.trim()
+        ].filter(part => part.length > 0);
+        const fullName = nameParts.join(" ");
+        variables = {
+          name: fullName,
+          email: form.email,
+          password: form.password,
+        };
+      } else {
+        variables = { email: form.email, password: form.password };
+      }
       const result = await action({ variables });
 
       const token = isSignUp
@@ -144,39 +164,78 @@ export function AuthForm({ onForgotPassword }: { onForgotPassword?: () => void }
                   <CardDescription>{config.description}</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-2 flex-1">
-                  {config.fields.map((field) => (
-                    <div key={field} className="space-y-1 mb-4">
-                      <Label htmlFor={field} className="mb-2">
-                        {field === "name"
-                          ? "ФИО"
-                          : field === "email"
+                  {config.fields.map((field) => {
+                    // Для регистрации показываем отдельные поля для ФИО
+                    if (isSignUp && (field === "lastName" || field === "firstName" || field === "middleName")) {
+                      const labels: Record<string, string> = {
+                        lastName: "Фамилия",
+                        firstName: "Имя",
+                        middleName: "Отчество",
+                      };
+                      const placeholders: Record<string, string> = {
+                        lastName: "Введите фамилию",
+                        firstName: "Введите имя",
+                        middleName: "Введите отчество (необязательно)",
+                      };
+                      const isRequired = field !== "middleName";
+                      
+                      return (
+                        <div key={field} className="space-y-1 mb-4">
+                          <Label htmlFor={field} className="mb-2">
+                            {labels[field]}
+                            {isRequired && " *"}
+                          </Label>
+                          <Input
+                            id={field}
+                            name={field}
+                            type="text"
+                            placeholder={placeholders[field]}
+                            value={form[field]}
+                            onChange={handleChange}
+                            className={`${errors[field] ? "border-red-500" : ""}`}
+                          />
+                          <div>
+                            {errors[field] && (
+                              <p className="text-red-500 text-sm">
+                                {errors[field]}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    }
+                    
+                    // Для остальных полей (email, password)
+                    return (
+                      <div key={field} className="space-y-1 mb-4">
+                        <Label htmlFor={field} className="mb-2">
+                          {field === "email"
                             ? "Эл. почта"
                             : "Пароль"}
-                      </Label>
-                      <Input
-                        id={field}
-                        name={field}
-                        type={field === "password" ? "password" : "text"}
-                        placeholder={
-                          field === "name"
-                            ? "Фамилия Имя Отчество"
-                            : field === "email"
+                        </Label>
+                        <Input
+                          id={field}
+                          name={field}
+                          type={field === "password" ? "password" : "text"}
+                          placeholder={
+                            field === "email"
                               ? "E-mail пользователя"
                               : "Не менее 6 символов"
-                        }
-                        value={form[field]}
-                        onChange={handleChange}
-                        className={`${errors[field] ? "border-red-500" : ""}`}
-                      />
-                      <div>
-                        {errors[field] && (
-                          <p className="text-red-500 text-sm">
-                            {errors[field]}
-                          </p>
-                        )}
+                          }
+                          value={form[field]}
+                          onChange={handleChange}
+                          className={`${errors[field] ? "border-red-500" : ""}`}
+                        />
+                        <div>
+                          {errors[field] && (
+                            <p className="text-red-500 text-sm">
+                              {errors[field]}
+                            </p>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </CardContent>
 
                 <CardFooter className="mt-4 flex justify-between">

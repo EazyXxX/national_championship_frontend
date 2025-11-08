@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useParams } from "next/navigation";
 import { useQuery, useMutation, useLazyQuery } from "@apollo/client";
 import { Button } from "@/shared/ui/button";
@@ -11,9 +11,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { toast } from "sonner";
 import { DISCIPLINES, FIND_WEIGHT_CATEGORY, GET_COMPETITION_REGISTRATIONS_BY_EVENT } from "@/entities/participant/model/queries";
 import { CREATE_PARTICIPANT, REGISTER_FOR_COMPETITION, UPDATE_PARTICIPANT, UPDATE_COMPETITION_REGISTRATION } from "@/entities/participant/model/mutations";
+import { GET_EVENT_REGISTRATIONS_BY_EVENT } from "@/entities/event/model/queries";
+import { DELETE_EVENT_REGISTRATION } from "@/entities/event/model/mutations";
 import { formatDate } from "@/shared/lib/date/formatDate";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
-import { Search, Edit } from "lucide-react";
+import { Search, Edit, ArrowUpDown, Check } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -22,6 +24,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/shared/ui/dialog";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 
 type WeightCategory = {
   id: string;
@@ -49,6 +52,7 @@ type CompetitionRegistration = {
     id: string;
     firstName: string;
     lastName: string;
+    middleName?: string | null;
     dateOfBirth: string;
     gender: string;
     weight: number;
@@ -76,6 +80,24 @@ type CompetitionRegistration = {
   registrationDate: string;
 };
 
+type EventRegistration = {
+  id: string;
+  createdAt: string;
+  user: {
+    id: string;
+    name: string | null;
+    email: string;
+    avatar: string | null;
+    organization: string | null;
+    gender: string | null;
+    dateOfBirth: string | null;
+  };
+  event: {
+    id: string;
+    title: string;
+  };
+};
+
 export default function WeighingPage() {
   const params = useParams();
   const eventId = params.id as string;
@@ -83,6 +105,7 @@ export default function WeighingPage() {
   const [formData, setFormData] = useState({
     firstName: "",
     lastName: "",
+    middleName: "",
     dateOfBirth: "",
     gender: "",
     weight: "",
@@ -93,6 +116,14 @@ export default function WeighingPage() {
   const [foundCategory, setFoundCategory] = useState<WeightCategory | null>(null);
   const [isSearching, setIsSearching] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [allRegistrationsSearchQuery, setAllRegistrationsSearchQuery] = useState("");
+  const [paymentStatus, setPaymentStatus] = useState<Record<string, boolean>>({});
+  const [paymentSortOrder, setPaymentSortOrder] = useState<"asc" | "desc" | null>(null);
+  const [selectedEventRegistrationId, setSelectedEventRegistrationId] = useState<string | null>(null);
+  const [visibleAllRegistrationsCount, setVisibleAllRegistrationsCount] = useState(10);
+  const [visibleRegistrationsCount, setVisibleRegistrationsCount] = useState(10);
+  const allRegistrationsScrollRef = useRef<HTMLDivElement>(null);
+  const registrationsScrollRef = useRef<HTMLDivElement>(null);
   const [validationErrors, setValidationErrors] = useState<{
     firstName?: boolean;
     lastName?: boolean;
@@ -106,6 +137,7 @@ export default function WeighingPage() {
   const [editFormData, setEditFormData] = useState({
     firstName: "",
     lastName: "",
+    middleName: "",
     dateOfBirth: "",
     gender: "",
     weight: "",
@@ -115,9 +147,16 @@ export default function WeighingPage() {
   const [editFoundCategory, setEditFoundCategory] = useState<WeightCategory | null>(null);
 
   // GraphQL queries and mutations
-  const { data: registrationsData, loading: registrationsLoading } = useQuery<{
+  const { data: registrationsData, loading: registrationsLoading, refetch: registrationsRefetch } = useQuery<{
     competitionRegistrationsByEvent: CompetitionRegistration[];
   }>(GET_COMPETITION_REGISTRATIONS_BY_EVENT, {
+    variables: { eventId },
+    fetchPolicy: "cache-and-network",
+  });
+
+  const { data: eventRegistrationsData, loading: eventRegistrationsLoading, refetch: eventRegistrationsRefetch } = useQuery<{
+    eventRegistrationsByEvent: EventRegistration[];
+  }>(GET_EVENT_REGISTRATIONS_BY_EVENT, {
     variables: { eventId },
     fetchPolicy: "cache-and-network",
   });
@@ -129,6 +168,9 @@ export default function WeighingPage() {
   const [updateParticipant, { loading: updatingParticipant }] = useMutation(UPDATE_PARTICIPANT);
   const [updateCompetitionRegistration, { loading: updatingRegistration }] = useMutation(UPDATE_COMPETITION_REGISTRATION, {
     refetchQueries: [{ query: GET_COMPETITION_REGISTRATIONS_BY_EVENT, variables: { eventId } }],
+  });
+  const [deleteEventRegistration] = useMutation(DELETE_EVENT_REGISTRATION, {
+    refetchQueries: [{ query: GET_EVENT_REGISTRATIONS_BY_EVENT, variables: { eventId } }],
   });
 
   const [findWeightCategory, { loading: findingCategory }] = useLazyQuery<{ findWeightCategory: WeightCategory | null }>(
@@ -178,7 +220,7 @@ export default function WeighingPage() {
     const query = searchQuery.toLowerCase().trim();
     
     return registrationsData.competitionRegistrationsByEvent.filter((registration) => {
-      const fullName = `${registration.participant.lastName} ${registration.participant.firstName}`.toLowerCase();
+      const fullName = `${registration.participant.lastName} ${registration.participant.firstName} ${registration.participant.middleName || ""}`.toLowerCase();
       const weight = registration.participant.weight.toString();
       const organization = (registration.participant.organization || "").toLowerCase();
       const categoryLabel = registration.weightCategory.label.toLowerCase();
@@ -197,10 +239,55 @@ export default function WeighingPage() {
         ageGroup.includes(query) ||
         disciplineDisplayName.includes(query) ||
         registration.participant.firstName.toLowerCase().includes(query) ||
-        registration.participant.lastName.toLowerCase().includes(query)
+        registration.participant.lastName.toLowerCase().includes(query) ||
+        (registration.participant.middleName || "").toLowerCase().includes(query)
       );
     });
   }, [registrationsData, searchQuery]);
+
+  const filteredAllRegistrations = useMemo(() => {
+    if (!eventRegistrationsData?.eventRegistrationsByEvent) return [];
+    
+    let filtered = eventRegistrationsData.eventRegistrationsByEvent;
+    
+    // Применяем поиск
+    if (allRegistrationsSearchQuery.trim()) {
+      const query = allRegistrationsSearchQuery.toLowerCase().trim();
+      filtered = filtered.filter((registration) => {
+        const name = (registration.user.name || "").toLowerCase();
+        const email = (registration.user.email || "").toLowerCase();
+
+        return (
+          name.includes(query) ||
+          email.includes(query)
+        );
+      });
+    }
+    
+    // Применяем сортировку по оплате
+    if (paymentSortOrder) {
+      filtered = [...filtered].sort((a, b) => {
+        const aPaid = paymentStatus[a.id] || false;
+        const bPaid = paymentStatus[b.id] || false;
+        
+        if (paymentSortOrder === "asc") {
+          return aPaid === bPaid ? 0 : aPaid ? 1 : -1;
+        } else {
+          return aPaid === bPaid ? 0 : aPaid ? -1 : 1;
+        }
+      });
+    }
+    
+    return filtered;
+  }, [eventRegistrationsData, allRegistrationsSearchQuery, paymentStatus, paymentSortOrder]);
+
+  const displayedAllRegistrations = useMemo(() => {
+    return filteredAllRegistrations.slice(0, visibleAllRegistrationsCount);
+  }, [filteredAllRegistrations, visibleAllRegistrationsCount]);
+
+  const displayedRegistrations = useMemo(() => {
+    return filteredRegistrations.slice(0, visibleRegistrationsCount);
+  }, [filteredRegistrations, visibleRegistrationsCount]);
 
   // Helper functions
   const calculateAge = (dateOfBirth: string): number => {
@@ -254,6 +341,7 @@ export default function WeighingPage() {
         variables: {
           firstName: formData.firstName,
           lastName: formData.lastName,
+          middleName: formData.middleName || null,
           dateOfBirth: new Date(formData.dateOfBirth).toISOString(),
           gender: formData.gender,
           weight: parseFloat(formData.weight),
@@ -274,6 +362,20 @@ export default function WeighingPage() {
         },
       });
 
+      // Если был выбран пользователь из списка зарегистрированных, удаляем его из списка
+      if (selectedEventRegistrationId) {
+        try {
+          await deleteEventRegistration({
+            variables: {
+              id: selectedEventRegistrationId,
+            },
+          });
+        } catch (deleteError: any) {
+          console.error("Ошибка при удалении регистрации:", deleteError);
+          // Не показываем ошибку пользователю, так как взвешивание прошло успешно
+        }
+      }
+
       toast.success("Спортсмен успешно взвешен и зарегистрирован");
       
       const savedGender = formData.gender;
@@ -281,6 +383,7 @@ export default function WeighingPage() {
       setFormData({
         firstName: "",
         lastName: "",
+        middleName: "",
         dateOfBirth: "",
         gender: savedGender,
         weight: "",
@@ -288,6 +391,11 @@ export default function WeighingPage() {
         disciplineName: savedDisciplineName,
       });
       setFoundCategory(null);
+      setSelectedEventRegistrationId(null);
+      
+      // Обновляем списки
+      await registrationsRefetch();
+      await eventRegistrationsRefetch();
     } catch (error: any) {
       toast.error("Ошибка при регистрации: " + (error.message || "Неизвестная ошибка"));
     }
@@ -307,6 +415,7 @@ export default function WeighingPage() {
     setEditFormData({
       firstName: participant.firstName,
       lastName: participant.lastName,
+      middleName: participant.middleName || "",
       dateOfBirth: dateOfBirth,
       gender: participant.gender,
       weight: participant.weight.toString(),
@@ -363,6 +472,7 @@ export default function WeighingPage() {
           id: editingRegistration.participant.id,
           firstName: editFormData.firstName,
           lastName: editFormData.lastName,
+          middleName: editFormData.middleName || null,
           dateOfBirth: new Date(editFormData.dateOfBirth).toISOString(),
           gender: editFormData.gender,
           weight: parseFloat(editFormData.weight),
@@ -385,6 +495,46 @@ export default function WeighingPage() {
     } catch (error: any) {
       toast.error("Ошибка при обновлении: " + (error.message || "Неизвестная ошибка"));
     }
+  };
+
+  const handleSelectRegisteredUser = (registration: EventRegistration) => {
+    const userName = registration.user.name || "";
+    const nameParts = userName.trim().split(/\s+/);
+    
+    // Разбиваем ФИО: обычно фамилия, имя, отчество
+    let lastName = "";
+    let firstName = "";
+    let middleName = "";
+    
+    if (nameParts.length >= 2) {
+      lastName = nameParts[0];
+      firstName = nameParts[1];
+      middleName = nameParts.slice(2).join(" ") || "";
+    } else if (nameParts.length === 1) {
+      lastName = nameParts[0];
+    }
+    
+    // Форматируем дату рождения для input type="date" (YYYY-MM-DD)
+    let formattedDateOfBirth = "";
+    if (registration.user.dateOfBirth) {
+      const date = new Date(registration.user.dateOfBirth);
+      formattedDateOfBirth = date.toISOString().split('T')[0];
+    }
+    
+    setFormData({
+      ...formData,
+      lastName,
+      firstName,
+      middleName,
+      dateOfBirth: formattedDateOfBirth,
+      organization: registration.user.organization || "",
+      gender: registration.user.gender || "",
+    });
+    
+    // Сохраняем ID регистрации для последующего удаления
+    setSelectedEventRegistrationId(registration.id);
+    
+    toast.success("Данные пользователя перенесены в форму");
   };
 
   // Effects
@@ -417,16 +567,61 @@ export default function WeighingPage() {
     }));
   }, [formData.gender, formData.disciplineName, eventId]);
 
+  // Сброс счетчиков при изменении фильтров
+  useEffect(() => {
+    setVisibleAllRegistrationsCount(10);
+  }, [allRegistrationsSearchQuery, paymentSortOrder]);
+
+  useEffect(() => {
+    setVisibleRegistrationsCount(10);
+  }, [searchQuery]);
+
+  // Бесконечный скролл для списка зарегистрированных
+  useEffect(() => {
+    const container = allRegistrationsScrollRef.current;
+    if (!container) return;
+
+    const handleScroll = () => {
+      const { scrollTop, scrollHeight, clientHeight } = container;
+      const isNearBottom = scrollTop + clientHeight >= scrollHeight - 10;
+
+      if (isNearBottom && visibleAllRegistrationsCount < filteredAllRegistrations.length) {
+        setVisibleAllRegistrationsCount((prev) => Math.min(prev + 10, filteredAllRegistrations.length));
+      }
+    };
+
+    container.addEventListener("scroll", handleScroll);
+    return () => container.removeEventListener("scroll", handleScroll);
+  }, [visibleAllRegistrationsCount, filteredAllRegistrations.length]);
+
+  // Бесконечный скролл для списка взвешенных
+  useEffect(() => {
+    const container = registrationsScrollRef.current;
+    if (!container) return;
+
+    const handleScroll = () => {
+      const { scrollTop, scrollHeight, clientHeight } = container;
+      const isNearBottom = scrollTop + clientHeight >= scrollHeight - 10;
+
+      if (isNearBottom && visibleRegistrationsCount < filteredRegistrations.length) {
+        setVisibleRegistrationsCount((prev) => Math.min(prev + 10, filteredRegistrations.length));
+      }
+    };
+
+    container.addEventListener("scroll", handleScroll);
+    return () => container.removeEventListener("scroll", handleScroll);
+  }, [visibleRegistrationsCount, filteredRegistrations.length]);
+
   return (
     <div className="p-8 mx-auto w-fit">
       <h1 className="text-3xl font-bold mb-6">Взвешивание спортсменов</h1>
 
-      <Card className="max-w-2xl">
+      <Card className="max-w-4xl">
         <CardHeader>
           <CardTitle>Данные спортсмена</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-3 gap-4">
             <div>
               <Label htmlFor="firstName" className="mb-1">Имя *</Label>
               <Input
@@ -457,9 +652,18 @@ export default function WeighingPage() {
                 className={validationErrors.lastName ? "border-red-500 focus-visible:ring-red-500" : ""}
               />
             </div>
+            <div>
+              <Label htmlFor="middleName" className="mb-1">Отчество</Label>
+              <Input
+                id="middleName"
+                value={formData.middleName}
+                onChange={(e) => setFormData({ ...formData, middleName: e.target.value })}
+                placeholder="Отчество"
+              />
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-3 gap-4">
             <div>
               <Label htmlFor="dateOfBirth" className="mb-1">Дата рождения *</Label>
               <Input
@@ -473,6 +677,23 @@ export default function WeighingPage() {
                   }
                 }}
                 className={validationErrors.dateOfBirth ? "border-red-500 focus-visible:ring-red-500" : ""}
+              />
+            </div>
+            <div>
+              <Label htmlFor="weight" className="mb-1">Вес (кг) *</Label>
+              <Input
+                id="weight"
+                type="number"
+                step="1"
+                value={formData.weight}
+                onChange={(e) => {
+                  setFormData({ ...formData, weight: e.target.value });
+                  if (validationErrors.weight) {
+                    setValidationErrors({ ...validationErrors, weight: false });
+                  }
+                }}
+                placeholder="Вес в кг"
+                className={validationErrors.weight ? "border-red-500 focus-visible:ring-red-500" : ""}
               />
             </div>
             <div>
@@ -499,23 +720,6 @@ export default function WeighingPage() {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="weight" className="mb-1">Вес (кг) *</Label>
-              <Input
-                id="weight"
-                type="number"
-                step="0.1"
-                value={formData.weight}
-                onChange={(e) => {
-                  setFormData({ ...formData, weight: e.target.value });
-                  if (validationErrors.weight) {
-                    setValidationErrors({ ...validationErrors, weight: false });
-                  }
-                }}
-                placeholder="Вес в кг"
-                className={validationErrors.weight ? "border-red-500 focus-visible:ring-red-500" : ""}
-              />
-            </div>
-            <div>
               <Label htmlFor="discipline" className="mb-1">Дисциплина *</Label>
               <Select
                 value={formData.disciplineName}
@@ -539,16 +743,15 @@ export default function WeighingPage() {
                 </SelectContent>
               </Select>
             </div>
-          </div>
-
-          <div>
-            <Label htmlFor="organization" className="mb-1">Организация</Label>
-            <Input
-              id="organization"
-              value={formData.organization}
-              onChange={(e) => setFormData({ ...formData, organization: e.target.value })}
-              placeholder="Название организации/клуба"
-            />
+            <div>
+              <Label htmlFor="organization" className="mb-1">Организация</Label>
+              <Input
+                id="organization"
+                value={formData.organization}
+                onChange={(e) => setFormData({ ...formData, organization: e.target.value })}
+                placeholder="Название организации/клуба"
+              />
+            </div>
           </div>
 
           <Button
@@ -560,7 +763,7 @@ export default function WeighingPage() {
           </Button>
 
           {foundCategory && (
-            <div className="mt-4 p-4 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800">
+            <div className="mt-4 p-4 bg-amber-50 dark:bg-amber-900/20 rounded-lg border border-amber-200 dark:border-amber-800">
               <h3 className="font-semibold mb-2">Найдена весовая категория:</h3>
               <p>
                 <strong>Категория:</strong> {foundCategory.label} кг
@@ -591,7 +794,110 @@ export default function WeighingPage() {
         </CardContent>
       </Card>
 
-      <Card className="max-w-2xl mt-8">
+      <Card className="max-w-4xl mt-8 bg-blue-50/50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle>Зарегистрированные спортсмены</CardTitle>
+            {eventRegistrationsData?.eventRegistrationsByEvent && eventRegistrationsData.eventRegistrationsByEvent.length > 0 && (
+              <span className="text-sm text-gray-500">
+                {filteredAllRegistrations.length} из {eventRegistrationsData.eventRegistrationsByEvent.length}
+              </span>
+            )}
+          </div>
+        </CardHeader>
+        <CardContent>
+          {eventRegistrationsLoading ? (
+            <p className="text-center text-gray-500 py-4">Загрузка...</p>
+          ) : eventRegistrationsData?.eventRegistrationsByEvent && eventRegistrationsData.eventRegistrationsByEvent.length > 0 ? (
+            <>
+              <div className="relative mb-4">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                <Input
+                  type="text"
+                  placeholder="Поиск по имени, email..."
+                  value={allRegistrationsSearchQuery}
+                  onChange={(e) => setAllRegistrationsSearchQuery(e.target.value)}
+                  className="pl-10"
+                />
+              </div>
+
+              {filteredAllRegistrations.length > 0 ? (
+                <div 
+                  ref={allRegistrationsScrollRef}
+                  className="max-h-[600px] overflow-y-auto"
+                >
+                  <Table>
+                    <TableHeader className="sticky top-0 bg-background z-10">
+                      <TableRow>
+                        <TableHead className="w-[50px]">
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-6 w-6"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (paymentSortOrder === null) {
+                                    setPaymentSortOrder("asc");
+                                  } else if (paymentSortOrder === "asc") {
+                                    setPaymentSortOrder("desc");
+                                  } else {
+                                    setPaymentSortOrder(null);
+                                  }
+                                }}
+                              >
+                                <ArrowUpDown className="h-4 w-4" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>Сортировка по оплате</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TableHead>
+                        <TableHead>Имя</TableHead>
+                        <TableHead>Email</TableHead>
+                        <TableHead>Дата регистрации</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {displayedAllRegistrations.map((registration) => {
+                        const isPaid = paymentStatus[registration.id] || false;
+                        return (
+                          <TableRow 
+                            key={registration.id}
+                            className="cursor-pointer hover:bg-blue-100/50 dark:hover:bg-blue-900/20"
+                            onClick={() => handleSelectRegisteredUser(registration)}
+                          >
+                            <TableCell className="text-center w-[50px]">
+                              {isPaid && <Check className="h-4 w-4 text-green-600 dark:text-green-400" />}
+                            </TableCell>
+                            <TableCell className="font-medium">
+                              {registration.user.name || "Без имени"}
+                            </TableCell>
+                            <TableCell>{registration.user.email}</TableCell>
+                            <TableCell>{formatDate(registration.createdAt)}</TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </div>
+              ) : (
+                <p className="text-center text-gray-500 py-4">
+                  Не найдено спортсменов по запросу &quot;{allRegistrationsSearchQuery}&quot;
+                </p>
+              )}
+            </>
+          ) : (
+            <p className="text-center text-gray-500 py-4">
+              Все зарегистрированные, не прошедшие взвешивание спортсмены будут отображаться здесь.
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card className="max-w-4xl mt-8 bg-green-50/50 dark:bg-green-950/20 border-green-200 dark:border-green-800">
         <CardHeader>
           <div className="flex items-center justify-between">
             <CardTitle>Взвешенные спортсмены</CardTitle>
@@ -619,54 +925,59 @@ export default function WeighingPage() {
               </div>
 
               {filteredRegistrations.length > 0 ? (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>ФИО</TableHead>
-                      <TableHead>Вес</TableHead>
-                      <TableHead>Категория</TableHead>
-                      <TableHead>Возрастная группа</TableHead>
-                      <TableHead>Дисциплина</TableHead>
-                      <TableHead>Дата регистрации</TableHead>
-                      <TableHead className="w-[70px]">Действия</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filteredRegistrations.map((registration) => {
-                      const disciplineDisplayName = registration.weightCategory.discipline.displayName === "Traditional Pankration"
-                        ? "Традиционный панкратион"
-                        : registration.weightCategory.discipline.displayName === "Classical Pankration"
-                        ? "Классический панкратион"
-                        : registration.weightCategory.discipline.displayName;
+                <div 
+                  ref={registrationsScrollRef}
+                  className="max-h-[600px] overflow-y-auto"
+                >
+                  <Table>
+                    <TableHeader className="sticky top-0 bg-background z-10">
+                      <TableRow>
+                        <TableHead className="w-[50px]"></TableHead>
+                        <TableHead>ФИО</TableHead>
+                        <TableHead>Вес</TableHead>
+                        <TableHead>Категория</TableHead>
+                        <TableHead>Возрастная группа</TableHead>
+                        <TableHead>Дисциплина</TableHead>
+                        <TableHead>Дата регистрации</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {displayedRegistrations.map((registration) => {
+                        const disciplineDisplayName = registration.weightCategory.discipline.displayName === "Traditional Pankration"
+                          ? "Традиционный панкратион"
+                          : registration.weightCategory.discipline.displayName === "Classical Pankration"
+                          ? "Классический панкратион"
+                          : registration.weightCategory.discipline.displayName;
 
-                      return (
-                        <TableRow key={registration.id}>
-                          <TableCell className="font-medium">
-                            {registration.participant.lastName} {registration.participant.firstName}
-                          </TableCell>
-                          <TableCell>{registration.participant.weight} кг</TableCell>
-                          <TableCell>
-                            {registration.weightCategory.label} кг
-                            {registration.weightCategory.isOpen && " (открытая)"}
-                          </TableCell>
-                          <TableCell>{registration.weightCategory.ageGroup.name}</TableCell>
-                          <TableCell>{disciplineDisplayName}</TableCell>
-                          <TableCell>{formatDate(registration.registrationDate)}</TableCell>
-                          <TableCell className="text-center">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => handleEdit(registration)}
-                              className="h-8 w-8"
-                            >
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
+                        return (
+                          <TableRow key={registration.id}>
+                            <TableCell className="text-center w-[50px]">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => handleEdit(registration)}
+                                className="h-8 w-8"
+                              >
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                            </TableCell>
+                            <TableCell className="font-medium">
+                              {registration.participant.lastName} {registration.participant.firstName} {registration.participant.middleName || ""}
+                            </TableCell>
+                            <TableCell>{registration.participant.weight} кг</TableCell>
+                            <TableCell>
+                              {registration.weightCategory.label} кг
+                              {registration.weightCategory.isOpen && " (открытая)"}
+                            </TableCell>
+                            <TableCell>{registration.weightCategory.ageGroup.name}</TableCell>
+                            <TableCell>{disciplineDisplayName}</TableCell>
+                            <TableCell>{formatDate(registration.registrationDate)}</TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </div>
               ) : (
                 <p className="text-center text-gray-500 py-4">
                   Не найдено спортсменов по запросу &quot;{searchQuery}&quot;
@@ -680,7 +991,7 @@ export default function WeighingPage() {
       </Card>
 
       <Dialog open={!!editingRegistration} onOpenChange={(open) => !open && setEditingRegistration(null)}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Редактирование данных спортсмена</DialogTitle>
             <DialogDescription>
@@ -689,7 +1000,7 @@ export default function WeighingPage() {
           </DialogHeader>
           
           <div className="space-y-4 py-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-3 gap-4">
               <div>
                 <Label htmlFor="editFirstName" className="mb-1">Имя *</Label>
                 <Input
@@ -708,9 +1019,18 @@ export default function WeighingPage() {
                   placeholder="Фамилия"
                 />
               </div>
+              <div>
+                <Label htmlFor="editMiddleName" className="mb-1">Отчество</Label>
+                <Input
+                  id="editMiddleName"
+                  value={editFormData.middleName}
+                  onChange={(e) => setEditFormData({ ...editFormData, middleName: e.target.value })}
+                  placeholder="Отчество"
+                />
+              </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-3 gap-4">
               <div>
                 <Label htmlFor="editDateOfBirth" className="mb-1">Дата рождения *</Label>
                 <Input
@@ -718,6 +1038,17 @@ export default function WeighingPage() {
                   type="date"
                   value={editFormData.dateOfBirth}
                   onChange={(e) => setEditFormData({ ...editFormData, dateOfBirth: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label htmlFor="editWeight" className="mb-1">Вес (кг) *</Label>
+                <Input
+                  id="editWeight"
+                  type="number"
+                  step="1"
+                  value={editFormData.weight}
+                  onChange={(e) => setEditFormData({ ...editFormData, weight: e.target.value })}
+                  placeholder="Вес в кг"
                 />
               </div>
               <div>
@@ -739,17 +1070,6 @@ export default function WeighingPage() {
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="editWeight" className="mb-1">Вес (кг) *</Label>
-                <Input
-                  id="editWeight"
-                  type="number"
-                  step="0.1"
-                  value={editFormData.weight}
-                  onChange={(e) => setEditFormData({ ...editFormData, weight: e.target.value })}
-                  placeholder="Вес в кг"
-                />
-              </div>
-              <div>
                 <Label htmlFor="editDiscipline" className="mb-1">Дисциплина *</Label>
                 <Select
                   value={editFormData.disciplineName}
@@ -768,16 +1088,15 @@ export default function WeighingPage() {
                   </SelectContent>
                 </Select>
               </div>
-            </div>
-
-            <div>
-              <Label htmlFor="editOrganization" className="mb-1">Организация</Label>
-              <Input
-                id="editOrganization"
-                value={editFormData.organization}
-                onChange={(e) => setEditFormData({ ...editFormData, organization: e.target.value })}
-                placeholder="Название организации/клуба"
-              />
+              <div>
+                <Label htmlFor="editOrganization" className="mb-1">Организация</Label>
+                <Input
+                  id="editOrganization"
+                  value={editFormData.organization}
+                  onChange={(e) => setEditFormData({ ...editFormData, organization: e.target.value })}
+                  placeholder="Название организации/клуба"
+                />
+              </div>
             </div>
 
             <Button
@@ -789,7 +1108,7 @@ export default function WeighingPage() {
             </Button>
 
             {editFoundCategory && (
-              <div className="mt-4 p-4 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800">
+              <div className="mt-4 p-4 bg-amber-50 dark:bg-amber-900/20 rounded-lg border border-amber-200 dark:border-amber-800">
                 <h3 className="font-semibold mb-2">Найдена весовая категория:</h3>
                 <p>
                   <strong>Категория:</strong> {editFoundCategory.label} кг

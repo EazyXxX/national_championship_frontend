@@ -40,3 +40,25 @@ export const GET_EVENT_PARTICIPANTS = gql`
     }
   }
 `;
+
+export const GET_EVENT_REGISTRATIONS_BY_EVENT = gql`
+  query EventRegistrationsByEvent($eventId: ID!) {
+    eventRegistrationsByEvent(eventId: $eventId) {
+      id
+      createdAt
+      user {
+        id
+        name
+        email
+        avatar
+        organization
+        gender
+        dateOfBirth
+      }
+      event {
+        id
+        title
+      }
+    }
+  }
+`;
