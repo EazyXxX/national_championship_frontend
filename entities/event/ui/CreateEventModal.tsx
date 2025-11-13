@@ -11,6 +11,7 @@ import { CREATE_EVENT } from "../model/mutations";
 import { GET_ALL_EVENTS } from "../model/queries";
 import { Upload, X, ChevronLeft, ChevronRight, GripVertical } from "lucide-react";
 import { toast } from "sonner";
+import { DateTimePicker } from "@/shared/ui/date-time-picker";
 
 type Event = {
   id: number;
@@ -43,7 +44,7 @@ type ImageFile = {
 export function CreateEventModal({ isOpen, onClose }: CreateEventModalProps) {
   const [formData, setFormData] = useState({
     title: "",
-    date: "",
+    date: undefined as Date | undefined,
     location: "",
     description: ""
   });
@@ -249,14 +250,7 @@ export function CreateEventModal({ isOpen, onClose }: CreateEventModalProps) {
         return;
       }
 
-      const dateObj = new Date(formData.date);
-      if (isNaN(dateObj.getTime())) {
-        toast.error("Неверный формат даты");
-        setIsUploading(false);
-        return;
-      }
-
-      const formattedDate = dateObj.toISOString();
+      const formattedDate = formData.date.toISOString();
 
       await createEvent({
         variables: {
@@ -308,13 +302,10 @@ export function CreateEventModal({ isOpen, onClose }: CreateEventModalProps) {
 
           <div className="space-y-2">
             <Label htmlFor="date">Дата</Label>
-            <Input
-              id="date"
-              name="date"
-              type="datetime-local"
-              value={formData.date}
-              onChange={handleChange}
-              required
+            <DateTimePicker
+              date={formData.date}
+              onSelect={(date) => setFormData({ ...formData, date: date })}
+              placeholder="Выберите дату и время события"
             />
           </div>
 

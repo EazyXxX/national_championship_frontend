@@ -160,4 +160,21 @@ export const UPDATE_COMPETITION_REGISTRATION = gql`
   }
 `;
 
+export const UNREGISTER_FROM_COMPETITION = gql`
+  mutation UnregisterFromCompetition($id: ID!) {
+    unregisterFromCompetition(id: $id) {
+      id
+      participant {
+        id
+        firstName
+        lastName
+        middleName
+      }
+      event {
+        id
+      }
+    }
+  }
+`;
+
 

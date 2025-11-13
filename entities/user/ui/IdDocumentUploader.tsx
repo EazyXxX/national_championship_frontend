@@ -61,7 +61,7 @@ export default function IdDocumentUploader({ currentUrl, onUpdated }: Props) {
 
   return (
     <div className="bg-white dark:bg-zinc-900 shadow-lg rounded-2xl p-6 w-full max-w-3xl mt-8">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col items-right justify-between gap-4">
         <div className="flex items-center gap-2">
           <FileText className="w-5 h-5" />
           <h3 className="text-lg font-semibold">Документ, удостоверяющий личность</h3>

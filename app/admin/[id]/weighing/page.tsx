@@ -10,12 +10,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { toast } from "sonner";
 import { DISCIPLINES, FIND_WEIGHT_CATEGORY, GET_COMPETITION_REGISTRATIONS_BY_EVENT } from "@/entities/participant/model/queries";
-import { CREATE_PARTICIPANT, REGISTER_FOR_COMPETITION, UPDATE_PARTICIPANT, UPDATE_COMPETITION_REGISTRATION } from "@/entities/participant/model/mutations";
+import { CREATE_PARTICIPANT, REGISTER_FOR_COMPETITION, UPDATE_PARTICIPANT, UPDATE_COMPETITION_REGISTRATION, UNREGISTER_FROM_COMPETITION } from "@/entities/participant/model/mutations";
 import { GET_EVENT_REGISTRATIONS_BY_EVENT } from "@/entities/event/model/queries";
 import { DELETE_EVENT_REGISTRATION } from "@/entities/event/model/mutations";
 import { formatDate } from "@/shared/lib/date/formatDate";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
-import { Search, Edit, ArrowUpDown, Check } from "lucide-react";
+import { Search, Edit, ArrowUpDown, Check, Trash2 } from "lucide-react";
+import { DatePicker } from "@/shared/ui/date-picker";
 import {
   Dialog,
   DialogContent,
@@ -106,7 +107,7 @@ export default function WeighingPage() {
     firstName: "",
     lastName: "",
     middleName: "",
-    dateOfBirth: "",
+    dateOfBirth: undefined as Date | undefined,
     gender: "",
     weight: "",
     organization: "",
@@ -138,13 +139,14 @@ export default function WeighingPage() {
     firstName: "",
     lastName: "",
     middleName: "",
-    dateOfBirth: "",
+    dateOfBirth: undefined as Date | undefined,
     gender: "",
     weight: "",
     organization: "",
     disciplineName: "",
   });
   const [editFoundCategory, setEditFoundCategory] = useState<WeightCategory | null>(null);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   // GraphQL queries and mutations
   const { data: registrationsData, loading: registrationsLoading, refetch: registrationsRefetch } = useQuery<{
@@ -172,45 +174,61 @@ export default function WeighingPage() {
   const [deleteEventRegistration] = useMutation(DELETE_EVENT_REGISTRATION, {
     refetchQueries: [{ query: GET_EVENT_REGISTRATIONS_BY_EVENT, variables: { eventId } }],
   });
+  const [unregisterFromCompetition, { loading: deletingRegistration }] = useMutation(UNREGISTER_FROM_COMPETITION, {
+    refetchQueries: [
+      { query: GET_COMPETITION_REGISTRATIONS_BY_EVENT, variables: { eventId } },
+      { query: GET_EVENT_REGISTRATIONS_BY_EVENT, variables: { eventId } },
+    ],
+  });
 
-  const [findWeightCategory, { loading: findingCategory }] = useLazyQuery<{ findWeightCategory: WeightCategory | null }>(
-    FIND_WEIGHT_CATEGORY,
-    {
-      onCompleted: (data) => {
-        if (data?.findWeightCategory) {
-          setFoundCategory(data.findWeightCategory);
-          setValidationErrors({});
-          toast.success("Весовая категория найдена");
-        } else {
-          setFoundCategory(null);
-          toast.error("Подходящая весовая категория не найдена");
-        }
-        setIsSearching(false);
-      },
-      onError: (error) => {
-        toast.error("Ошибка при поиске категории: " + (error.message || "Неизвестная ошибка"));
-        setIsSearching(false);
-      },
-    }
+  const [findWeightCategory, { loading: findingCategory, data: findCategoryData, error: findCategoryError }] = useLazyQuery<{ findWeightCategory: WeightCategory | null }>(
+    FIND_WEIGHT_CATEGORY
   );
 
-  const [findEditWeightCategory, { loading: findingEditCategory }] = useLazyQuery<{ findWeightCategory: WeightCategory | null }>(
-    FIND_WEIGHT_CATEGORY,
-    {
-      onCompleted: (data) => {
-        if (data?.findWeightCategory) {
-          setEditFoundCategory(data.findWeightCategory);
-          toast.success("Весовая категория найдена");
-        } else {
-          setEditFoundCategory(null);
-          toast.error("Подходящая весовая категория не найдена");
-        }
-      },
-      onError: (error) => {
-        toast.error("Ошибка при поиске категории: " + (error.message || "Неизвестная ошибка"));
-      },
-    }
+  const [findEditWeightCategory, { loading: findingEditCategory, data: findEditCategoryData, error: findEditCategoryError }] = useLazyQuery<{ findWeightCategory: WeightCategory | null }>(
+    FIND_WEIGHT_CATEGORY
   );
+
+  // Обработка результатов поиска категории
+  useEffect(() => {
+    if (findCategoryData) {
+      if (findCategoryData.findWeightCategory) {
+        setFoundCategory(findCategoryData.findWeightCategory);
+        setValidationErrors({});
+        toast.success("Весовая категория найдена");
+      } else {
+        setFoundCategory(null);
+        toast.error("Подходящая весовая категория не найдена");
+      }
+      setIsSearching(false);
+    }
+  }, [findCategoryData]);
+
+  useEffect(() => {
+    if (findCategoryError) {
+      toast.error("Ошибка при поиске категории: " + (findCategoryError.message || "Неизвестная ошибка"));
+      setIsSearching(false);
+    }
+  }, [findCategoryError]);
+
+  // Обработка результатов поиска категории для редактирования
+  useEffect(() => {
+    if (findEditCategoryData) {
+      if (findEditCategoryData.findWeightCategory) {
+        setEditFoundCategory(findEditCategoryData.findWeightCategory);
+        toast.success("Весовая категория найдена");
+      } else {
+        setEditFoundCategory(null);
+        toast.error("Подходящая весовая категория не найдена");
+      }
+    }
+  }, [findEditCategoryData]);
+
+  useEffect(() => {
+    if (findEditCategoryError) {
+      toast.error("Ошибка при поиске категории: " + (findEditCategoryError.message || "Неизвестная ошибка"));
+    }
+  }, [findEditCategoryError]);
 
   // Computed values
   const filteredRegistrations = useMemo(() => {
@@ -250,6 +268,46 @@ export default function WeighingPage() {
     
     let filtered = eventRegistrationsData.eventRegistrationsByEvent;
     
+    // Исключаем тех, кто уже взвешен (есть в списке взвешенных)
+    if (registrationsData?.competitionRegistrationsByEvent) {
+      filtered = filtered.filter((eventReg) => {
+        const userEmail = eventReg.user.email?.toLowerCase();
+        const userName = eventReg.user.name || "";
+        const nameParts = userName.trim().split(/\s+/);
+        const userLastName = nameParts[0] || "";
+        const userFirstName = nameParts[1] || "";
+        const userDateOfBirth = eventReg.user.dateOfBirth;
+        
+        // Проверяем, не взвешен ли уже этот пользователь
+        const isAlreadyWeighed = registrationsData.competitionRegistrationsByEvent.some((compReg) => {
+          const participant = compReg.participant;
+          
+          // Проверяем по email
+          if (userEmail && participant.email && participant.email.toLowerCase() === userEmail) {
+            return true;
+          }
+          
+          // Проверяем по имени, фамилии и дате рождения
+          if (userDateOfBirth) {
+            const userDob = new Date(userDateOfBirth).toISOString().split('T')[0];
+            const participantDob = new Date(participant.dateOfBirth).toISOString().split('T')[0];
+            
+            if (
+              participant.lastName.toLowerCase() === userLastName.toLowerCase() &&
+              participant.firstName.toLowerCase() === userFirstName.toLowerCase() &&
+              participantDob === userDob
+            ) {
+              return true;
+            }
+          }
+          
+          return false;
+        });
+        
+        return !isAlreadyWeighed;
+      });
+    }
+    
     // Применяем поиск
     if (allRegistrationsSearchQuery.trim()) {
       const query = allRegistrationsSearchQuery.toLowerCase().trim();
@@ -279,7 +337,7 @@ export default function WeighingPage() {
     }
     
     return filtered;
-  }, [eventRegistrationsData, allRegistrationsSearchQuery, paymentStatus, paymentSortOrder]);
+  }, [eventRegistrationsData, registrationsData, allRegistrationsSearchQuery, paymentStatus, paymentSortOrder]);
 
   const displayedAllRegistrations = useMemo(() => {
     return filteredAllRegistrations.slice(0, visibleAllRegistrationsCount);
@@ -290,8 +348,9 @@ export default function WeighingPage() {
   }, [filteredRegistrations, visibleRegistrationsCount]);
 
   // Helper functions
-  const calculateAge = (dateOfBirth: string): number => {
-    const birthDate = new Date(dateOfBirth);
+  const calculateAge = (dateOfBirth: Date | undefined): number => {
+    if (!dateOfBirth) return 0;
+    const birthDate = dateOfBirth;
     const today = new Date();
     let age = today.getFullYear() - birthDate.getFullYear();
     const monthDiff = today.getMonth() - birthDate.getMonth();
@@ -342,7 +401,7 @@ export default function WeighingPage() {
           firstName: formData.firstName,
           lastName: formData.lastName,
           middleName: formData.middleName || null,
-          dateOfBirth: new Date(formData.dateOfBirth).toISOString(),
+          dateOfBirth: formData.dateOfBirth ? formData.dateOfBirth.toISOString() : new Date().toISOString(),
           gender: formData.gender,
           weight: parseFloat(formData.weight),
           organization: formData.organization || null,
@@ -362,20 +421,6 @@ export default function WeighingPage() {
         },
       });
 
-      // Если был выбран пользователь из списка зарегистрированных, удаляем его из списка
-      if (selectedEventRegistrationId) {
-        try {
-          await deleteEventRegistration({
-            variables: {
-              id: selectedEventRegistrationId,
-            },
-          });
-        } catch (deleteError: any) {
-          console.error("Ошибка при удалении регистрации:", deleteError);
-          // Не показываем ошибку пользователю, так как взвешивание прошло успешно
-        }
-      }
-
       toast.success("Спортсмен успешно взвешен и зарегистрирован");
       
       const savedGender = formData.gender;
@@ -384,7 +429,7 @@ export default function WeighingPage() {
         firstName: "",
         lastName: "",
         middleName: "",
-        dateOfBirth: "",
+        dateOfBirth: undefined,
         gender: savedGender,
         weight: "",
         organization: "",
@@ -393,9 +438,8 @@ export default function WeighingPage() {
       setFoundCategory(null);
       setSelectedEventRegistrationId(null);
       
-      // Обновляем списки
+      // Обновляем список взвешенных (список зарегистрированных обновится автоматически через фильтрацию)
       await registrationsRefetch();
-      await eventRegistrationsRefetch();
     } catch (error: any) {
       toast.error("Ошибка при регистрации: " + (error.message || "Неизвестная ошибка"));
     }
@@ -403,8 +447,9 @@ export default function WeighingPage() {
 
   const handleEdit = (registration: CompetitionRegistration) => {
     setEditingRegistration(registration);
+    setShowDeleteConfirm(false);
     const participant = registration.participant;
-    const dateOfBirth = new Date(participant.dateOfBirth).toISOString().split('T')[0];
+    const dateOfBirth = new Date(participant.dateOfBirth);
     
     const disciplineName = registration.weightCategory.discipline.name === "traditional" 
       ? DISCIPLINES.TRADITIONAL.name 
@@ -444,6 +489,29 @@ export default function WeighingPage() {
     });
   };
 
+  const handleDeleteRegistration = async () => {
+    if (!editingRegistration) return;
+
+    try {
+      await unregisterFromCompetition({
+        variables: {
+          id: editingRegistration.id,
+        },
+      });
+
+      toast.success("Запись о взвешивании удалена");
+      setEditingRegistration(null);
+      setEditFoundCategory(null);
+      setShowDeleteConfirm(false);
+      
+      // Обновляем списки
+      await registrationsRefetch();
+      await eventRegistrationsRefetch();
+    } catch (error: any) {
+      toast.error("Ошибка при удалении: " + (error.message || "Неизвестная ошибка"));
+    }
+  };
+
   const handleFindEditCategory = async () => {
     if (!editFormData.firstName || !editFormData.lastName || !editFormData.dateOfBirth || !editFormData.gender || !editFormData.weight || !editFormData.disciplineName) {
       toast.error("Заполните все обязательные поля");
@@ -473,7 +541,7 @@ export default function WeighingPage() {
           firstName: editFormData.firstName,
           lastName: editFormData.lastName,
           middleName: editFormData.middleName || null,
-          dateOfBirth: new Date(editFormData.dateOfBirth).toISOString(),
+          dateOfBirth: editFormData.dateOfBirth ? editFormData.dateOfBirth.toISOString() : new Date().toISOString(),
           gender: editFormData.gender,
           weight: parseFloat(editFormData.weight),
           organization: editFormData.organization || null,
@@ -514,11 +582,10 @@ export default function WeighingPage() {
       lastName = nameParts[0];
     }
     
-    // Форматируем дату рождения для input type="date" (YYYY-MM-DD)
-    let formattedDateOfBirth = "";
+    // Преобразуем дату рождения в Date объект
+    let dateOfBirthDate: Date | undefined = undefined;
     if (registration.user.dateOfBirth) {
-      const date = new Date(registration.user.dateOfBirth);
-      formattedDateOfBirth = date.toISOString().split('T')[0];
+      dateOfBirthDate = new Date(registration.user.dateOfBirth);
     }
     
     setFormData({
@@ -526,7 +593,7 @@ export default function WeighingPage() {
       lastName,
       firstName,
       middleName,
-      dateOfBirth: formattedDateOfBirth,
+      dateOfBirth: dateOfBirthDate,
       organization: registration.user.organization || "",
       gender: registration.user.gender || "",
     });
@@ -663,20 +730,19 @@ export default function WeighingPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-4 gap-4">
             <div>
-              <Label htmlFor="dateOfBirth" className="mb-1">Дата рождения *</Label>
-              <Input
-                id="dateOfBirth"
-                type="date"
-                value={formData.dateOfBirth}
-                onChange={(e) => {
-                  setFormData({ ...formData, dateOfBirth: e.target.value });
+              <Label className="mb-1">Дата рождения *</Label>
+              <DatePicker
+                date={formData.dateOfBirth}
+                onSelect={(date) => {
+                  setFormData({ ...formData, dateOfBirth: date });
                   if (validationErrors.dateOfBirth) {
                     setValidationErrors({ ...validationErrors, dateOfBirth: false });
                   }
                 }}
-                className={validationErrors.dateOfBirth ? "border-red-500 focus-visible:ring-red-500" : ""}
+                placeholder="Дата рождения"
+                error={validationErrors.dateOfBirth}
               />
             </div>
             <div>
@@ -707,7 +773,7 @@ export default function WeighingPage() {
                   }
                 }}
               >
-                <SelectTrigger className={validationErrors.gender ? "border-red-500 focus:ring-red-500" : ""}>
+                <SelectTrigger className={`w-full ${validationErrors.gender ? "border-red-500 focus:ring-red-500" : ""}`}>
                   <SelectValue placeholder="Выберите пол" />
                 </SelectTrigger>
                 <SelectContent>
@@ -716,9 +782,6 @@ export default function WeighingPage() {
                 </SelectContent>
               </Select>
             </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
             <div>
               <Label htmlFor="discipline" className="mb-1">Дисциплина *</Label>
               <Select
@@ -743,6 +806,9 @@ export default function WeighingPage() {
                 </SelectContent>
               </Select>
             </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4">
             <div>
               <Label htmlFor="organization" className="mb-1">Организация</Label>
               <Input
@@ -1032,12 +1098,11 @@ export default function WeighingPage() {
 
             <div className="grid grid-cols-3 gap-4">
               <div>
-                <Label htmlFor="editDateOfBirth" className="mb-1">Дата рождения *</Label>
-                <Input
-                  id="editDateOfBirth"
-                  type="date"
-                  value={editFormData.dateOfBirth}
-                  onChange={(e) => setEditFormData({ ...editFormData, dateOfBirth: e.target.value })}
+                <Label className="mb-1">Дата рождения *</Label>
+                <DatePicker
+                  date={editFormData.dateOfBirth}
+                  onSelect={(date) => setEditFormData({ ...editFormData, dateOfBirth: date })}
+                  placeholder="Выберите дату рождения"
                 />
               </div>
               <div>
@@ -1131,21 +1196,53 @@ export default function WeighingPage() {
             )}
           </div>
 
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setEditingRegistration(null);
-                setEditFoundCategory(null);
-              }}
-            >
-              Отмена
-            </Button>
+          <DialogFooter className=" flex flex-row justify-between">
             <Button
               onClick={handleSaveEdit}
               disabled={!editFoundCategory || updatingParticipant || updatingRegistration}
             >
               {updatingParticipant || updatingRegistration ? "Сохранение..." : "Сохранить изменения"}
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => setShowDeleteConfirm(true)}
+              disabled={deletingRegistration}
+            >
+              <Trash2 className="h-4 w-4 mr-2" />
+              {deletingRegistration ? "Удаление..." : "Удалить"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Модальное окно подтверждения удаления */}
+      <Dialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Подтверждение удаления</DialogTitle>
+            <DialogDescription>
+              Вы уверены, что хотите удалить запись о взвешивании для спортсмена{" "}
+              {editingRegistration?.participant.lastName} {editingRegistration?.participant.firstName}?
+              {editingRegistration?.participant.middleName && ` ${editingRegistration.participant.middleName}`}
+              <br />
+              <br />
+              Если этот спортсмен был зарегистрирован на событие, он снова появится в списке зарегистрированных спортсменов.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setShowDeleteConfirm(false)}
+              disabled={deletingRegistration}
+            >
+              Отмена
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleDeleteRegistration}
+              disabled={deletingRegistration}
+            >
+              {deletingRegistration ? "Удаление..." : "Удалить"}
             </Button>
           </DialogFooter>
         </DialogContent>

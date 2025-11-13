@@ -11,6 +11,7 @@ import { UPDATE_EVENT } from "../model/mutations";
 import { Upload, X, ChevronLeft, ChevronRight, GripVertical } from "lucide-react";
 import { toast } from "sonner";
 import { GET_ALL_EVENTS, GET_EVENT } from "../model/queries";
+import { DateTimePicker } from "@/shared/ui/date-time-picker";
 
 // Тип для файла изображения (локальный или уже загруженный)
 type ImageFile = {
@@ -41,7 +42,7 @@ export function EditEventModal({ isOpen, onClose, eventId, eventName, initialDat
   // Инициализация формы
   const [formData, setFormData] = useState({
     title: initialData.title,
-    date: initialData.date,
+    date: initialData.date ? new Date(initialData.date) : undefined as Date | undefined,
     location: initialData.location,
     description: initialData.description
   });
@@ -67,7 +68,7 @@ export function EditEventModal({ isOpen, onClose, eventId, eventName, initialDat
   useEffect(() => {
     setFormData({
       title: initialData.title,
-      date: initialData.date,
+      date: initialData.date ? new Date(initialData.date) : undefined,
       location: initialData.location,
       description: initialData.description
     });
@@ -233,13 +234,7 @@ export function EditEventModal({ isOpen, onClose, eventId, eventName, initialDat
         setIsUploading(false);
         return;
       }
-      const dateObj = new Date(formData.date);
-      if (isNaN(dateObj.getTime())) {
-        toast.error("Неверный формат даты");
-        setIsUploading(false);
-        return;
-      }
-      const formattedDate = dateObj.toISOString();
+      const formattedDate = formData.date.toISOString();
       await updateEvent({
         variables: {
           id: eventId,
@@ -289,13 +284,10 @@ export function EditEventModal({ isOpen, onClose, eventId, eventName, initialDat
           </div>
           <div className="space-y-2">
             <Label htmlFor="date">Дата</Label>
-            <Input
-              id="date"
-              name="date"
-              type="datetime-local"
-              value={formData.date}
-              onChange={handleChange}
-              required
+            <DateTimePicker
+              date={formData.date}
+              onSelect={(date) => setFormData({ ...formData, date: date })}
+              placeholder="Выберите дату и время события"
             />
           </div>
           <div className="space-y-2">

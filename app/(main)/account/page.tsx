@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect, useMemo } from "react";
 import { useQuery, useMutation, useApolloClient } from "@apollo/client";
 import { ME_QUERY } from "@/features/account/models/query/queries";
 import { UPDATE_AVATAR_MUTATION, DELETE_USER_AVATAR_MUTATION, UPDATE_USER_PROFILE_MUTATION } from "./models/mutation/mutations";
@@ -8,6 +8,7 @@ import IdDocumentUploader from "@/entities/user/ui/IdDocumentUploader";
 import { toast } from "sonner";
 import Image from "next/image";
 import { Pencil, User, Upload, Trash2, Calendar, MapPin } from "lucide-react";
+import { DatePicker } from "@/shared/ui/date-picker";
 import { useRouter } from "next/navigation";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
@@ -36,13 +37,21 @@ export default function Account() {
   const logout = useAuthStore((s) => s.logout);
   const [organization, setOrganization] = useState("");
   const [gender, setGender] = useState<"MALE" | "FEMALE" | "">("");
-  const [dateOfBirth, setDateOfBirth] = useState("");
+  const [dateOfBirth, setDateOfBirth] = useState<Date | undefined>(undefined);
 
-  if (loading && !meData?.me) return <main>Загрузка профиля...</main>;
-  if (error) return <main>Ошибка: {error.message}</main>;
-  if (!meData?.me) return <main>Нет данных о пользователе</main>;
+  const userOrganization = meData?.me?.organization;
+  const userGender = meData?.me?.gender;
+  const userDateOfBirth = meData?.me?.dateOfBirth;
 
-  const { name, email, avatar, organization: userOrganization, gender: userGender, dateOfBirth: userDateOfBirth, createdAt, registrations } = meData.me;
+  // Сохраняем исходные значения для сравнения
+  const originalOrganization = useMemo(() => userOrganization || "", [userOrganization]);
+  const originalGender = useMemo(() => userGender || "", [userGender]);
+  const originalDateOfBirth = useMemo(() => {
+    if (userDateOfBirth) {
+      return new Date(userDateOfBirth);
+    }
+    return undefined;
+  }, [userDateOfBirth]);
 
   // Инициализируем состояние при загрузке данных
   useEffect(() => {
@@ -54,10 +63,34 @@ export default function Account() {
     }
     if (userDateOfBirth !== undefined && userDateOfBirth) {
       const date = new Date(userDateOfBirth);
-      const formattedDate = date.toISOString().split('T')[0];
-      setDateOfBirth(formattedDate);
+      setDateOfBirth(date);
     }
   }, [userOrganization, userGender, userDateOfBirth]);
+
+  // Проверяем, были ли изменения
+  const hasChanges = useMemo(() => {
+    // Сравниваем organization
+    const orgChanged = organization !== originalOrganization;
+    
+    // Сравниваем gender
+    const genderChanged = gender !== originalGender;
+    
+    // Сравниваем dateOfBirth
+    let dateChanged = false;
+    if (dateOfBirth && originalDateOfBirth) {
+      dateChanged = dateOfBirth.getTime() !== originalDateOfBirth.getTime();
+    } else if (dateOfBirth !== originalDateOfBirth) {
+      dateChanged = true;
+    }
+    
+    return orgChanged || genderChanged || dateChanged;
+  }, [organization, originalOrganization, gender, originalGender, dateOfBirth, originalDateOfBirth]);
+
+  if (loading && !meData?.me) return <main>Загрузка профиля...</main>;
+  if (error) return <main>Ошибка: {error.message}</main>;
+  if (!meData?.me) return <main>Нет данных о пользователе</main>;
+
+  const { name, email, avatar, createdAt, registrations } = meData.me;
 
   const handleAvatarClick = () => {
     setIsAvatarPopoverOpen(true);
@@ -115,11 +148,13 @@ export default function Account() {
         variables: {
           organization: organization || null,
           gender: gender || null,
-          dateOfBirth: dateOfBirth ? new Date(dateOfBirth).toISOString() : null,
+          dateOfBirth: dateOfBirth ? dateOfBirth.toISOString() : null,
         },
       });
       toast.success("Профиль обновлён!");
       refetch();
+      // Обновляем исходные значения после успешного сохранения
+      // Это произойдет автоматически через useEffect при обновлении meData
     } catch (err) {
       toast.error("Ошибка при обновлении профиля");
       console.error(err);
@@ -226,15 +261,18 @@ export default function Account() {
               </div>
               <div>
                 <Label htmlFor="dateOfBirth" className="mb-2">Дата рождения</Label>
-                <Input
-                  id="dateOfBirth"
-                  type="date"
-                  value={dateOfBirth}
-                  onChange={(e) => setDateOfBirth(e.target.value)}
+                <DatePicker
+                  date={dateOfBirth}
+                  onSelect={(date) => setDateOfBirth(date)}
+                  placeholder="Выберите дату рождения"
                   className="mt-1"
                 />
               </div>
-              <Button onClick={handleSaveProfile} className="mt-2">
+              <Button 
+                onClick={handleSaveProfile} 
+                className="mt-2 disabled:cursor-not-allowed"
+                disabled={!hasChanges}
+              >
                 Сохранить изменения
               </Button>
             </div>
