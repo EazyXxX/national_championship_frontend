@@ -10,6 +10,7 @@ query Me {
     createdAt
     updatedAt
     isAdmin
+    isSuperAdmin
   }
 }
 `;

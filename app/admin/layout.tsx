@@ -86,6 +86,12 @@ export default function AdminLayout({
             >
               Взвешивание
             </Link>
+            <Link 
+              href={`/admin/${eventId}/management`}
+              className="text-white hover:text-[var(--common-white-80)] transition-colors duration-200 font-medium"
+            >
+              Управление
+            </Link>
           </nav>
           <ThemeToggle />
         </div>

@@ -1,11 +1,234 @@
-export default function ParticipantsPage() {
-   return (
-     <div className="p-8">
-       <h1 className="text-3xl font-bold mb-6">Событие</h1>
-       <p className="text-gray-600 dark:text-gray-400">
-         Здесь будет отображена информация о событии
-       </p>
-     </div>
-   );
- }
- 
+'use client';
+
+import { useQuery, useMutation } from '@apollo/client';
+import { useParams } from 'next/navigation';
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { Button } from '@/shared/ui/button';
+import { GET_BRACKETS_BY_EVENT } from '@/entities/bracket/model/queries';
+import { GENERATE_BRACKETS_FOR_EVENT, DELETE_BRACKET } from '@/entities/bracket/model/mutations';
+import { BracketVisualization } from '@/entities/bracket/ui/BracketVisualization';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/shared/ui/dialog';
+import { Alert, AlertDescription } from '@/shared/ui/alert';
+import { InfoIcon, Loader2, Trash2 } from 'lucide-react';
+
+export default function EventAdminPage() {
+  const params = useParams();
+  const eventId = params.id as string;
+  const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [bracketToDelete, setBracketToDelete] = useState<string | null>(null);
+
+  const { data, loading, refetch } = useQuery(GET_BRACKETS_BY_EVENT, {
+    variables: { eventId },
+  });
+
+  const [generateBrackets, { loading: generating }] = useMutation(GENERATE_BRACKETS_FOR_EVENT, {
+    onCompleted: () => {
+      toast.success('Сетки успешно сформированы!');
+      setIsGenerateDialogOpen(false);
+      refetch();
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Ошибка при формировании сеток');
+    },
+  });
+
+  const [deleteBracket, { loading: deleting }] = useMutation(DELETE_BRACKET, {
+    onCompleted: () => {
+      toast.success('Сетка удалена');
+      setIsDeleteDialogOpen(false);
+      setBracketToDelete(null);
+      refetch();
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Ошибка при удалении сетки');
+    },
+  });
+
+  const handleGenerate = () => {
+    generateBrackets({
+      variables: { eventId },
+    });
+  };
+
+  const handleDelete = () => {
+    if (bracketToDelete) {
+      deleteBracket({
+        variables: { id: bracketToDelete },
+      });
+    }
+  };
+
+  const brackets = data?.bracketsByEvent || [];
+
+  return (
+    <div className="p-8">
+      <div className="max-w-7xl mx-auto">
+        <div className="flex justify-between items-center mb-6">
+          <h1 className="text-3xl font-bold">Турнирные сетки</h1>
+          <Button
+            onClick={() => setIsGenerateDialogOpen(true)}
+            disabled={loading || generating || brackets.length > 0}
+            className="bg-[var(--main-red)] hover:bg-[var(--secondary-red)]"
+          >
+            {generating ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Формирование...
+              </>
+            ) : (
+              'Сформировать сетки'
+            )}
+          </Button>
+        </div>
+
+        {brackets.length === 0 && !loading && (
+          <Alert className="mb-6">
+            <InfoIcon className="h-4 w-4" />
+            <AlertDescription>
+              Сетки еще не сформированы. Нажмите кнопку "Сформировать сетки" для создания турнирных сеток.
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {loading && (
+          <div className="flex justify-center items-center py-12">
+            <Loader2 className="h-8 w-8 animate-spin text-[var(--main-red)]" />
+          </div>
+        )}
+
+        {!loading && brackets.length > 0 && (
+          <div className="space-y-8">
+            {brackets.map((bracket: any) => (
+              <div
+                key={bracket.id}
+                className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6"
+              >
+                <div className="flex justify-between items-start mb-4">
+                  <div>
+                    <h2 className="text-xl font-semibold mb-2">
+                      {bracket.weightCategory.discipline.displayName} -{' '}
+                      {bracket.weightCategory.ageGroup.name} -{' '}
+                      {bracket.weightCategory.gender === 'MALE' ? 'Мужчины' : 'Женщины'} -{' '}
+                      {bracket.weightCategory.label} кг
+                    </h2>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">
+                      Размер сетки: {bracket.bracketSize} участников
+                      {bracket.startTime && (
+                        <> • Начало: {new Date(bracket.startTime).toLocaleString('ru-RU')}</>
+                      )}
+                    </p>
+                  </div>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => {
+                      setBracketToDelete(bracket.id);
+                      setIsDeleteDialogOpen(true);
+                    }}
+                    disabled={deleting}
+                  >
+                    <Trash2 className="h-4 w-4 mr-2" />
+                    Удалить
+                  </Button>
+                </div>
+                <BracketVisualization bracket={bracket} />
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Диалог подтверждения формирования сеток */}
+        <Dialog open={isGenerateDialogOpen} onOpenChange={setIsGenerateDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Формирование турнирных сеток</DialogTitle>
+              <DialogDescription>
+                Будет создана олимпийская система сеток для всех категорий с одобренными регистрациями.
+              </DialogDescription>
+              <div className="mt-2">
+                <p className="text-sm text-muted-foreground mb-2">Убедитесь, что:</p>
+                <ul className="list-disc list-inside space-y-1 text-sm text-muted-foreground">
+                  <li>Созданы ковры для соревнования</li>
+                  <li>Назначены судьи на ковры</li>
+                  <li>Есть одобренные регистрации участников</li>
+                </ul>
+                <p className="text-sm text-muted-foreground mt-2">Продолжить?</p>
+              </div>
+            </DialogHeader>
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => setIsGenerateDialogOpen(false)}
+                disabled={generating}
+              >
+                Отмена
+              </Button>
+              <Button
+                onClick={handleGenerate}
+                disabled={generating}
+                className="bg-[var(--main-red)] hover:bg-[var(--secondary-red)]"
+              >
+                {generating ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Формирование...
+                  </>
+                ) : (
+                  'Сформировать'
+                )}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Диалог подтверждения удаления сетки */}
+        <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Удаление сетки</DialogTitle>
+              <DialogDescription>
+                Вы уверены, что хотите удалить эту сетку? Это действие нельзя отменить.
+                Все бои в этой сетке также будут удалены.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setIsDeleteDialogOpen(false);
+                  setBracketToDelete(null);
+                }}
+                disabled={deleting}
+              >
+                Отмена
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={handleDelete}
+                disabled={deleting}
+              >
+                {deleting ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Удаление...
+                  </>
+                ) : (
+                  'Удалить'
+                )}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
+    </div>
+  );
+}
