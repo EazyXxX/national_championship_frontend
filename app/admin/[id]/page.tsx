@@ -17,7 +17,7 @@ import {
   DialogTitle,
 } from '@/shared/ui/dialog';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
-import { InfoIcon, Loader2, Trash2 } from 'lucide-react';
+import { InfoIcon, Loader2, Trash2, Info } from 'lucide-react';
 
 export default function EventAdminPage() {
   const params = useParams();
@@ -72,6 +72,40 @@ export default function EventAdminPage() {
   return (
     <div className="p-8">
       <div className="max-w-7xl mx-auto">
+        <div className="mb-8 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg shadow-lg p-6">
+          <div className="flex items-start gap-3 mb-4">
+            <Info className="w-5 h-5 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
+            <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+              Инструкция по администрированию соревнования
+            </h2>
+          </div>
+          <div className="space-y-4 text-gray-700 dark:text-gray-300">
+            <div className="flex gap-3">
+              <span className="font-semibold text-blue-600 dark:text-blue-400 flex-shrink-0">1.</span>
+              <p><strong>Определение ковров:</strong> Сначала создатель соревнования должен определить и настроить ковры, на которых будут проходить бои.</p>
+            </div>
+            <div className="flex gap-3">
+              <span className="font-semibold text-blue-600 dark:text-blue-400 flex-shrink-0">2.</span>
+              <p><strong>Назначение судей:</strong> Затем необходимо назначить судей на соревнование. Каждый судья будет работать на определенном ковре.</p>
+            </div>
+            <div className="flex gap-3">
+              <span className="font-semibold text-blue-600 dark:text-blue-400 flex-shrink-0">3.</span>
+              <p><strong>Взвешивание:</strong> На самом соревновании нужно провести взвешивание участников для определения их весовых категорий.</p>
+            </div>
+            <div className="flex gap-3">
+              <span className="font-semibold text-blue-600 dark:text-blue-400 flex-shrink-0">4.</span>
+              <p><strong>Формирование турнирных сеток:</strong> После взвешивания сформируйте турнирные сетки для каждой весовой категории.</p>
+            </div>
+            <div className="flex gap-3">
+              <span className="font-semibold text-blue-600 dark:text-blue-400 flex-shrink-0">5.</span>
+              <p><strong>Проведение боев:</strong> Судьи на коврах судят бои и вносят свои оценки по сеткам. Результаты боев автоматически обновляются в системе.</p>
+            </div>
+            <div className="flex gap-3">
+              <span className="font-semibold text-blue-600 dark:text-blue-400 flex-shrink-0">6.</span>
+              <p><strong>Печать грамот:</strong> В процессе боев админ соревнования может печатать грамоты для спортсменов, в чьих категориях бои уже прошли и видны победители.</p>
+            </div>
+          </div>
+        </div>
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-3xl font-bold">Турнирные сетки</h1>
           <Button

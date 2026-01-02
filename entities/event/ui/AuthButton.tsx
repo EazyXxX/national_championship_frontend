@@ -39,7 +39,7 @@ const AuthButton = () => {
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         {showAuthorized ? (
           <Link href="/account">
-            <Button className="md:ml-6 xl:ml-0 text-black bg-[var(--common-white)] hover:text-black hover:bg-[var(--common-white-80)]">
+            <Button className="md:ml-6 xl:ml-0 text-black dark:text-black bg-[var(--common-white)] hover:text-black hover:bg-[var(--common-white-80)]">
               Личный кабинет
             </Button>
           </Link>

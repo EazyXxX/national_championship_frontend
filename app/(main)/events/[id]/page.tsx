@@ -1,6 +1,6 @@
 'use client'
-import { GET_EVENT, GET_EVENT_PARTICIPANTS } from "@/entities/event/model/queries";
-import { REGISTER_FOR_EVENT, UNREGISTER_FROM_EVENT } from "@/entities/event/model/mutations";
+import { GET_EVENT, GET_EVENT_PARTICIPANTS, GET_EVENT_REGISTRATIONS_BY_EVENT } from "@/entities/event/model/queries";
+import { REGISTER_FOR_EVENT, UNREGISTER_FROM_EVENT, UPDATE_EVENT_REGISTRATION } from "@/entities/event/model/mutations";
 import { EventParticipant } from "@/entities/event/model/types";
 import { useQuery, useMutation } from "@apollo/client";
 import React, { useState, useEffect } from "react";
@@ -32,13 +32,14 @@ const isValidImageUrl = (url: string): boolean => {
 
 const Event = () => {
    const params = useParams();
-   const id = params.id as string;
+   const id = params?.id as string;
    const [isModalOpen, setIsModalOpen] = useState(false);
    const [isUnregisterModalOpen, setIsUnregisterModalOpen] = useState(false);
    const [isImageModalOpen, setIsImageModalOpen] = useState(false);
    const [currentImageIndex, setCurrentImageIndex] = useState(0);
    const [modalImageIndex, setModalImageIndex] = useState<number | null>(null);
    const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+   const [paymentToastShown, setPaymentToastShown] = useState(false);
 
    const { data: eventData, loading: eventLoading, error: eventError } = useQuery(GET_EVENT, {
       variables: { eventId: id }
@@ -46,6 +47,11 @@ const Event = () => {
 
    const { data: participantsData, loading: participantsLoading, refetch: refetchParticipants } = useQuery(GET_EVENT_PARTICIPANTS, {
       variables: { eventId: id }
+   });
+
+   const { data: eventRegistrationsData, loading: eventRegistrationsLoading } = useQuery(GET_EVENT_REGISTRATIONS_BY_EVENT, {
+      variables: { eventId: id },
+      skip: !id,
    });
 
    const { data: meData } = useMe();
@@ -84,29 +90,6 @@ const Event = () => {
       );
    };
 
-   // useEffect должен быть до любого return!
-   useEffect(() => {
-      const handleKeyDown = (e: KeyboardEvent) => {
-         if (e.key === 'Escape') {
-            setIsImageModalOpen(false);
-            setModalImageIndex(null);
-         } else if (isImageModalOpen && hasMultipleImages) {
-            if (modalImageIndex !== null) {
-               if (e.key === 'ArrowLeft') {
-                  setModalImageIndex(modalImageIndex === 0 ? eventImages.length - 1 : modalImageIndex - 1);
-               } else if (e.key === 'ArrowRight') {
-                  setModalImageIndex(modalImageIndex === eventImages.length - 1 ? 0 : modalImageIndex + 1);
-               }
-            }
-         }
-      };
-
-      if (isImageModalOpen) {
-         document.addEventListener('keydown', handleKeyDown);
-         return () => document.removeEventListener('keydown', handleKeyDown);
-      }
-   }, [isImageModalOpen, hasMultipleImages, modalImageIndex, eventImages.length]);
-
    const [registerForEvent] = useMutation(REGISTER_FOR_EVENT, {
       onCompleted: () => {
          setIsModalOpen(false);
@@ -131,6 +114,59 @@ const Event = () => {
       }
    });
 
+
+   // useEffect должен быть до любого return!
+   useEffect(() => {
+      const handleKeyDown = (e: KeyboardEvent) => {
+         if (e.key === 'Escape') {
+            setIsImageModalOpen(false);
+            setModalImageIndex(null);
+         } else if (isImageModalOpen && hasMultipleImages) {
+            if (modalImageIndex !== null) {
+               if (e.key === 'ArrowLeft') {
+                  setModalImageIndex(modalImageIndex === 0 ? eventImages.length - 1 : modalImageIndex - 1);
+               } else if (e.key === 'ArrowRight') {
+                  setModalImageIndex(modalImageIndex === eventImages.length - 1 ? 0 : modalImageIndex + 1);
+               }
+            }
+         }
+      };
+
+      if (isImageModalOpen) {
+         document.addEventListener('keydown', handleKeyDown);
+         return () => document.removeEventListener('keydown', handleKeyDown);
+      }
+   }, [isImageModalOpen, hasMultipleImages, modalImageIndex, eventImages.length]);
+
+   // Вычисляем значения для проверки оплаты (до return'ов)
+   const currentUserId = meData?.me?.id;
+   const participants = participantsData?.eventParticipants || [];
+   const isRegistered = participants.some((participant: EventParticipant) => participant.id === currentUserId);
+
+   // Находим EventRegistration текущего пользователя
+   const userEventRegistration = eventRegistrationsData?.eventRegistrationsByEvent?.find(
+      (reg: any) => reg.user.id === currentUserId
+   );
+
+   // Показываем кнопку оплаты, если пользователь зарегистрирован и регистрация не оплачена
+   const needsPayment = Boolean(
+      isRegistered &&
+      userEventRegistration &&
+      !userEventRegistration.isPaid &&
+      !eventRegistrationsLoading
+   );
+
+   // Показываем тоаст при загрузке, если нужна оплата (только один раз)
+   useEffect(() => {
+      if (isRegistered && needsPayment && userEventRegistration && !paymentToastShown) {
+         toast("Оплатите регистрацию на событие", {
+            description: "Для участия в соревновании необходимо оплатить регистрацию.",
+            duration: 5000,
+         });
+         setPaymentToastShown(true);
+      }
+   }, [isRegistered, needsPayment, userEventRegistration, paymentToastShown]);
+
    if (eventLoading || participantsLoading) {
       return (
          <div className="min-h-screen flex items-center justify-center">
@@ -148,9 +184,6 @@ const Event = () => {
          </div>
       );
    }
-
-   const currentUserId = meData?.me?.id;
-   const participants = participantsData?.eventParticipants || [];
 
    if (!event) {
       return (
@@ -180,34 +213,39 @@ const Event = () => {
       }
    };
 
-   const isRegistered = participants.some((participant: EventParticipant) => participant.id === currentUserId);
+   const handlePayRegistration = () => {
+      toast("Оплата в разработке", {
+         description: "Функционал оплаты будет доступен в ближайшее время.",
+         duration: 3000,
+      });
+   };
 
    const currentImageUrl = eventImages[currentImageIndex];
 
    return (
-      <div className="min-h-screen bg-[var(--background)] dark:bg-gray-900 py-12">
+      <div className="min-h-screen py-12">
          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-         {isAuth && canAdmin && <div className="mt-8 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8 mb-8">
+            {isAuth && canAdmin && <div className="mt-8 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8 mb-8">
                <div className="flex justify-center">
-               <Link href={`/admin/${id}`}>
-                  <Button
-                     onClick={() => toast("В разработке")}
-                     variant="default"
-                  >
-                     Администрировать событие 🥊
-                  </Button>
-               </Link>
+                  <Link href={`/admin/${id}`}>
+                     <Button
+                        onClick={() => toast("В разработке")}
+                        variant="outline"
+                     >
+                        Администрировать событие ⚖️
+                     </Button>
+                  </Link>
                </div>
             </div>}
             {isAuth && canAdmin && (
                <div className="mb-8 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8">
                   <div className="flex justify-center gap-4">
-                        <Button
-                           onClick={() => setIsEditModalOpen(true)}
-                           variant="outline"
-                        >
-                           Редактировать событие
-                        </Button>
+                     <Button
+                        onClick={() => setIsEditModalOpen(true)}
+                        variant="outline"
+                     >
+                        Редактировать событие
+                     </Button>
                   </div>
                </div>
             )}
@@ -332,14 +370,25 @@ const Event = () => {
             </div>
 
             {isAuth && <div className="mt-8 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8">
-               <div className="flex justify-center">
+               <div className="flex justify-center gap-4">
                   {isRegistered ? (
-                     <Button
-                        onClick={() => setIsUnregisterModalOpen(true)}
-                        variant="destructive"
-                     >
-                        Отозвать регистрацию
-                     </Button>
+                     <>
+                        {needsPayment && (
+                           <Button
+                              onClick={handlePayRegistration}
+                              variant="default"
+                              className="bg-green-600 hover:bg-green-700"
+                           >
+                              Оплатить регистрацию
+                           </Button>
+                        )}
+                        <Button
+                           onClick={() => setIsUnregisterModalOpen(true)}
+                           variant="destructive"
+                        >
+                           Отозвать регистрацию
+                        </Button>
+                     </>
                   ) : (
                      <Button
                         onClick={() => setIsModalOpen(true)}
@@ -352,9 +401,12 @@ const Event = () => {
             </div>}
 
             <div className="mt-8 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8">
-               {participants.length > 0 && <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-6">
-                  Зарегистрированные участники:
-               </h2>}
+               {participants.length > 0 && (
+                  <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-6 flex justify-between items-center">
+                     <span>Зарегистрированные участники:</span>
+                     <span className="text-lg font-normal text-gray-600 dark:text-gray-400">{participants.length}</span>
+                  </h2>
+               )}
                <div className="space-y-4">
                   {participants.map((participant: EventParticipant) => (
                      <Link

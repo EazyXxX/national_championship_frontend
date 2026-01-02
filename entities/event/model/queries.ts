@@ -46,6 +46,7 @@ export const GET_EVENT_REGISTRATIONS_BY_EVENT = gql`
     eventRegistrationsByEvent(eventId: $eventId) {
       id
       createdAt
+      isPaid
       user {
         id
         name

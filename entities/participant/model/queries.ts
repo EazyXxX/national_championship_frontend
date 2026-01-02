@@ -69,6 +69,7 @@ export const GET_COMPETITION_REGISTRATIONS_BY_EVENT = gql`
         }
       }
       status
+      isPaid
       registrationDate
     }
   }

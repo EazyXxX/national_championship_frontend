@@ -39,6 +39,8 @@ export const DELETE_EVENT = gql`
 export const REGISTER_FOR_EVENT = gql`
   mutation Mutation($eventId: ID!) {
     registerForEvent(eventId: $eventId) {
+      id
+      isPaid
       event {
         id
         title
@@ -57,6 +59,24 @@ export const UNREGISTER_FROM_EVENT = gql`
       user {
         name
         id
+      }
+    }
+  }
+`;
+
+export const UPDATE_EVENT_REGISTRATION = gql`
+  mutation UpdateEventRegistration($id: ID!, $isPaid: Boolean) {
+    updateEventRegistration(id: $id, isPaid: $isPaid) {
+      id
+      isPaid
+      user {
+        id
+        name
+        email
+      }
+      event {
+        id
+        title
       }
     }
   }

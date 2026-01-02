@@ -76,6 +76,7 @@ export const REGISTER_FOR_COMPETITION = gql`
         }
       }
       status
+      isPaid
       registrationDate
     }
   }
@@ -125,11 +126,13 @@ export const UPDATE_COMPETITION_REGISTRATION = gql`
     $id: ID!
     $weightCategoryId: ID
     $status: RegistrationStatus
+    $isPaid: Boolean
   ) {
     updateCompetitionRegistration(
       id: $id
       weightCategoryId: $weightCategoryId
       status: $status
+      isPaid: $isPaid
     ) {
       id
       participant {
@@ -155,6 +158,7 @@ export const UPDATE_COMPETITION_REGISTRATION = gql`
         }
       }
       status
+      isPaid
       registrationDate
     }
   }
