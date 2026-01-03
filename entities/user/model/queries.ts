@@ -11,6 +11,7 @@ query Me {
     updatedAt
     isAdmin
     isSuperAdmin
+    isJudge
   }
 }
 `;
