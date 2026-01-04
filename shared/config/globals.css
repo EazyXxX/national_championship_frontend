@@ -90,6 +90,8 @@
   --gradient-card-background: oklch(0.88 0.006 264.531);
   --card-border: oklch(0.85 0 102.07);
   --soft-white-bg: oklch(0.92 0 0);
+  --judge-button-bg: oklch(0.15 0 0);
+  --judge-button-bg-hover: oklch(0.15 0 0 / 0.7);
 }
 
 .dark {

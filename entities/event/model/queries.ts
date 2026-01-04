@@ -63,3 +63,19 @@ export const GET_EVENT_REGISTRATIONS_BY_EVENT = gql`
     }
   }
 `;
+
+export const GET_MY_JUDGE_EVENTS = gql`
+  query MyJudgeEvents {
+    myJudgeEvents {
+      id
+      title
+      description
+      date
+      location
+      imageUrl
+      imageUrls
+      createdAt
+      updatedAt
+    }
+  }
+`;

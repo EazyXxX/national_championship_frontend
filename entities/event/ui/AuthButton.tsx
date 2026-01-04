@@ -1,6 +1,7 @@
 "use client";
 
 import { useAuthStore } from "@/features/auth/model/auth.store";
+import { usePermissionsStore } from "@/entities/user/permissions/store/permissionsStore";
 import { Button } from "@/shared/ui/button";
 import {
   Dialog,
@@ -19,6 +20,7 @@ const AuthButton = () => {
   const [isForgotOpen, setIsForgotOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const { isAuthorized } = useAuthStore();
+  const { isJudge } = usePermissionsStore();
 
   useEffect(() => {
     setMounted(true);
@@ -33,16 +35,26 @@ const AuthButton = () => {
   // На сервере показываем кнопку "Войти" для одинакового SSR и SEO
   // После гидратации состояние обновится автоматически
   const showAuthorized = mounted && isAuthorized;
+  const showJudgeButton = mounted && isAuthorized && isJudge;
 
   return (
     <>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         {showAuthorized ? (
-          <Link href="/account">
-            <Button className="md:ml-6 xl:ml-0 text-black dark:text-black bg-[var(--common-white)] hover:text-black hover:bg-[var(--common-white-80)]">
-              Личный кабинет
-            </Button>
-          </Link>
+          <div className="flex gap-2">
+            {showJudgeButton && (
+              <Link href="/admin">
+                <Button className="md:ml-6 xl:ml-0 text-[var(--common-white)] bg-[var(--judge-button-bg)] hover:bg-[var(--judge-button-bg-hover)]">
+                  Панель судьи
+                </Button>
+              </Link>
+            )}
+            <Link href="/account">
+              <Button className="md:ml-6 xl:ml-0 text-black dark:text-black bg-[var(--common-white)] hover:text-black hover:bg-[var(--common-white-80)]">
+                Личный кабинет
+              </Button>
+            </Link>
+          </div>
         ) : (
           <DialogTrigger asChild>
             <Button className="md:ml-6 xl:ml-0 text-black bg-[var(--common-white)] hover:text-black hover:bg-[var(--common-white-80)]">
