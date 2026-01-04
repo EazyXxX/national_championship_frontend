@@ -8,6 +8,8 @@ import { Button } from '@/shared/ui/button';
 import { GET_BRACKETS_BY_EVENT } from '@/entities/bracket/model/queries';
 import { GENERATE_BRACKETS_FOR_EVENT, DELETE_BRACKET } from '@/entities/bracket/model/mutations';
 import { BracketVisualization } from '@/entities/bracket/ui/BracketVisualization';
+import { GET_EVENT_REGISTRATIONS_BY_EVENT } from '@/entities/event/model/queries';
+import { GET_COMPETITION_REGISTRATIONS_BY_EVENT } from '@/entities/participant/model/queries';
 import {
   Dialog,
   DialogContent,
@@ -27,6 +29,14 @@ export default function EventAdminPage() {
   const [bracketToDelete, setBracketToDelete] = useState<string | null>(null);
 
   const { data, loading, refetch } = useQuery(GET_BRACKETS_BY_EVENT, {
+    variables: { eventId },
+  });
+
+  const { data: eventRegistrationsData } = useQuery(GET_EVENT_REGISTRATIONS_BY_EVENT, {
+    variables: { eventId },
+  });
+
+  const { data: competitionRegistrationsData } = useQuery(GET_COMPETITION_REGISTRATIONS_BY_EVENT, {
     variables: { eventId },
   });
 
@@ -69,6 +79,10 @@ export default function EventAdminPage() {
 
   const brackets = data?.bracketsByEvent || [];
 
+  // Подсчет статистики взвешивания
+  const totalRegistrations = eventRegistrationsData?.eventRegistrationsByEvent?.length || 0;
+  const weighedCount = competitionRegistrationsData?.competitionRegistrationsByEvent?.length || 0;
+
   return (
     <div className="p-8">
       <div className="max-w-7xl mx-auto">
@@ -104,6 +118,15 @@ export default function EventAdminPage() {
               <span className="font-semibold text-blue-600 dark:text-blue-400 flex-shrink-0">6.</span>
               <p><strong>Печать грамот:</strong> В процессе боев админ соревнования может печатать грамоты для спортсменов, в чьих категориях бои уже прошли и видны победители.</p>
             </div>
+          </div>
+        </div>
+        {/* Статистика взвешивания */}
+        <div className="mb-6 bg-white dark:bg-gray-800 rounded-lg shadow-md p-4 border border-gray-200 dark:border-gray-700">
+          <div className="flex items-center gap-2">
+            <Info className="w-5 h-5 text-gray-600 dark:text-gray-400" />
+            <span className="text-lg font-semibold text-gray-900 dark:text-white">
+              Взвешено участников: <span className="text-[var(--main-red)] dark:text-[var(--main-red)]">{weighedCount}</span> / <span className="text-gray-600 dark:text-gray-400">{totalRegistrations}</span>
+            </span>
           </div>
         </div>
         <div className="flex justify-between items-center mb-6">
