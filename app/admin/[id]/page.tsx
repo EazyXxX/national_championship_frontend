@@ -23,7 +23,7 @@ import { InfoIcon, Loader2, Trash2, Info } from 'lucide-react';
 
 export default function EventAdminPage() {
   const params = useParams();
-  const eventId = params.id as string;
+  const eventId = params?.id as string;
   const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [bracketToDelete, setBracketToDelete] = useState<string | null>(null);

@@ -279,3 +279,24 @@ export const COMPLETE_FIGHT = gql`
   }
 `;
 
+export const PAUSE_FIGHT = gql`
+  mutation PauseFight($id: ID!) {
+    pauseFight(id: $id) {
+      id
+      status
+      pausedAt
+    }
+  }
+`;
+
+export const RESUME_FIGHT = gql`
+  mutation ResumeFight($id: ID!) {
+    resumeFight(id: $id) {
+      id
+      status
+      pausedAt
+      totalPausedDuration
+    }
+  }
+`;
+

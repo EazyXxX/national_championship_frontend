@@ -1,0 +1,449 @@
+'use client';
+
+import { useQuery, useMutation } from '@apollo/client';
+import { useParams, useRouter } from 'next/navigation';
+import { useMe } from '@/shared/hooks/useMe';
+import { useEffect, useState, useRef } from 'react';
+import { GET_FIGHT } from '@/entities/bracket/model/queries';
+import { START_FIGHT, COMPLETE_FIGHT, START_OVERTIME, PAUSE_FIGHT, RESUME_FIGHT } from '@/entities/bracket/model/mutations';
+import { Button } from '@/shared/ui/button';
+import { Loader2, ArrowLeft, Play, Square, Clock, Trophy, Pause, PlayCircle } from 'lucide-react';
+import { toast } from 'sonner';
+
+// Компонент таймера
+function FightTimer({ 
+  startTime, 
+  isRunning, 
+  isPaused, 
+  pausedAt, 
+  totalPausedDuration 
+}: { 
+  startTime: string | null | undefined; 
+  isRunning: boolean;
+  isPaused: boolean;
+  pausedAt: string | null | undefined;
+  totalPausedDuration: number | null | undefined;
+}) {
+  const [elapsed, setElapsed] = useState(0);
+  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+
+  useEffect(() => {
+    if (!startTime) {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
+      setElapsed(0);
+      return;
+    }
+
+    const updateTimer = () => {
+      if (isPaused && pausedAt) {
+        // Если на паузе, показываем время до момента паузы
+        const start = new Date(startTime).getTime();
+        const pause = new Date(pausedAt).getTime();
+        const paused = totalPausedDuration || 0;
+        const elapsedMs = pause - start - (paused * 1000);
+        setElapsed(Math.max(0, Math.floor(elapsedMs / 1000)));
+      } else if (isRunning) {
+        // Если идет, учитываем время паузы
+        const start = new Date(startTime).getTime();
+        const paused = totalPausedDuration || 0;
+        const now = Date.now();
+        const elapsedMs = now - start - (paused * 1000);
+        setElapsed(Math.max(0, Math.floor(elapsedMs / 1000)));
+      } else {
+        // Если не идет и не на паузе, показываем 0
+        setElapsed(0);
+      }
+    };
+
+    updateTimer(); // Сразу обновляем
+    intervalRef.current = setInterval(updateTimer, 1000);
+
+    return () => {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+      }
+    };
+  }, [startTime, isRunning, isPaused, pausedAt, totalPausedDuration]);
+
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  return (
+    <div className="text-center">
+      <div className="text-6xl font-bold font-mono text-[var(--main-red)] dark:text-[var(--main-red)] mb-2">
+        {formatTime(elapsed)}
+      </div>
+      <div className="text-sm text-gray-600 dark:text-gray-400">
+        {isPaused ? 'На паузе' : isRunning ? 'Бой идет' : 'Бой не начат'}
+      </div>
+    </div>
+  );
+}
+
+export default function JudgeFightPage() {
+  const params = useParams();
+  const router = useRouter();
+  const eventId = (params?.id as string) || '';
+  const fightId = (params?.fightId as string) || '';
+  const { data: meData, loading: meLoading } = useMe();
+
+  const isJudge = Boolean(meData?.me?.isJudge);
+  const isAuth = Boolean(meData?.me);
+
+  const [startFight] = useMutation(START_FIGHT, {
+    refetchQueries: [{ query: GET_FIGHT, variables: { id: fightId } }],
+  });
+  const [completeFight] = useMutation(COMPLETE_FIGHT, {
+    refetchQueries: [{ query: GET_FIGHT, variables: { id: fightId } }],
+  });
+  const [startOvertime] = useMutation(START_OVERTIME, {
+    refetchQueries: [{ query: GET_FIGHT, variables: { id: fightId } }],
+  });
+  const [pauseFight] = useMutation(PAUSE_FIGHT, {
+    refetchQueries: [{ query: GET_FIGHT, variables: { id: fightId } }],
+  });
+  const [resumeFight] = useMutation(RESUME_FIGHT, {
+    refetchQueries: [{ query: GET_FIGHT, variables: { id: fightId } }],
+  });
+
+  // Проверяем доступ только для судей
+  useEffect(() => {
+    if (!meLoading && (!isAuth || !isJudge)) {
+      router.push('/');
+    }
+  }, [meLoading, isAuth, isJudge, router]);
+
+  const { data, loading, error } = useQuery(GET_FIGHT, {
+    variables: { id: fightId },
+    skip: !fightId || meLoading || !isAuth || !isJudge,
+    fetchPolicy: 'cache-and-network',
+    pollInterval: 1000, // Обновляем каждую секунду для таймера
+  });
+
+  if (meLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-[var(--main-red)]" />
+      </div>
+    );
+  }
+
+  if (!isAuth || !isJudge) {
+    return null; // Редирект произойдет через useEffect
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-[var(--main-red)]" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-8">
+        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
+          <p>Ошибка при загрузке боя: {error.message}</p>
+        </div>
+        <Button
+          onClick={() => router.push(`/admin/${eventId}/mats`)}
+          className="mt-4"
+          variant="outline"
+        >
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          Вернуться к коврам
+        </Button>
+      </div>
+    );
+  }
+
+  const fight = data?.fight;
+
+  if (!fight) {
+    return (
+      <div className="p-8">
+        <div className="bg-yellow-100 border border-yellow-400 text-yellow-700 px-4 py-3 rounded">
+          <p>Бой не найден</p>
+        </div>
+        <Button
+          onClick={() => router.push(`/admin/${eventId}/mats`)}
+          className="mt-4"
+          variant="outline"
+        >
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          Вернуться к коврам
+        </Button>
+      </div>
+    );
+  }
+
+  const isFightRunning = fight.status === 'IN_PROGRESS';
+  const isFightPaused = fight.status === 'PAUSED';
+  const isFightCompleted = fight.status === 'COMPLETED';
+  const canStart = fight.status === 'SCHEDULED';
+  const canStop = isFightRunning;
+  const canPause = isFightRunning;
+  const canResume = isFightPaused;
+
+  const handleStartFight = async () => {
+    try {
+      await startFight({ variables: { id: fightId } });
+      toast.success('Бой начат');
+    } catch (err: any) {
+      toast.error('Ошибка при запуске боя', {
+        description: err.message || 'Не удалось начать бой',
+      });
+    }
+  };
+
+  const handleStopFight = async () => {
+    try {
+      await completeFight({ variables: { id: fightId } });
+      toast.success('Бой завершен');
+    } catch (err: any) {
+      toast.error('Ошибка при завершении боя', {
+        description: err.message || 'Не удалось завершить бой',
+      });
+    }
+  };
+
+  const handleAddOvertime = async () => {
+    try {
+      await startOvertime({ variables: { fightId } });
+      toast.success('Экстра время добавлено');
+    } catch (err: any) {
+      toast.error('Ошибка при добавлении экстра времени', {
+        description: err.message || 'Не удалось добавить экстра время',
+      });
+    }
+  };
+
+  const handlePauseFight = async () => {
+    try {
+      await pauseFight({ variables: { id: fightId } });
+      toast.success('Бой поставлен на паузу');
+    } catch (err: any) {
+      toast.error('Ошибка при постановке на паузу', {
+        description: err.message || 'Не удалось поставить бой на паузу',
+      });
+    }
+  };
+
+  const handleResumeFight = async () => {
+    try {
+      await resumeFight({ variables: { id: fightId } });
+      toast.success('Бой возобновлен');
+    } catch (err: any) {
+      toast.error('Ошибка при возобновлении боя', {
+        description: err.message || 'Не удалось возобновить бой',
+      });
+    }
+  };
+
+  const categoryLabel = fight.bracket?.weightCategory
+    ? `${fight.bracket.weightCategory.discipline?.displayName || ''} • ${fight.bracket.weightCategory.ageGroup?.name || ''} • ${fight.bracket.weightCategory.label || ''} кг`
+    : 'Категория не указана';
+
+  return (
+    <div className="min-h-screen bg-gray-50 dark:bg-zinc-900">
+      {/* Хедер с таймером и управлением */}
+      <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 shadow-sm sticky top-0 z-10">
+        <div className="max-w-7xl mx-auto px-6 py-4">
+          <div className="flex items-center justify-between mb-4">
+            <Button
+              onClick={() => router.push(`/admin/${eventId}/mats`)}
+              variant="ghost"
+              size="sm"
+              className="text-gray-600 dark:text-gray-400"
+            >
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              К коврам
+            </Button>
+            <div className="text-center flex-1">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
+                {categoryLabel}
+              </h2>
+              {fight.isFinal && (
+                <span className="inline-block px-3 py-1 bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200 rounded-full text-xs font-medium">
+                  Финал
+                </span>
+              )}
+            </div>
+            <div className="w-24" /> {/* Spacer для центрирования */}
+          </div>
+          
+          <div className="flex items-center justify-between">
+          <div className="flex-1">
+            <FightTimer 
+              startTime={fight.actualStartTime} 
+              isRunning={isFightRunning}
+              isPaused={isFightPaused}
+              pausedAt={fight.pausedAt}
+              totalPausedDuration={fight.totalPausedDuration}
+            />
+          </div>
+          
+          <div className="flex items-center gap-3">
+            <Button
+              onClick={handleStartFight}
+              disabled={!canStart || isFightCompleted}
+              className="bg-green-600 hover:bg-green-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
+              size="lg"
+            >
+              <Play className="w-5 h-5 mr-2" />
+              Старт
+            </Button>
+            
+            {canPause && (
+              <Button
+                onClick={handlePauseFight}
+                disabled={isFightCompleted}
+                className="bg-yellow-600 hover:bg-yellow-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                size="lg"
+              >
+                <Pause className="w-5 h-5 mr-2" />
+                Пауза
+              </Button>
+            )}
+            
+            {canResume && (
+              <Button
+                onClick={handleResumeFight}
+                disabled={isFightCompleted}
+                className="bg-green-600 hover:bg-green-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                size="lg"
+              >
+                <PlayCircle className="w-5 h-5 mr-2" />
+                Возобновить
+              </Button>
+            )}
+            
+            <Button
+              onClick={handleStopFight}
+              disabled={!canStop || isFightCompleted}
+              className="bg-red-600 hover:bg-red-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
+              size="lg"
+            >
+              <Square className="w-5 h-5 mr-2" />
+              Стоп
+            </Button>
+            
+            <Button
+              onClick={handleAddOvertime}
+              disabled={!isFightRunning || isFightCompleted || fight.overtimePlayed}
+              className="bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
+              size="lg"
+            >
+              <Clock className="w-5 h-5 mr-2" />
+              Экстра время
+            </Button>
+          </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Основной контент - карточки бойцов */}
+      <div className="max-w-7xl mx-auto px-6 py-8">
+        <div className="grid grid-cols-1 gap-6">
+          {/* Участник 1 - сверху */}
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg border-2 border-gray-200 dark:border-gray-700 p-8">
+            {fight.participant1 ? (
+              <div className="text-center">
+                <div className="mb-4">
+                  <span className="text-sm text-gray-600 dark:text-gray-400 uppercase tracking-wide">
+                    Участник 1
+                  </span>
+                </div>
+                <h1 className="text-5xl font-bold text-gray-900 dark:text-white mb-2">
+                  {fight.participant1.lastName} {fight.participant1.firstName}
+                  {fight.participant1.middleName && ` ${fight.participant1.middleName}`}
+                </h1>
+                {fight.winner?.id === fight.participant1.id && (
+                  <div className="flex items-center justify-center gap-2 text-green-600 dark:text-green-400 mt-4">
+                    <Trophy className="w-6 h-6" />
+                    <span className="text-xl font-semibold">Победитель</span>
+                  </div>
+                )}
+                {fight.participant1Score > 0 && (
+                  <div className="mt-4">
+                    <span className="text-3xl font-bold text-[var(--main-red)] dark:text-[var(--main-red)]">
+                      Очки: {fight.participant1Score}
+                    </span>
+                  </div>
+                )}
+                {fight.participant1Submission && (
+                  <div className="mt-4">
+                    <span className="px-4 py-2 bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 rounded-full text-lg font-semibold">
+                      Сдача
+                    </span>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="text-center py-12">
+                <p className="text-3xl text-gray-400 dark:text-gray-500">TBD</p>
+              </div>
+            )}
+          </div>
+
+          {/* Разделитель */}
+          <div className="flex items-center justify-center my-4">
+            <div className="flex-1 border-t border-gray-300 dark:border-gray-600"></div>
+            <div className="px-4">
+              <span className="text-2xl font-bold text-gray-400 dark:text-gray-500">VS</span>
+            </div>
+            <div className="flex-1 border-t border-gray-300 dark:border-gray-600"></div>
+          </div>
+
+          {/* Участник 2 - снизу */}
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg border-2 border-gray-200 dark:border-gray-700 p-8">
+            {fight.participant2 ? (
+              <div className="text-center">
+                <div className="mb-4">
+                  <span className="text-sm text-gray-600 dark:text-gray-400 uppercase tracking-wide">
+                    Участник 2
+                  </span>
+                </div>
+                <h1 className="text-5xl font-bold text-gray-900 dark:text-white mb-2">
+                  {fight.participant2.lastName} {fight.participant2.firstName}
+                  {fight.participant2.middleName && ` ${fight.participant2.middleName}`}
+                </h1>
+                {fight.winner?.id === fight.participant2.id && (
+                  <div className="flex items-center justify-center gap-2 text-green-600 dark:text-green-400 mt-4">
+                    <Trophy className="w-6 h-6" />
+                    <span className="text-xl font-semibold">Победитель</span>
+                  </div>
+                )}
+                {fight.participant2Score > 0 && (
+                  <div className="mt-4">
+                    <span className="text-3xl font-bold text-[var(--main-red)] dark:text-[var(--main-red)]">
+                      Очки: {fight.participant2Score}
+                    </span>
+                  </div>
+                )}
+                {fight.participant2Submission && (
+                  <div className="mt-4">
+                    <span className="px-4 py-2 bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 rounded-full text-lg font-semibold">
+                      Сдача
+                    </span>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="text-center py-12">
+                <p className="text-3xl text-gray-400 dark:text-gray-500">TBD</p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

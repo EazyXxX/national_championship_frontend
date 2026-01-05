@@ -23,6 +23,71 @@ export const GET_MATS_BY_EVENT = gql`
   }
 `;
 
+export const GET_MY_MATS_BY_EVENT = gql`
+  query MyMatsByEvent($eventId: ID!) {
+    myMatsByEvent(eventId: $eventId) {
+      id
+      name
+      number
+      createdAt
+      updatedAt
+      judges {
+        id
+        judge {
+          id
+          firstName
+          lastName
+          middleName
+        }
+        role
+      }
+      fights {
+        id
+        round
+        position
+        isFinal
+        status
+        scheduledTime
+        participant1 {
+          id
+          firstName
+          lastName
+          middleName
+        }
+        participant2 {
+          id
+          firstName
+          lastName
+          middleName
+        }
+        winner {
+          id
+          firstName
+          lastName
+        }
+        bracket {
+          id
+          weightCategory {
+            id
+            label
+            weight
+            gender
+            ageGroup {
+              name
+              minAge
+              maxAge
+            }
+            discipline {
+              name
+              displayName
+            }
+          }
+        }
+      }
+    }
+  }
+`;
+
 export const GET_MAT = gql`
   query Mat($id: ID!) {
     mat(id: $id) {
@@ -310,10 +375,33 @@ export const GET_FIGHT = gql`
         firstName
         lastName
       }
+      bracket {
+        id
+        weightCategory {
+          id
+          label
+          weight
+          gender
+          ageGroup {
+            id
+            name
+            minAge
+            maxAge
+          }
+          discipline {
+            id
+            name
+            displayName
+          }
+        }
+      }
       participant1Score
       participant2Score
       participant1Submission
       participant2Submission
+      overtimePlayed
+      pausedAt
+      totalPausedDuration
     }
   }
 `;
@@ -382,13 +470,10 @@ export const GET_NEXT_FIGHT_BY_MAT = gql`
           }
         }
       }
-      judgeScores {
+      judge {
         id
-        judge {
-          id
-        }
-        participant1Score
-        participant2Score
+        firstName
+        lastName
       }
     }
   }

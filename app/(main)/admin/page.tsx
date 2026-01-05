@@ -90,7 +90,7 @@ const AdminPage = () => {
 
  return (
   <main className="p-10" suppressHydrationWarning>
-   <h1 className="text-3xl font-bold mb-8">Админ панель судьи</h1>
+   <h1 className="text-3xl font-bold mb-8">Административная панель судьи</h1>
    {events.length === 0 ? (
     <div className="bg-blue-100 border border-blue-400 text-blue-700 px-4 py-3 rounded">
      <p>На данный момент вы не назначены судьей ни на одно соревнование.</p>
