@@ -15,6 +15,7 @@ export type Event = {
  imageUrls?: string[] | null;
  location: string;
  description?: string;
+ isOver?: boolean;
 };
 
 const AdminPage = () => {
@@ -78,6 +79,10 @@ const AdminPage = () => {
 
  const events: Event[] = data?.myJudgeEvents || [];
 
+ // Разделяем события на активные и завершённые
+ const activeEvents = events.filter((event: Event) => !event.isOver);
+ const completedEvents = events.filter((event: Event) => event.isOver);
+
  const getImageUrl = (url: string | null) => {
   if (!url) return "/pankr_mock.png";
 
@@ -88,6 +93,23 @@ const AdminPage = () => {
   return url.startsWith('/') ? url : `/${url}`;
  };
 
+ const renderEventCard = (event: Event, index: number) => (
+  <EventCard
+   key={event.id}
+   event={{
+    id: event.id,
+    title: (event.title[0].toUpperCase() + event.title.slice(1).toLowerCase()).trim(),
+    date: event.date,
+    location: event.location,
+    description: event.description,
+    imageUrl: getImageUrl(event.imageUrl),
+    imageUrls: event.imageUrls || [],
+    link: `/admin/${event.id}`,
+   }}
+   priority={index === 0}
+  />
+ );
+
  return (
   <main className="p-10" suppressHydrationWarning>
    <h1 className="text-3xl font-bold mb-8">Административная панель судьи</h1>
@@ -97,24 +119,37 @@ const AdminPage = () => {
     </div>
    ) : (
     <>
-     <p className="text-gray-600 mb-6">
-      Вы назначены судьей на {events.length} {events.length === 1 ? 'соревнование' : 'соревнований'}:
-     </p>
-     <div className="w-full place-items-center grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-8" suppressHydrationWarning>
-      {events.map((event: Event, index: number) => (
-       <EventCard
-        key={event.id}
-        event={{
-         ...event,
-         imageUrls: event.imageUrls || [],
-         imageUrl: getImageUrl(event.imageUrl),
-         link: `/events/${event.id}`,
-         title: (event.title[0].toUpperCase() + event.title.slice(1).toLowerCase()).trim()
-        }}
-        priority={index === 0}
-       />
-      ))}
-     </div>
+     {/* Активные соревнования */}
+     {activeEvents.length > 0 ? (
+      <div className="mb-12">
+       <h2 className="text-2xl font-semibold mb-4">Активные соревнования</h2>
+       <p className="text-gray-600 mb-6">
+        Вы назначены судьей на {activeEvents.length} {activeEvents.length === 1 ? 'активное соревнование' : 'активных соревнований'}:
+       </p>
+       <div className="w-full place-items-center grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-8" suppressHydrationWarning>
+        {activeEvents.map((event: Event, index: number) => renderEventCard(event, index))}
+       </div>
+      </div>
+     ) : (
+      <div className="mb-12 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4">
+       <p className="text-yellow-800 dark:text-yellow-200">
+        У вас нет активных соревнований на данный момент.
+       </p>
+      </div>
+     )}
+
+     {/* Завершённые соревнования */}
+     {completedEvents.length > 0 && (
+      <div>
+       <h2 className="text-2xl font-semibold mb-4">Завершённые соревнования</h2>
+       <p className="text-gray-600 mb-6">
+        Завершённых соревнований: {completedEvents.length}
+       </p>
+       <div className="w-full place-items-center grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-8" suppressHydrationWarning>
+        {completedEvents.map((event: Event, index: number) => renderEventCard(event, index))}
+       </div>
+      </div>
+     )}
     </>
    )}
   </main>
