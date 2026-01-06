@@ -1,6 +1,6 @@
 "use client"
 
-import * as React from "react"
+import React, { useCallback } from "react"
 import { format, parse, isValid } from "date-fns"
 import { ru } from "date-fns/locale"
 import { Calendar as CalendarIcon } from "lucide-react"
@@ -36,6 +36,12 @@ export function DatePicker({
   const [inputValue, setInputValue] = React.useState("")
   const [tempSelectedDate, setTempSelectedDate] = React.useState<Date | undefined>(date)
 
+  // Используем ref для хранения последнего значения date, чтобы избежать лишних обновлений
+  const dateRef = React.useRef(date)
+  React.useEffect(() => {
+    dateRef.current = date
+  }, [date])
+
   // Обновляем inputValue при изменении date
   React.useEffect(() => {
     if (date) {
@@ -45,12 +51,12 @@ export function DatePicker({
     }
   }, [date])
 
-  // Синхронизируем tempSelectedDate с date при открытии popover
+  // Синхронизируем tempSelectedDate с date только при открытии popover
   React.useEffect(() => {
     if (open) {
-      setTempSelectedDate(date)
+      setTempSelectedDate(dateRef.current)
     }
-  }, [open, date])
+  }, [open])
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value
@@ -58,7 +64,7 @@ export function DatePicker({
 
     // Пытаемся распарсить дату в формате dd.MM.yyyy
     const parsedDate = parse(value, "dd.MM.yyyy", new Date(), { locale: ru })
-    
+
     if (isValid(parsedDate) && value.length === 10) {
       onSelect?.(parsedDate)
     } else if (value === "") {
@@ -84,6 +90,17 @@ export function DatePicker({
     }
   }
 
+  // Мемоизируем обработчик выбора даты для избежания лишних ре-рендеров
+  // Используем прямой вызов setState без дополнительных оберток
+  const handleDateSelect = useCallback((newDate: Date | undefined) => {
+    // Прямое обновление состояния - React должен обработать это синхронно
+    if (newDate) {
+      setTempSelectedDate(newDate)
+    } else {
+      setTempSelectedDate(undefined)
+    }
+  }, [])
+
   const handleApply = () => {
     if (tempSelectedDate) {
       onSelect?.(tempSelectedDate)
@@ -95,6 +112,14 @@ export function DatePicker({
   const handleCancel = () => {
     setTempSelectedDate(date)
     setOpen(false)
+  }
+
+  const handleOpenChange = (newOpen: boolean) => {
+    setOpen(newOpen)
+    // При закрытии поповера сбрасываем tempSelectedDate к исходному значению
+    if (!newOpen) {
+      setTempSelectedDate(dateRef.current)
+    }
   }
 
   return (
@@ -116,7 +141,7 @@ export function DatePicker({
           error && "border-red-500 focus-visible:ring-red-500"
         )}
       />
-      <Popover open={open} onOpenChange={setOpen}>
+      <Popover open={open} onOpenChange={handleOpenChange}>
         <PopoverTrigger asChild>
           <Button
             type="button"
@@ -130,14 +155,25 @@ export function DatePicker({
             <CalendarIcon className="h-4 w-4" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-auto p-0 border shadow-lg" align="start" onInteractOutside={(e) => e.preventDefault()}>
-          <div className="flex flex-col">
-            <Calendar
-              mode="single"
-              selected={tempSelectedDate}
-              onSelect={setTempSelectedDate}
-              autoFocus
-            />
+        <PopoverContent
+          className="w-auto p-0 border shadow-lg"
+          align="start"
+          side="bottom"
+          collisionPadding={8}
+        >
+          {/* Фиксированная высота поповера: календарь займет всё доступное пространство, кнопки будут прижаты вниз */}
+          <div className="flex h-[340px] flex-col min-w-[330px]">
+            <div className="flex-1 min-h-[340px]">
+              <Calendar
+                mode="single"
+                selected={tempSelectedDate}
+                onSelect={(newDate) => {
+                  // Прямое обновление без useCallback для максимальной скорости
+                  setTempSelectedDate(newDate || undefined)
+                }}
+                autoFocus
+              />
+            </div>
             <div className="flex justify-end gap-2 p-3 border-t bg-background">
               <Button
                 type="button"

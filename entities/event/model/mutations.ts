@@ -24,6 +24,8 @@ export const UPDATE_EVENT = gql`
       imageUrl
       imageUrls
       description
+      createdAt
+      updatedAt
     }
   }
 `;

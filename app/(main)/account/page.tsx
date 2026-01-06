@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useEffect, useMemo } from "react";
+import { useRef, useState, useEffect, useMemo, startTransition } from "react";
 import { useQuery, useMutation, useApolloClient } from "@apollo/client";
 import { ME_QUERY } from "@/features/account/models/query/queries";
 import { UPDATE_AVATAR_MUTATION, DELETE_USER_AVATAR_MUTATION, UPDATE_USER_PROFILE_MUTATION } from "./models/mutation/mutations";
@@ -263,7 +263,12 @@ export default function Account() {
                 <Label htmlFor="dateOfBirth" className="mb-2">Дата рождения</Label>
                 <DatePicker
                   date={dateOfBirth}
-                  onSelect={(date) => setDateOfBirth(date)}
+                  onSelect={(date) => {
+                    // Используем startTransition для отложенного обновления, чтобы не блокировать UI
+                    startTransition(() => {
+                      setDateOfBirth(date)
+                    })
+                  }}
                   placeholder="Выберите дату рождения"
                   className="mt-1"
                 />

@@ -6,21 +6,27 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
 } from "lucide-react"
-import { 
-  DayButton, 
-  DayPicker, 
-  getDefaultClassNames, 
+import {
+  DayButton,
+  DayPicker,
+  getDefaultClassNames,
   useDayPicker,
-  MonthCaption,
   type RootProps,
   type ChevronProps,
   type WeekNumberProps,
   type MonthCaptionProps,
 } from "react-day-picker"
+import { ru } from "date-fns/locale"
 
 import { cn } from "@/shared/lib/utils"
 import { Button } from "@/shared/ui/button"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/select"
 
 function CustomCaption(props: MonthCaptionProps) {
   const {
@@ -122,13 +128,15 @@ function Calendar({
 
   return (
     <DayPicker
+      locale={ru}
+      weekStartsOn={1}
       showOutsideDays={showOutsideDays}
       className={cn(
         "bg-background group/calendar p-3 [--cell-size:2rem]",
         className
       )}
       classNames={{
-        root: cn("w-fit", defaultClassNames.root),
+        root: cn("w-full h-full", defaultClassNames.root),
         months: cn("relative flex flex-col gap-4 md:flex-row", defaultClassNames.months),
         month: cn("flex w-full flex-col gap-2", defaultClassNames.month),
         nav: cn("hidden", defaultClassNames.nav),
