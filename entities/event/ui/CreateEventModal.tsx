@@ -477,7 +477,7 @@ export function CreateEventModal({ isOpen, onClose }: CreateEventModalProps) {
         </form>
 
         {/* Кнопки внизу модалки */}
-        <div className="flex justify-end space-x-2 pt-4 border-t border-gray-200 dark:border-gray-700 flex-shrink-0">
+        <div className="flex justify-end space-x-2 pt-4 flex-shrink-0">
           <Button type="button" variant="outline" onClick={onClose}>
             Отмена
           </Button>
