@@ -68,31 +68,31 @@ export default function AdminLayout({
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>
-            <Link 
+            <Link
               href={`/admin/${eventId}`}
               className="text-white hover:text-[var(--common-white-80)] transition-colors duration-200 font-medium"
             >
               Событие
             </Link>
-            <Link 
+            <Link
               href={`/admin/${eventId}/participants`}
               className="text-white hover:text-[var(--common-white-80)] transition-colors duration-200 font-medium"
             >
               Участники
             </Link>
-            <Link 
+            <Link
               href={`/admin/${eventId}/weighing`}
               className="text-white hover:text-[var(--common-white-80)] transition-colors duration-200 font-medium"
             >
               Взвешивание
             </Link>
-            <Link 
+            <Link
               href={`/admin/${eventId}/mats`}
               className="text-white hover:text-[var(--common-white-80)] transition-colors duration-200 font-medium"
             >
               Ковры
             </Link>
-            <Link 
+            <Link
               href={`/admin/${eventId}/management`}
               className="text-white hover:text-[var(--common-white-80)] transition-colors duration-200 font-medium"
             >
@@ -109,7 +109,7 @@ export default function AdminLayout({
             Административная панель - Федерация Панкратиона
           </p>
           <p className="text-xs text-[var(--common-white-80)]">
-            © 2025 Ростовская областная спортивная общественная организация
+            © {new Date().getFullYear().toString()} Ростовская областная спортивная общественная организация
             &quot;Федерация Панкратиона&quot;. Все права защищены
           </p>
         </div>

@@ -8,8 +8,9 @@ import { Button } from '@/shared/ui/button';
 import { GET_BRACKETS_BY_EVENT } from '@/entities/bracket/model/queries';
 import { GENERATE_BRACKETS_FOR_EVENT, DELETE_BRACKET } from '@/entities/bracket/model/mutations';
 import { BracketVisualization } from '@/entities/bracket/ui/BracketVisualization';
-import { GET_EVENT_REGISTRATIONS_BY_EVENT } from '@/entities/event/model/queries';
+import { GET_EVENT_REGISTRATIONS_BY_EVENT, GET_EVENT } from '@/entities/event/model/queries';
 import { GET_COMPETITION_REGISTRATIONS_BY_EVENT } from '@/entities/participant/model/queries';
+import { END_EVENT } from '@/entities/event/model/mutations';
 import {
   Dialog,
   DialogContent,
@@ -26,6 +27,7 @@ export default function EventAdminPage() {
   const eventId = params?.id as string;
   const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isEndEventDialogOpen, setIsEndEventDialogOpen] = useState(false);
   const [bracketToDelete, setBracketToDelete] = useState<string | null>(null);
 
   const { data, loading, refetch } = useQuery(GET_BRACKETS_BY_EVENT, {
@@ -37,6 +39,10 @@ export default function EventAdminPage() {
   });
 
   const { data: competitionRegistrationsData } = useQuery(GET_COMPETITION_REGISTRATIONS_BY_EVENT, {
+    variables: { eventId },
+  });
+
+  const { data: eventData } = useQuery(GET_EVENT, {
     variables: { eventId },
   });
 
@@ -63,6 +69,17 @@ export default function EventAdminPage() {
     },
   });
 
+  const [endEventMutation, { loading: endingEvent }] = useMutation(END_EVENT, {
+    onCompleted: () => {
+      toast.success('Соревнование успешно завершено');
+      setIsEndEventDialogOpen(false);
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Ошибка при завершении соревнования');
+    },
+    refetchQueries: [{ query: GET_EVENT, variables: { eventId } }],
+  });
+
   const handleGenerate = () => {
     generateBrackets({
       variables: { eventId },
@@ -78,10 +95,17 @@ export default function EventAdminPage() {
   };
 
   const brackets = data?.bracketsByEvent || [];
+  const isEventOver = eventData?.event?.isOver || false;
 
   // Подсчет статистики взвешивания
   const totalRegistrations = eventRegistrationsData?.eventRegistrationsByEvent?.length || 0;
   const weighedCount = competitionRegistrationsData?.competitionRegistrationsByEvent?.length || 0;
+
+  const handleEndEvent = () => {
+    endEventMutation({
+      variables: { id: eventId },
+    });
+  };
 
   return (
     <div className="p-8">
@@ -280,6 +304,53 @@ export default function EventAdminPage() {
                   </>
                 ) : (
                   'Удалить'
+                )}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Кнопка завершения соревнования */}
+        <div className="mt-10 flex justify-center">
+          <Button
+            onClick={() => setIsEndEventDialogOpen(true)}
+            disabled={endingEvent || isEventOver}
+            className="w-full max-w-xl bg-[var(--main-red)] hover:bg-[var(--secondary-red)] text-white text-lg py-6 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {isEventOver ? 'Соревнование завершено' : 'Завершить соревнование'}
+          </Button>
+        </div>
+
+        {/* Диалог подтверждения завершения соревнования */}
+        <Dialog open={isEndEventDialogOpen} onOpenChange={setIsEndEventDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Завершение соревнования</DialogTitle>
+              <DialogDescription>
+                Вы уверены, что хотите завершить это соревнование? Это действие нельзя отменить.
+                После завершения соревнование будет помечено как завершенное.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => setIsEndEventDialogOpen(false)}
+                disabled={endingEvent}
+              >
+                Отмена
+              </Button>
+              <Button
+                onClick={handleEndEvent}
+                disabled={endingEvent}
+                className="bg-[var(--main-red)] hover:bg-[var(--secondary-red)]"
+              >
+                {endingEvent ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Завершение...
+                  </>
+                ) : (
+                  'Завершить соревнование'
                 )}
               </Button>
             </DialogFooter>

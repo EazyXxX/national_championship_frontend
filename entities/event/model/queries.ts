@@ -10,6 +10,7 @@ export const GET_ALL_EVENTS = gql`
       location
       imageUrl
       imageUrls
+      isOver
     }
   }
 `;
@@ -24,6 +25,7 @@ export const GET_EVENT = gql`
       location
       imageUrl
       imageUrls
+      isOver
       createdAt
       updatedAt
     }
@@ -74,6 +76,7 @@ export const GET_MY_JUDGE_EVENTS = gql`
       location
       imageUrl
       imageUrls
+      isOver
       createdAt
       updatedAt
     }

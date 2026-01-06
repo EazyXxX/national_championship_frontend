@@ -57,7 +57,7 @@ const Footer = () => {
       </div>
       <div className="flex justify-center lg:justify-center">
         <p className="text-xs max-w-100 text-[var(--common-white)]">
-          © 2025 Ростовская областная спортивная общественная организация
+          © {new Date().getFullYear().toString()} Ростовская областная спортивная общественная организация
           &quot;Федерация Панкратиона&quot;. Все права защищены
         </p>
       </div>

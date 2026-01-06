@@ -38,6 +38,23 @@ export const DELETE_EVENT = gql`
   }
 `;
 
+export const END_EVENT = gql`
+  mutation EndEvent($id: ID!) {
+    endEvent(id: $id) {
+      id
+      title
+      description
+      date
+      location
+      imageUrl
+      imageUrls
+      isOver
+      createdAt
+      updatedAt
+    }
+  }
+`;
+
 export const REGISTER_FOR_EVENT = gql`
   mutation Mutation($eventId: ID!) {
     registerForEvent(eventId: $eventId) {
