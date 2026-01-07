@@ -11,14 +11,14 @@ import { Loader2, ArrowLeft, Play, Square, Clock, Trophy, Pause, PlayCircle } fr
 import { toast } from 'sonner';
 
 // Компонент таймера
-function FightTimer({ 
-  startTime, 
-  isRunning, 
-  isPaused, 
-  pausedAt, 
-  totalPausedDuration 
-}: { 
-  startTime: string | null | undefined; 
+function FightTimer({
+  startTime,
+  isRunning,
+  isPaused,
+  pausedAt,
+  totalPausedDuration
+}: {
+  startTime: string | null | undefined;
   isRunning: boolean;
   isPaused: boolean;
   pausedAt: string | null | undefined;
@@ -278,73 +278,73 @@ export default function JudgeFightPage() {
             </div>
             <div className="w-24" /> {/* Spacer для центрирования */}
           </div>
-          
+
           <div className="flex items-center justify-between">
-          <div className="flex-1">
-            <FightTimer 
-              startTime={fight.actualStartTime} 
-              isRunning={isFightRunning}
-              isPaused={isFightPaused}
-              pausedAt={fight.pausedAt}
-              totalPausedDuration={fight.totalPausedDuration}
-            />
-          </div>
-          
-          <div className="flex items-center gap-3">
-            <Button
-              onClick={handleStartFight}
-              disabled={!canStart || isFightCompleted}
-              className="bg-green-600 hover:bg-green-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
-              size="lg"
-            >
-              <Play className="w-5 h-5 mr-2" />
-              Старт
-            </Button>
-            
-            {canPause && (
+            <div className="flex-1">
+              <FightTimer
+                startTime={fight.actualStartTime}
+                isRunning={isFightRunning}
+                isPaused={isFightPaused}
+                pausedAt={fight.pausedAt}
+                totalPausedDuration={fight.totalPausedDuration}
+              />
+            </div>
+
+            <div className="flex items-center gap-3">
               <Button
-                onClick={handlePauseFight}
-                disabled={isFightCompleted}
-                className="bg-yellow-600 hover:bg-yellow-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
-                size="lg"
-              >
-                <Pause className="w-5 h-5 mr-2" />
-                Пауза
-              </Button>
-            )}
-            
-            {canResume && (
-              <Button
-                onClick={handleResumeFight}
-                disabled={isFightCompleted}
+                onClick={handleStartFight}
+                disabled={!canStart || isFightCompleted}
                 className="bg-green-600 hover:bg-green-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
                 size="lg"
               >
-                <PlayCircle className="w-5 h-5 mr-2" />
-                Возобновить
+                <Play className="w-5 h-5 mr-2" />
+                Старт
               </Button>
-            )}
-            
-            <Button
-              onClick={handleStopFight}
-              disabled={!canStop || isFightCompleted}
-              className="bg-red-600 hover:bg-red-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
-              size="lg"
-            >
-              <Square className="w-5 h-5 mr-2" />
-              Стоп
-            </Button>
-            
-            <Button
-              onClick={handleAddOvertime}
-              disabled={!isFightRunning || isFightCompleted || fight.overtimePlayed}
-              className="bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
-              size="lg"
-            >
-              <Clock className="w-5 h-5 mr-2" />
-              Экстра время
-            </Button>
-          </div>
+
+              {canPause && (
+                <Button
+                  onClick={handlePauseFight}
+                  disabled={isFightCompleted}
+                  className="bg-yellow-600 hover:bg-yellow-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                  size="lg"
+                >
+                  <Pause className="w-5 h-5 mr-2" />
+                  Пауза
+                </Button>
+              )}
+
+              {canResume && (
+                <Button
+                  onClick={handleResumeFight}
+                  disabled={isFightCompleted}
+                  className="bg-green-600 hover:bg-green-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                  size="lg"
+                >
+                  <PlayCircle className="w-5 h-5 mr-2" />
+                  Возобновить
+                </Button>
+              )}
+
+              <Button
+                onClick={handleStopFight}
+                disabled={!canStop || isFightCompleted}
+                className="bg-red-600 hover:bg-red-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                size="lg"
+              >
+                <Square className="w-5 h-5 mr-2" />
+                Стоп
+              </Button>
+
+              <Button
+                onClick={handleAddOvertime}
+                disabled={!isFightRunning || isFightCompleted || fight.overtimePlayed}
+                className="bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                size="lg"
+              >
+                <Clock className="w-5 h-5 mr-2" />
+                Экстра время
+              </Button>
+            </div>
           </div>
         </div>
       </div>

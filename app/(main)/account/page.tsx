@@ -71,10 +71,10 @@ export default function Account() {
   const hasChanges = useMemo(() => {
     // Сравниваем organization
     const orgChanged = organization !== originalOrganization;
-    
+
     // Сравниваем gender
     const genderChanged = gender !== originalGender;
-    
+
     // Сравниваем dateOfBirth
     let dateChanged = false;
     if (dateOfBirth && originalDateOfBirth) {
@@ -82,7 +82,7 @@ export default function Account() {
     } else if (dateOfBirth !== originalDateOfBirth) {
       dateChanged = true;
     }
-    
+
     return orgChanged || genderChanged || dateChanged;
   }, [organization, originalOrganization, gender, originalGender, dateOfBirth, originalDateOfBirth]);
 
@@ -273,8 +273,9 @@ export default function Account() {
                   className="mt-1"
                 />
               </div>
-              <Button 
-                onClick={handleSaveProfile} 
+              <Button
+                variant="sameOutline"
+                onClick={handleSaveProfile}
                 className="mt-2 disabled:cursor-not-allowed"
                 disabled={!hasChanges}
               >
@@ -284,8 +285,8 @@ export default function Account() {
           </div>
           <Button
             onClick={() => setIsLogoutModalOpen(true)}
-            variant='default'
-            className="mt-8 ml-auto block text-sm px-4 py-2 rounded bg-red-100 text-red-700 hover:bg-red-200 transition-colors"
+            variant='destructive'
+            className="mt-8 ml-auto block"
           >
             Выйти из учётной записи
           </Button>

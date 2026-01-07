@@ -66,7 +66,7 @@ export default function IdDocumentUploader({ currentUrl, onUpdated }: Props) {
           <FileText className="w-5 h-5" />
           <h3 className="text-lg font-semibold">Документ, удостоверяющий личность</h3>
         </div>
-        <Button variant="default" onClick={() => setIsOpen(true)}>
+        <Button variant="outline" onClick={() => setIsOpen(true)}>
           Загрузить/Обновить
         </Button>
       </div>
@@ -100,7 +100,7 @@ export default function IdDocumentUploader({ currentUrl, onUpdated }: Props) {
             <Button variant="outline" onClick={() => setIsOpen(false)} disabled={isUploading}>
               Отмена
             </Button>
-            <Button onClick={() => fileInputRef.current?.click()} disabled={isUploading}>
+            <Button variant="outline" onClick={() => fileInputRef.current?.click()} disabled={isUploading}>
               <Upload className="w-4 h-4 mr-2" /> Выбрать файл
             </Button>
           </div>

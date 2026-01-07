@@ -93,7 +93,7 @@ const getFightStatusColor = (status: string) => {
 export default function JudgeMatsPage() {
   const params = useParams();
   const router = useRouter();
-  const eventId = params.id as string;
+  const eventId = params?.id as string;
   const { data: meData, loading: meLoading } = useMe();
 
   const isJudge = Boolean(meData?.me?.isJudge);
