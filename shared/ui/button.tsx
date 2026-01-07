@@ -22,6 +22,12 @@ const buttonVariants = cva(
         ghost:
           "hover:bg-[#cccccc51] dark:hover:bg-accent/50",
         link: "text-primary underline-offset-4 hover:underline",
+        headerButton:
+          "md:ml-6 xl:ml-0 text-black dark:text-black bg-[var(--common-white)] hover:text-black hover:bg-[var(--common-white-80)]",
+        headerButtonAlt:
+          "md:ml-6 xl:ml-0 text-black dark:text-black bg-[var(--common-white)] hover:text-black hover:bg-[var(--common-white-80)] bg-[var(--judge-button-bg)] hover:bg-[var(--judge-button-bg-hover)] text-white dark:text-white",
+        headerButtonBoth:
+          "md:ml-6 xl:ml-0 text-black bg-primary dark:text-black bg-blue-100 hover:text-black hover:bg-blue-200 dark:text-white dark:bg-blue-900 dark:hover:bg-blue-800 border border-grey dark:border-black",
       },
       size: {
         default: "h-9 px-4 py-2 has-[>svg]:px-3",

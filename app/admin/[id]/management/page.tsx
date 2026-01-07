@@ -10,21 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { toast } from "sonner";
 import { Plus, Edit, Trash2, Users, Settings } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/shared/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/select";
+import { Modal } from "@/shared/ui/modal";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { useMe } from "@/shared/hooks/useMe";
 import { GET_MATS_BY_EVENT, GET_JUDGES, GET_JUDGES_BY_EVENT } from "@/entities/bracket/model/queries";
@@ -67,7 +53,7 @@ type Judge = {
 export default function ManagementPage() {
   const params = useParams();
   const router = useRouter();
-  const eventId = params.id as string;
+  const eventId = params?.id as string;
 
   const { data: meData, loading: meLoading } = useMe();
   const { data: matsData, loading: matsLoading, refetch: refetchMats } = useQuery(GET_MATS_BY_EVENT, {
@@ -188,7 +174,7 @@ export default function ManagementPage() {
   const handleAssignJudgesToEvent = async () => {
     try {
       const currentEventJudges = eventJudgesData?.judgesByEvent?.map((j: Judge) => j.id) || [];
-      
+
       // Добавляем новых
       for (const judgeId of selectedEventJudges) {
         if (!currentEventJudges.includes(judgeId)) {
@@ -283,7 +269,7 @@ export default function ManagementPage() {
               <Users className="h-5 w-5" />
               Судьи на соревновании
             </CardTitle>
-            <Button onClick={() => setJudgesEventDialogOpen(true)}>
+            <Button variant="headerButtonBoth" onClick={() => setJudgesEventDialogOpen(true)}>
               <Plus className="h-4 w-4 mr-2" />
               Назначить судей
             </Button>
@@ -317,11 +303,13 @@ export default function ManagementPage() {
               <Settings className="h-5 w-5" />
               Ковры
             </CardTitle>
-            <Button onClick={() => {
-              setEditingMat(null);
-              setMatFormData({ name: "", number: mats.length + 1 });
-              setMatDialogOpen(true);
-            }}>
+            <Button
+              variant="headerButtonBoth"
+              onClick={() => {
+                setEditingMat(null);
+                setMatFormData({ name: "", number: mats.length + 1 });
+                setMatDialogOpen(true);
+              }}>
               <Plus className="h-4 w-4 mr-2" />
               Добавить ковёр
             </Button>
@@ -388,96 +376,63 @@ export default function ManagementPage() {
       </Card>
 
       {/* Модалка создания/редактирования ковра */}
-      <Dialog open={matDialogOpen} onOpenChange={setMatDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              {editingMat ? "Редактировать ковёр" : "Создать ковёр"}
-            </DialogTitle>
-            <DialogDescription>
-              {editingMat
-                ? "Измените данные ковра"
-                : "Создайте новый ковёр для соревнования"}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div>
-              <Label htmlFor="mat-name">Название ковра</Label>
-              <Input
-                id="mat-name"
-                value={matFormData.name}
-                onChange={(e) =>
-                  setMatFormData({ ...matFormData, name: e.target.value })
-                }
-                placeholder="Например: Ковёр 1"
-              />
-            </div>
-            <div>
-              <Label htmlFor="mat-number">Номер ковра</Label>
-              <Input
-                id="mat-number"
-                type="number"
-                min="1"
-                value={matFormData.number}
-                onChange={(e) =>
-                  setMatFormData({
-                    ...matFormData,
-                    number: parseInt(e.target.value) || 1,
-                  })
-                }
-              />
-            </div>
-          </div>
-          <DialogFooter>
+      <Modal
+        open={matDialogOpen}
+        onOpenChange={setMatDialogOpen}
+        title={editingMat ? "Редактировать ковёр" : "Создать ковёр"}
+        description={editingMat
+          ? "Измените данные ковра"
+          : "Создайте новый ковёр для соревнования"}
+        footer={
+          <>
             <Button variant="outline" onClick={() => setMatDialogOpen(false)}>
               Отмена
             </Button>
             <Button onClick={editingMat ? handleUpdateMat : handleCreateMat}>
               {editingMat ? "Сохранить" : "Создать"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </>
+        }
+      >
+        <div className="space-y-4 py-4">
+          <div>
+            <Label htmlFor="mat-name">Название ковра</Label>
+            <Input
+              id="mat-name"
+              value={matFormData.name}
+              onChange={(e) =>
+                setMatFormData({ ...matFormData, name: e.target.value })
+              }
+              placeholder="Например: Ковёр 1"
+            />
+          </div>
+          <div>
+            <Label htmlFor="mat-number">Номер ковра</Label>
+            <Input
+              id="mat-number"
+              type="number"
+              min="1"
+              value={matFormData.number}
+              onChange={(e) =>
+                setMatFormData({
+                  ...matFormData,
+                  number: parseInt(e.target.value) || 1,
+                })
+              }
+            />
+          </div>
+        </div>
+      </Modal>
 
       {/* Модалка назначения судей на событие */}
-      <Dialog open={judgesEventDialogOpen} onOpenChange={setJudgesEventDialogOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Назначить судей на соревнование</DialogTitle>
-            <DialogDescription>
-              Выберите судей, которые будут судить это соревнование
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-2 py-4 max-h-[400px] overflow-y-auto">
-            {allJudges.length === 0 ? (
-              <p className="text-gray-500">Нет доступных судей</p>
-            ) : (
-              allJudges.map((judge) => (
-                <div key={judge.id} className="flex items-center space-x-2">
-                  <Checkbox
-                    id={`judge-${judge.id}`}
-                    checked={selectedEventJudges.includes(judge.id)}
-                    onCheckedChange={(checked) => {
-                      if (checked) {
-                        setSelectedEventJudges([...selectedEventJudges, judge.id]);
-                      } else {
-                        setSelectedEventJudges(
-                          selectedEventJudges.filter((id) => id !== judge.id)
-                        );
-                      }
-                    }}
-                  />
-                  <Label
-                    htmlFor={`judge-${judge.id}`}
-                    className="flex-1 cursor-pointer"
-                  >
-                    {judge.lastName} {judge.firstName} {judge.middleName || ""}
-                  </Label>
-                </div>
-              ))
-            )}
-          </div>
-          <DialogFooter>
+      <Modal
+        open={judgesEventDialogOpen}
+        onOpenChange={setJudgesEventDialogOpen}
+        title="Назначить судей на соревнование"
+        description="Выберите судей, которые будут судить это соревнование"
+        contentClassName="max-w-2xl"
+        footer={
+          <>
             <Button
               variant="outline"
               onClick={() => setJudgesEventDialogOpen(false)}
@@ -485,53 +440,49 @@ export default function ManagementPage() {
               Отмена
             </Button>
             <Button onClick={handleAssignJudgesToEvent}>Сохранить</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </>
+        }
+      >
+        <div className="space-y-2 py-4 max-h-[400px] overflow-y-auto">
+          {allJudges.length === 0 ? (
+            <p className="text-gray-500">Нет доступных судей</p>
+          ) : (
+            allJudges.map((judge) => (
+              <div key={judge.id} className="flex items-center space-x-2">
+                <Checkbox
+                  id={`judge-${judge.id}`}
+                  checked={selectedEventJudges.includes(judge.id)}
+                  onCheckedChange={(checked) => {
+                    if (checked) {
+                      setSelectedEventJudges([...selectedEventJudges, judge.id]);
+                    } else {
+                      setSelectedEventJudges(
+                        selectedEventJudges.filter((id) => id !== judge.id)
+                      );
+                    }
+                  }}
+                />
+                <Label
+                  htmlFor={`judge-${judge.id}`}
+                  className="flex-1 cursor-pointer"
+                >
+                  {judge.lastName} {judge.firstName} {judge.middleName || ""}
+                </Label>
+              </div>
+            ))
+          )}
+        </div>
+      </Modal>
 
       {/* Модалка назначения судей на ковёр */}
-      <Dialog open={judgesMatDialogOpen} onOpenChange={setJudgesMatDialogOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>
-              Назначить судей на ковёр "{selectedMat?.name}"
-            </DialogTitle>
-            <DialogDescription>
-              Выберите судей из числа назначенных на соревнование
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-2 py-4 max-h-[400px] overflow-y-auto">
-            {eventJudges.length === 0 ? (
-              <p className="text-gray-500">
-                Сначала назначьте судей на соревнование
-              </p>
-            ) : (
-              eventJudges.map((judge) => (
-                <div key={judge.id} className="flex items-center space-x-2">
-                  <Checkbox
-                    id={`mat-judge-${judge.id}`}
-                    checked={selectedMatJudges.includes(judge.id)}
-                    onCheckedChange={(checked) => {
-                      if (checked) {
-                        setSelectedMatJudges([...selectedMatJudges, judge.id]);
-                      } else {
-                        setSelectedMatJudges(
-                          selectedMatJudges.filter((id) => id !== judge.id)
-                        );
-                      }
-                    }}
-                  />
-                  <Label
-                    htmlFor={`mat-judge-${judge.id}`}
-                    className="flex-1 cursor-pointer"
-                  >
-                    {judge.lastName} {judge.firstName} {judge.middleName || ""}
-                  </Label>
-                </div>
-              ))
-            )}
-          </div>
-          <DialogFooter>
+      <Modal
+        open={judgesMatDialogOpen}
+        onOpenChange={setJudgesMatDialogOpen}
+        title={`Назначить судей на ковёр "${selectedMat?.name}"`}
+        description="Выберите судей из числа назначенных на соревнование"
+        contentClassName="max-w-2xl"
+        footer={
+          <>
             <Button
               variant="outline"
               onClick={() => setJudgesMatDialogOpen(false)}
@@ -539,9 +490,41 @@ export default function ManagementPage() {
               Отмена
             </Button>
             <Button onClick={handleAssignJudgesToMat}>Сохранить</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </>
+        }
+      >
+        <div className="space-y-2 py-4 max-h-[400px] overflow-y-auto">
+          {eventJudges.length === 0 ? (
+            <p className="text-gray-500">
+              Сначала назначьте судей на соревнование
+            </p>
+          ) : (
+            eventJudges.map((judge) => (
+              <div key={judge.id} className="flex items-center space-x-2">
+                <Checkbox
+                  id={`mat-judge-${judge.id}`}
+                  checked={selectedMatJudges.includes(judge.id)}
+                  onCheckedChange={(checked) => {
+                    if (checked) {
+                      setSelectedMatJudges([...selectedMatJudges, judge.id]);
+                    } else {
+                      setSelectedMatJudges(
+                        selectedMatJudges.filter((id) => id !== judge.id)
+                      );
+                    }
+                  }}
+                />
+                <Label
+                  htmlFor={`mat-judge-${judge.id}`}
+                  className="flex-1 cursor-pointer"
+                >
+                  {judge.lastName} {judge.firstName} {judge.middleName || ""}
+                </Label>
+              </div>
+            ))
+          )}
+        </div>
+      </Modal>
     </div>
   );
 }

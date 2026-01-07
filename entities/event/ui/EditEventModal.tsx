@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
+import { Modal } from "@/shared/ui/modal";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
@@ -38,11 +38,16 @@ type EditEventModalProps = {
   };
 };
 
-export function EditEventModal({ isOpen, onClose, eventId, eventName, initialData }: EditEventModalProps) {
+export const EditEventModal = ({ isOpen, onClose, eventId, eventName, initialData }: EditEventModalProps) => {
   // Инициализация формы
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<{
+    title: string;
+    date: Date | undefined;
+    location: string;
+    description: string;
+  }>({
     title: initialData.title,
-    date: initialData.date ? new Date(initialData.date) : undefined as Date | undefined,
+    date: initialData.date ? new Date(initialData.date) : undefined,
     location: initialData.location,
     description: initialData.description
   });
@@ -266,200 +271,202 @@ export function EditEventModal({ isOpen, onClose, eventId, eventName, initialDat
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-hidden flex flex-col">
-        <DialogHeader className="flex-shrink-0">
-          <DialogTitle>Редактировать событие {eventName}</DialogTitle>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4 overflow-y-auto flex-1 pr-2">
-          <div className="space-y-2">
-            <Label htmlFor="title">Название</Label>
-            <Input
-              id="title"
-              name="title"
-              value={formData.title}
-              onChange={handleChange}
-              required
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="date">Дата</Label>
-            <DateTimePicker
-              date={formData.date}
-              onSelect={(date) => setFormData({ ...formData, date: date })}
-              placeholder="Выберите дату и время события"
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="location">Место проведения</Label>
-            <Input
-              id="location"
-              name="location"
-              value={formData.location}
-              onChange={handleChange}
-              required
-            />
-          </div>
-          <div className="space-y-2">
-            <Label>Изображения события (до 5)</Label>
-            <input
-              type="file"
-              accept="image/*"
-              multiple
-              ref={fileInputRef}
-              onChange={handleFileChange}
-              className="hidden"
-            />
-            {selectedFiles.length === 0 ? (
-              <div
-                className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-6 text-center cursor-pointer hover:border-gray-400 dark:hover:border-gray-500 transition-colors"
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <Upload className="w-8 h-8 mx-auto text-gray-400 mb-2" />
-                <p className="text-sm text-gray-500 dark:text-gray-400">
-                  {isUploading ? "Загрузка..." : "Нажмите для выбора изображений"}
-                </p>
-                <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
-                  JPG, PNG до 5MB (максимум 5 файлов)
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {/* Карусель изображений */}
-                <div className="relative">
-                  <div className="relative h-48 w-full rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-800">
-                    {selectedFiles[currentImageIndex] && (
-                      <img
-                        src={selectedFiles[currentImageIndex].url}
-                        alt={selectedFiles[currentImageIndex].name}
-                        className="w-full h-full object-cover"
-                        onError={() => {
-                          setSelectedFiles(prev => prev.map((f, i) => i === currentImageIndex ? { ...f, hasError: true, errorMessage: "Ошибка загрузки изображения" } : f));
-                          toast.error("Ошибка загрузки изображения");
-                        }}
-                      />
-                    )}
-                    {/* Overlay ошибки */}
-                    {selectedFiles[currentImageIndex]?.hasError && (
-                      <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                        <span className="text-white text-sm font-medium">{selectedFiles[currentImageIndex].errorMessage || "Ошибка загрузки изображения"}</span>
-                      </div>
-                    )}
-                    {/* Навигационные кнопки */}
-                    {selectedFiles.length > 1 && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={prevImage}
-                          className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full p-1 transition-colors"
-                        >
-                          <ChevronLeft className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={nextImage}
-                          className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full p-1 transition-colors"
-                        >
-                          <ChevronRight className="w-4 h-4" />
-                        </button>
-                      </>
-                    )}
-                  </div>
-                  {/* Индикаторы */}
-                  {selectedFiles.length > 1 && (
-                    <div className="flex justify-center mt-2 space-x-1">
-                      {selectedFiles.map((_, index) => (
-                        <button
-                          key={index}
-                          type="button"
-                          onClick={() => setCurrentImageIndex(index)}
-                          className={`w-2 h-2 rounded-full transition-colors ${index === currentImageIndex
-                            ? 'bg-blue-500'
-                            : 'bg-gray-300 dark:bg-gray-600'
-                            }`}
-                        />
-                      ))}
-                    </div>
-                  )}
-                </div>
-                {/* Список файлов с drag & drop */}
-                <div className="space-y-2">
-                  {selectedFiles.map((imageFile, index) => (
-                    <div
-                      key={index}
-                      draggable
-                      onDragStart={(e) => handleDragStart(e, index)}
-                      onDragOver={handleDragOver}
-                      onDrop={(e) => handleDrop(e, index)}
-                      className={`flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg cursor-move transition-all ${draggedIndex === index ? 'opacity-50 scale-95' : ''
-                        } ${draggedIndex !== null && draggedIndex !== index ? 'hover:bg-gray-100 dark:hover:bg-gray-700' : ''}`}
-                    >
-                      <div className="flex items-center space-x-3">
-                        <GripVertical className="w-4 h-4 text-gray-400" />
-                        <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900 rounded flex items-center justify-center">
-                          <Upload className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-                        </div>
-                        <div>
-                          <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                            {imageFile.name}
-                          </p>
-                          <p className="text-xs text-gray-500 dark:text-gray-400">
-                            {imageFile.size ? (imageFile.size / 1024 / 1024).toFixed(2) + ' MB' : ''}
-                          </p>
-                          {imageFile.hasError && (
-                            <p className="text-xs text-red-500">{imageFile.errorMessage || "Ошибка загрузки изображения"}</p>
-                          )}
-                        </div>
-                      </div>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleRemoveImage(index)}
-                        className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
-                      >
-                        <X className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-                {/* Кнопка добавления еще файлов */}
-                {selectedFiles.length < 5 && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={isUploading}
-                    className="w-full"
-                  >
-                    <Upload className="w-4 h-4 mr-2" />
-                    Добавить еще изображения ({selectedFiles.length}/5)
-                  </Button>
-                )}
-              </div>
-            )}
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="description">Описание</Label>
-            <Textarea
-              id="description"
-              name="description"
-              value={formData.description}
-              onChange={handleChange}
-              rows={4}
-            />
-          </div>
-        </form>
-        {/* Кнопки внизу модалки */}
-        <div className="flex justify-end space-x-2 pt-4 flex-shrink-0">
+    <Modal
+      open={isOpen}
+      onOpenChange={onClose}
+      title={`Редактировать событие ${eventName}`}
+      contentClassName="sm:max-w-[600px] max-h-[90vh] overflow-hidden flex flex-col"
+      headerClassName="flex-shrink-0"
+      footer={
+        <>
           <Button type="button" variant="outline" onClick={onClose}>
             Отмена
           </Button>
-          <Button type="submit" disabled={loading || isUploading} onClick={handleSubmit}>
+          <Button className="dark:text-black" type="submit" disabled={loading || isUploading} onClick={handleSubmit}>
             {loading || isUploading ? "Сохранение..." : "Сохранить"}
           </Button>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-4 overflow-y-auto flex-1 pr-2">
+        <div className="space-y-2">
+          <Label htmlFor="title">Название</Label>
+          <Input
+            id="title"
+            name="title"
+            value={formData.title}
+            onChange={handleChange}
+            required
+          />
         </div>
-      </DialogContent>
-    </Dialog>
+        <div className="space-y-2">
+          <Label htmlFor="date">Дата</Label>
+          <DateTimePicker
+            date={formData.date}
+            onSelect={(date) => setFormData({ ...formData, date: date })}
+            placeholder="Выберите дату и время события"
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="location">Место проведения</Label>
+          <Input
+            id="location"
+            name="location"
+            value={formData.location}
+            onChange={handleChange}
+            required
+          />
+        </div>
+        <div className="space-y-2">
+          <Label>Изображения события (до 5)</Label>
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            ref={fileInputRef}
+            onChange={handleFileChange}
+            className="hidden"
+          />
+          {selectedFiles.length === 0 ? (
+            <div
+              className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-6 text-center cursor-pointer hover:border-gray-400 dark:hover:border-gray-500 transition-colors"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Upload className="w-8 h-8 mx-auto text-gray-400 mb-2" />
+              <p className="text-sm text-gray-500 dark:text-gray-400">
+                {isUploading ? "Загрузка..." : "Нажмите для выбора изображений"}
+              </p>
+              <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
+                JPG, PNG до 5MB (максимум 5 файлов)
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {/* Карусель изображений */}
+              <div className="relative">
+                <div className="relative h-48 w-full rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-800">
+                  {selectedFiles[currentImageIndex] && (
+                    <img
+                      src={selectedFiles[currentImageIndex].url}
+                      alt={selectedFiles[currentImageIndex].name}
+                      className="w-full h-full object-cover"
+                      onError={() => {
+                        setSelectedFiles(prev => prev.map((f, i) => i === currentImageIndex ? { ...f, hasError: true, errorMessage: "Ошибка загрузки изображения" } : f));
+                        toast.error("Ошибка загрузки изображения");
+                      }}
+                    />
+                  )}
+                  {/* Overlay ошибки */}
+                  {selectedFiles[currentImageIndex]?.hasError && (
+                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                      <span className="text-white text-sm font-medium">{selectedFiles[currentImageIndex].errorMessage || "Ошибка загрузки изображения"}</span>
+                    </div>
+                  )}
+                  {/* Навигационные кнопки */}
+                  {selectedFiles.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={prevImage}
+                        className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full p-1 transition-colors"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={nextImage}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full p-1 transition-colors"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </>
+                  )}
+                </div>
+                {/* Индикаторы */}
+                {selectedFiles.length > 1 && (
+                  <div className="flex justify-center mt-2 space-x-1">
+                    {selectedFiles.map((_, index) => (
+                      <button
+                        key={index}
+                        type="button"
+                        onClick={() => setCurrentImageIndex(index)}
+                        className={`w-2 h-2 rounded-full transition-colors ${index === currentImageIndex
+                          ? 'bg-blue-500'
+                          : 'bg-gray-300 dark:bg-gray-600'
+                          }`}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+              {/* Список файлов с drag & drop */}
+              <div className="space-y-2">
+                {selectedFiles.map((imageFile, index) => (
+                  <div
+                    key={index}
+                    draggable
+                    onDragStart={(e) => handleDragStart(e, index)}
+                    onDragOver={handleDragOver}
+                    onDrop={(e) => handleDrop(e, index)}
+                    className={`flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg cursor-move transition-all ${draggedIndex === index ? 'opacity-50 scale-95' : ''
+                      } ${draggedIndex !== null && draggedIndex !== index ? 'hover:bg-gray-100 dark:hover:bg-gray-700' : ''}`}
+                  >
+                    <div className="flex items-center space-x-3">
+                      <GripVertical className="w-4 h-4 text-gray-400" />
+                      <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900 rounded flex items-center justify-center">
+                        <Upload className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                          {imageFile.name}
+                        </p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                          {imageFile.size ? (imageFile.size / 1024 / 1024).toFixed(2) + ' MB' : ''}
+                        </p>
+                        {imageFile.hasError && (
+                          <p className="text-xs text-red-500">{imageFile.errorMessage || "Ошибка загрузки изображения"}</p>
+                        )}
+                      </div>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleRemoveImage(index)}
+                      className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+              {/* Кнопка добавления еще файлов */}
+              {selectedFiles.length < 5 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isUploading}
+                  className="w-full"
+                >
+                  <Upload className="w-4 h-4 mr-2" />
+                  Добавить еще изображения ({selectedFiles.length}/5)
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="description">Описание</Label>
+          <Textarea
+            id="description"
+            name="description"
+            value={formData.description}
+            onChange={handleChange}
+            rows={4}
+          />
+        </div>
+      </form>
+    </Modal>
   );
-} 
+}; 

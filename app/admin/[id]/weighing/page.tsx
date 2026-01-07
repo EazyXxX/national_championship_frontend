@@ -17,14 +17,7 @@ import { formatDate } from "@/shared/lib/date/formatDate";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { Search, Edit, ArrowUpDown, Check, Trash2 } from "lucide-react";
 import { DatePicker } from "@/shared/ui/date-picker";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/shared/ui/dialog";
+import { Modal } from "@/shared/ui/modal";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 
 type WeightCategory = {
@@ -1178,147 +1171,14 @@ export default function WeighingPage() {
         </CardContent>
       </Card>
 
-      <Dialog open={!!editingRegistration} onOpenChange={(open) => !open && setEditingRegistration(null)}>
-        <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-5xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Редактирование данных спортсмена</DialogTitle>
-            <DialogDescription>
-              Измените данные спортсмена и переопределите весовую категорию при необходимости
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-4 py-4">
-            <div className="grid grid-cols-3 gap-4">
-              <div>
-                <Label htmlFor="editFirstName" className="mb-1">Имя *</Label>
-                <Input
-                  id="editFirstName"
-                  value={editFormData.firstName}
-                  onChange={(e) => setEditFormData({ ...editFormData, firstName: e.target.value })}
-                  placeholder="Имя"
-                />
-              </div>
-              <div>
-                <Label htmlFor="editLastName" className="mb-1">Фамилия *</Label>
-                <Input
-                  id="editLastName"
-                  value={editFormData.lastName}
-                  onChange={(e) => setEditFormData({ ...editFormData, lastName: e.target.value })}
-                  placeholder="Фамилия"
-                />
-              </div>
-              <div>
-                <Label htmlFor="editMiddleName" className="mb-1">Отчество</Label>
-                <Input
-                  id="editMiddleName"
-                  value={editFormData.middleName}
-                  onChange={(e) => setEditFormData({ ...editFormData, middleName: e.target.value })}
-                  placeholder="Отчество"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-4">
-              <div>
-                <Label className="mb-1">Дата рождения *</Label>
-                <DatePicker
-                  date={editFormData.dateOfBirth}
-                  onSelect={(date) => setEditFormData({ ...editFormData, dateOfBirth: date })}
-                  placeholder="Выберите дату рождения"
-                />
-              </div>
-              <div>
-                <Label htmlFor="editWeight" className="mb-1">Вес (кг) *</Label>
-                <Input
-                  id="editWeight"
-                  type="number"
-                  step="1"
-                  value={editFormData.weight}
-                  onChange={(e) => setEditFormData({ ...editFormData, weight: e.target.value })}
-                  placeholder="Вес в кг"
-                />
-              </div>
-              <div>
-                <Label htmlFor="editGender" className="mb-1">Пол *</Label>
-                <Select
-                  value={editFormData.gender}
-                  onValueChange={(value) => setEditFormData({ ...editFormData, gender: value })}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Выберите пол" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="MALE">Мужской</SelectItem>
-                    <SelectItem value="FEMALE">Женский</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="editDiscipline" className="mb-1">Дисциплина *</Label>
-                <Select
-                  value={editFormData.disciplineName}
-                  onValueChange={(value) => setEditFormData({ ...editFormData, disciplineName: value })}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Выберите дисциплину" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={DISCIPLINES.TRADITIONAL.name}>
-                      {DISCIPLINES.TRADITIONAL.displayName}
-                    </SelectItem>
-                    <SelectItem value={DISCIPLINES.CLASSICAL.name}>
-                      {DISCIPLINES.CLASSICAL.displayName}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="editOrganization" className="mb-1">Организация</Label>
-                <Input
-                  id="editOrganization"
-                  value={editFormData.organization}
-                  onChange={(e) => setEditFormData({ ...editFormData, organization: e.target.value })}
-                  placeholder="Название организации/клуба"
-                />
-              </div>
-            </div>
-
-            <Button
-              onClick={handleFindEditCategory}
-              disabled={findingEditCategory}
-              className="w-full"
-            >
-              {findingEditCategory ? "Поиск категории..." : "Определить весовую категорию"}
-            </Button>
-
-            {editFoundCategory && (
-              <div className="mt-4 p-4 bg-amber-50 dark:bg-amber-900/20 rounded-lg border border-amber-200 dark:border-amber-800">
-                <h3 className="font-semibold mb-2">Найдена весовая категория:</h3>
-                <p>
-                  <strong>Категория:</strong> {editFoundCategory.label} кг
-                  {editFoundCategory.isOpen && " (открытая)"}
-                </p>
-                <p>
-                  <strong>Возрастная группа:</strong> {editFoundCategory.ageGroup.name}
-                </p>
-                <p>
-                  <strong>Дисциплина:</strong> {editFoundCategory.discipline.displayName === "Traditional Pankration"
-                    ? "Традиционный панкратион"
-                    : editFoundCategory.discipline.displayName === "Classical Pankration"
-                      ? "Классический панкратион"
-                      : editFoundCategory.discipline.displayName}
-                </p>
-                <p>
-                  <strong>Пол:</strong> {editFoundCategory.gender === "MALE" ? "Мужской" : "Женский"}
-                </p>
-              </div>
-            )}
-          </div>
-
-          <DialogFooter className=" flex flex-row justify-between">
+      <Modal
+        open={!!editingRegistration}
+        onOpenChange={(open) => !open && setEditingRegistration(null)}
+        title="Редактирование данных спортсмена"
+        description="Измените данные спортсмена и переопределите весовую категорию при необходимости"
+        contentClassName="max-w-[calc(100%-2rem)] sm:max-w-5xl max-h-[90vh] overflow-y-auto"
+        footer={
+          <div className="flex flex-row justify-between w-full">
             <Button
               onClick={handleSaveEdit}
               disabled={!editFoundCategory || updatingParticipant || updatingRegistration}
@@ -1333,25 +1193,158 @@ export default function WeighingPage() {
               <Trash2 className="h-4 w-4 mr-2" />
               {deletingRegistration ? "Удаление..." : "Удалить"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </div>
+        }
+      >
+        <div className="space-y-4 py-4">
+          <div className="grid grid-cols-3 gap-4">
+            <div>
+              <Label htmlFor="editFirstName" className="mb-1">Имя *</Label>
+              <Input
+                id="editFirstName"
+                value={editFormData.firstName}
+                onChange={(e) => setEditFormData({ ...editFormData, firstName: e.target.value })}
+                placeholder="Имя"
+              />
+            </div>
+            <div>
+              <Label htmlFor="editLastName" className="mb-1">Фамилия *</Label>
+              <Input
+                id="editLastName"
+                value={editFormData.lastName}
+                onChange={(e) => setEditFormData({ ...editFormData, lastName: e.target.value })}
+                placeholder="Фамилия"
+              />
+            </div>
+            <div>
+              <Label htmlFor="editMiddleName" className="mb-1">Отчество</Label>
+              <Input
+                id="editMiddleName"
+                value={editFormData.middleName}
+                onChange={(e) => setEditFormData({ ...editFormData, middleName: e.target.value })}
+                placeholder="Отчество"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-4">
+            <div>
+              <Label className="mb-1">Дата рождения *</Label>
+              <DatePicker
+                date={editFormData.dateOfBirth}
+                onSelect={(date) => setEditFormData({ ...editFormData, dateOfBirth: date })}
+                placeholder="Выберите дату рождения"
+              />
+            </div>
+            <div>
+              <Label htmlFor="editWeight" className="mb-1">Вес (кг) *</Label>
+              <Input
+                id="editWeight"
+                type="number"
+                step="1"
+                value={editFormData.weight}
+                onChange={(e) => setEditFormData({ ...editFormData, weight: e.target.value })}
+                placeholder="Вес в кг"
+              />
+            </div>
+            <div>
+              <Label htmlFor="editGender" className="mb-1">Пол *</Label>
+              <Select
+                value={editFormData.gender}
+                onValueChange={(value) => setEditFormData({ ...editFormData, gender: value })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Выберите пол" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="MALE">Мужской</SelectItem>
+                  <SelectItem value="FEMALE">Женский</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="editDiscipline" className="mb-1">Дисциплина *</Label>
+              <Select
+                value={editFormData.disciplineName}
+                onValueChange={(value) => setEditFormData({ ...editFormData, disciplineName: value })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Выберите дисциплину" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={DISCIPLINES.TRADITIONAL.name}>
+                    {DISCIPLINES.TRADITIONAL.displayName}
+                  </SelectItem>
+                  <SelectItem value={DISCIPLINES.CLASSICAL.name}>
+                    {DISCIPLINES.CLASSICAL.displayName}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label htmlFor="editOrganization" className="mb-1">Организация</Label>
+              <Input
+                id="editOrganization"
+                value={editFormData.organization}
+                onChange={(e) => setEditFormData({ ...editFormData, organization: e.target.value })}
+                placeholder="Название организации/клуба"
+              />
+            </div>
+          </div>
+
+          <Button
+            onClick={handleFindEditCategory}
+            disabled={findingEditCategory}
+            className="w-full"
+          >
+            {findingEditCategory ? "Поиск категории..." : "Определить весовую категорию"}
+          </Button>
+
+          {editFoundCategory && (
+            <div className="mt-4 p-4 bg-amber-50 dark:bg-amber-900/20 rounded-lg border border-amber-200 dark:border-amber-800">
+              <h3 className="font-semibold mb-2">Найдена весовая категория:</h3>
+              <p>
+                <strong>Категория:</strong> {editFoundCategory.label} кг
+                {editFoundCategory.isOpen && " (открытая)"}
+              </p>
+              <p>
+                <strong>Возрастная группа:</strong> {editFoundCategory.ageGroup.name}
+              </p>
+              <p>
+                <strong>Дисциплина:</strong> {editFoundCategory.discipline.displayName === "Traditional Pankration"
+                  ? "Традиционный панкратион"
+                  : editFoundCategory.discipline.displayName === "Classical Pankration"
+                    ? "Классический панкратион"
+                    : editFoundCategory.discipline.displayName}
+              </p>
+              <p>
+                <strong>Пол:</strong> {editFoundCategory.gender === "MALE" ? "Мужской" : "Женский"}
+              </p>
+            </div>
+          )}
+        </div>
+      </Modal>
 
       {/* Модальное окно подтверждения удаления */}
-      <Dialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Подтверждение удаления</DialogTitle>
-            <DialogDescription>
-              Вы уверены, что хотите удалить запись о взвешивании для спортсмена{" "}
-              {editingRegistration?.participant.lastName} {editingRegistration?.participant.firstName}?
-              {editingRegistration?.participant.middleName && ` ${editingRegistration.participant.middleName}`}
-              <br />
-              <br />
-              Если этот спортсмен был зарегистрирован на событие, он снова появится в списке зарегистрированных спортсменов.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
+      <Modal
+        open={showDeleteConfirm}
+        onOpenChange={setShowDeleteConfirm}
+        title="Подтверждение удаления"
+        description={
+          <>
+            Вы уверены, что хотите удалить запись о взвешивании для спортсмена{" "}
+            {editingRegistration?.participant.lastName} {editingRegistration?.participant.firstName}?
+            {editingRegistration?.participant.middleName && ` ${editingRegistration.participant.middleName}`}
+            <br />
+            <br />
+            Если этот спортсмен был зарегистрирован на событие, он снова появится в списке зарегистрированных спортсменов.
+          </>
+        }
+        footer={
+          <>
             <Button
               variant="outline"
               onClick={() => setShowDeleteConfirm(false)}
@@ -1366,9 +1359,11 @@ export default function WeighingPage() {
             >
               {deletingRegistration ? "Удаление..." : "Удалить"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </>
+        }
+      >
+        <></>
+      </Modal>
     </div>
   );
 }

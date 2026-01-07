@@ -3,13 +3,7 @@
 import { useAuthStore } from "@/features/auth/model/auth.store";
 import { usePermissionsStore } from "@/entities/user/permissions/store/permissionsStore";
 import { Button } from "@/shared/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/shared/ui/dialog";
+import { Modal } from "@/shared/ui/modal";
 import { useEffect, useState } from "react";
 import AuthForm from "@/features/auth";
 import Link from "next/link";
@@ -39,36 +33,37 @@ const AuthButton = () => {
 
   return (
     <>
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        {showAuthorized ? (
-          <div className="flex gap-2">
-            {showJudgeButton && (
-              <Link href="/admin">
-                <Button className="md:ml-6 xl:ml-0 text-[var(--common-white)] bg-[var(--judge-button-bg)] hover:bg-[var(--judge-button-bg-hover)]">
-                  Панель судьи
-                </Button>
-              </Link>
-            )}
-            <Link href="/account">
-              <Button className="md:ml-6 xl:ml-0 text-black dark:text-black bg-[var(--common-white)] hover:text-black hover:bg-[var(--common-white-80)]">
-                Личный кабинет
+      {showAuthorized ? (
+        <div className="flex gap-2">
+          {showJudgeButton && (
+            <Link href="/admin">
+              <Button variant="headerButtonAlt">
+                Панель судьи
               </Button>
             </Link>
-          </div>
-        ) : (
-          <DialogTrigger asChild>
-            <Button className="md:ml-6 xl:ml-0 text-black bg-[var(--common-white)] hover:text-black hover:bg-[var(--common-white-80)]">
+          )}
+          <Link href="/account">
+            <Button variant="headerButton">
+              Личный кабинет
+            </Button>
+          </Link>
+        </div>
+      ) : (
+        <Modal
+          open={isOpen}
+          onOpenChange={setIsOpen}
+          title="Авторизация"
+          contentClassName="sm:max-w-[550px] h-[580px] justify-items-start block"
+          headerClassName="mb-6"
+          trigger={
+            <Button variant="headerButton">
               Войти
             </Button>
-          </DialogTrigger>
-        )}
-        <DialogContent className="sm:max-w-[550px] h-[580px] justify-items-start block">
-          <DialogHeader className="mb-6">
-            <DialogTitle>Авторизация</DialogTitle>
-          </DialogHeader>
+          }
+        >
           <AuthForm onForgotPassword={() => { setIsOpen(false); setIsForgotOpen(true); }} />
-        </DialogContent>
-      </Dialog>
+        </Modal>
+      )}
       <ForgotPasswordDialog open={isForgotOpen} onOpenChange={setIsForgotOpen} />
     </>
   );

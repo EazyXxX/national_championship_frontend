@@ -15,7 +15,7 @@ import { useMutation } from "@apollo/client";
 import { useState } from "react";
 import { useAuthStore } from "@/features/auth/model/auth.store";
 import { SIGNUP_MUTATION, SIGNIN_MUTATION } from "./model/mutations";
-import { validateEmail, minNameRegex } from "@/shared/lib/validation";
+import { validateEmail } from "@/shared/lib/validation";
 
 enum AuthTabs {
   signIn = "sign-in",
@@ -178,7 +178,7 @@ export function AuthForm({ onForgotPassword }: { onForgotPassword?: () => void }
                         middleName: "Введите отчество (необязательно)",
                       };
                       const isRequired = field !== "middleName";
-                      
+
                       return (
                         <div key={field} className="space-y-1 mb-4">
                           <Label htmlFor={field} className="mb-2">
@@ -204,7 +204,7 @@ export function AuthForm({ onForgotPassword }: { onForgotPassword?: () => void }
                         </div>
                       );
                     }
-                    
+
                     // Для остальных полей (email, password)
                     return (
                       <div key={field} className="space-y-1 mb-4">

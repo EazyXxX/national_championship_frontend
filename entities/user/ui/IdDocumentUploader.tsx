@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { useMutation } from "@apollo/client";
 import { Button } from "@/shared/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
+import { Modal } from "@/shared/ui/modal";
 import { Upload, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { UPDATE_ID_DOCUMENT_MUTATION } from "@/app/(main)/account/models/mutation/mutations";
@@ -81,31 +81,31 @@ export default function IdDocumentUploader({ currentUrl, onUpdated }: Props) {
         )}
       </div>
 
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="sm:max-w-[420px]">
-          <DialogHeader>
-            <DialogTitle>Загрузка документа</DialogTitle>
-          </DialogHeader>
-          <input
-            type="file"
-            accept="image/*"
-            className="hidden"
-            ref={fileInputRef}
-            onChange={handleUpload}
-          />
-          <div className="space-y-2 text-sm text-gray-600 dark:text-gray-300">
-            <p>Разрешены только изображения. Максимальный размер 5MB.</p>
-          </div>
-          <div className="flex justify-end gap-2">
+      <Modal
+        open={isOpen}
+        onOpenChange={setIsOpen}
+        title="Загрузка документа"
+        description="Разрешены только изображения. Максимальный размер 5MB."
+        contentClassName="sm:max-w-[420px]"
+        footer={
+          <>
             <Button variant="outline" onClick={() => setIsOpen(false)} disabled={isUploading}>
               Отмена
             </Button>
             <Button variant="outline" onClick={() => fileInputRef.current?.click()} disabled={isUploading}>
               <Upload className="w-4 h-4 mr-2" /> Выбрать файл
             </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+          </>
+        }
+      >
+        <input
+          type="file"
+          accept="image/*"
+          className="hidden"
+          ref={fileInputRef}
+          onChange={handleUpload}
+        />
+      </Modal>
     </div>
   );
 }

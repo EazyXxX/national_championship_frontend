@@ -15,7 +15,7 @@ import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { useAuthStore } from "@/features/auth/model/auth.store";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
+import { Modal } from "@/shared/ui/modal";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { formatDateTimeRu } from "@/shared/lib/date/formatDate";
 
@@ -338,15 +338,14 @@ export default function Account() {
           )}
         </div>
         <IdDocumentUploader onUpdated={() => refetch()} />
-        <Dialog open={isLogoutModalOpen} onOpenChange={setIsLogoutModalOpen}>
-          <DialogContent className="sm:max-w-[400px]">
-            <DialogHeader>
-              <DialogTitle>Подтверждение выхода</DialogTitle>
-            </DialogHeader>
-            <div className="py-4">
-              <p>Вы действительно хотите выйти из учётной записи?</p>
-            </div>
-            <div className="flex justify-end space-x-2">
+        <Modal
+          open={isLogoutModalOpen}
+          onOpenChange={setIsLogoutModalOpen}
+          title="Подтверждение выхода"
+          description="Вы действительно хотите выйти из учётной записи?"
+          contentClassName="sm:max-w-[400px]"
+          footer={
+            <>
               <Button type="button" variant="outline" onClick={() => setIsLogoutModalOpen(false)}>
                 Отмена
               </Button>
@@ -357,9 +356,11 @@ export default function Account() {
               >
                 Выйти
               </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
+            </>
+          }
+        >
+          <></>
+        </Modal>
       </div>
     </main>
   );

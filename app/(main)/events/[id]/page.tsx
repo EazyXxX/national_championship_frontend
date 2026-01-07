@@ -9,6 +9,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { formatDate } from "@/shared/lib/date/formatDate";
 import { Button } from "@/shared/ui/button";
+import { Modal } from "@/shared/ui/modal";
 import { toast } from "sonner";
 import { usePermissionsStore } from "@/entities/user/permissions/store/permissionsStore";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
@@ -195,17 +196,6 @@ const Event = () => {
       );
    }
 
-   const handleModalClick = (e: React.MouseEvent) => {
-      if (e.target === e.currentTarget) {
-         setIsModalOpen(false);
-      }
-   };
-
-   const handleUnregisterModalClick = (e: React.MouseEvent) => {
-      if (e.target === e.currentTarget) {
-         setIsUnregisterModalOpen(false);
-      }
-   };
 
    const handleImageModalClick = (e: React.MouseEvent) => {
       if (e.target === e.currentTarget) {
@@ -377,7 +367,7 @@ const Event = () => {
                            <Button
                               onClick={handlePayRegistration}
                               variant="default"
-                              className="bg-green-600 hover:bg-green-700"
+                              className="bg-emerald-600 hover:bg-emerald-700"
                            >
                               Оплатить регистрацию
                            </Button>
@@ -438,81 +428,69 @@ const Event = () => {
             </div>
          </div>
 
-         {isModalOpen && (
-            <div
-               className="fixed inset-0 bg-[var(--background)]/80 backdrop-blur-sm flex items-center justify-center z-50"
-               onClick={handleModalClick}
-            >
-               <div className="bg-[var(--card)] border border-[var(--border)] rounded-lg p-6 max-w-md w-full mx-4">
-                  <div className="flex flex-col gap-4">
-                     <h3 className="text-xl font-semibold text-[var(--foreground)]">
-                        Подтверждение регистрации
-                     </h3>
-                     <p className="text-[var(--muted-foreground)]">
-                        Вы уверены, что хотите зарегистрироваться на событие "{event.title}"?
-                     </p>
-                     <div className="flex justify-end gap-3 mt-2">
-                        <Button
-                           onClick={() => setIsModalOpen(false)}
-                           variant="outline"
-                        >
-                           Отмена
-                        </Button>
-                        <Button
-                           onClick={() => {
-                              registerForEvent({
-                                 variables: {
-                                    eventId: id
-                                 }
-                              });
-                           }}
-                           variant="default"
-                        >
-                           Подтвердить
-                        </Button>
-                     </div>
-                  </div>
-               </div>
-            </div>
-         )}
+         <Modal
+            open={isModalOpen}
+            onOpenChange={setIsModalOpen}
+            title="Подтверждение регистрации"
+            description={`Вы уверены, что хотите зарегистрироваться на событие "${event.title}"?`}
+            contentClassName="max-w-md"
+            footer={
+               <>
+                  <Button
+                     onClick={() => setIsModalOpen(false)}
+                     variant="outline"
+                  >
+                     Отмена
+                  </Button>
+                  <Button
+                     onClick={() => {
+                        registerForEvent({
+                           variables: {
+                              eventId: id
+                           }
+                        });
+                     }}
+                     variant="default"
+                  >
+                     Подтвердить
+                  </Button>
+               </>
+            }
+         >
+            <></>
+         </Modal>
 
-         {isUnregisterModalOpen && (
-            <div
-               className="fixed inset-0 bg-[var(--background)]/80 backdrop-blur-sm flex items-center justify-center z-50"
-               onClick={handleUnregisterModalClick}
-            >
-               <div className="bg-[var(--card)] border border-[var(--border)] rounded-lg p-6 max-w-md w-full mx-4">
-                  <div className="flex flex-col gap-4">
-                     <h3 className="text-xl font-semibold text-[var(--foreground)]">
-                        Подтверждение отмены регистрации
-                     </h3>
-                     <p className="text-[var(--muted-foreground)]">
-                        Вы уверены, что хотите отменить регистрацию на событие "{event.title}"?
-                     </p>
-                     <div className="flex justify-end gap-3 mt-2">
-                        <Button
-                           onClick={() => setIsUnregisterModalOpen(false)}
-                           variant="outline"
-                        >
-                           Отмена
-                        </Button>
-                        <Button
-                           onClick={() => {
-                              unregisterFromEvent({
-                                 variables: {
-                                    eventId: id
-                                 }
-                              });
-                           }}
-                           variant="destructive"
-                        >
-                           Подтвердить
-                        </Button>
-                     </div>
-                  </div>
-               </div>
-            </div>
-         )}
+         <Modal
+            open={isUnregisterModalOpen}
+            onOpenChange={setIsUnregisterModalOpen}
+            title="Подтверждение отмены регистрации"
+            description={`Вы уверены, что хотите отменить регистрацию на событие "${event.title}"?`}
+            contentClassName="max-w-md"
+            footer={
+               <>
+                  <Button
+                     onClick={() => setIsUnregisterModalOpen(false)}
+                     variant="outline"
+                  >
+                     Отмена
+                  </Button>
+                  <Button
+                     onClick={() => {
+                        unregisterFromEvent({
+                           variables: {
+                              eventId: id
+                           }
+                        });
+                     }}
+                     variant="destructive"
+                  >
+                     Подтвердить
+                  </Button>
+               </>
+            }
+         >
+            <></>
+         </Modal>
 
          {isImageModalOpen && (
             <div
@@ -541,7 +519,7 @@ const Event = () => {
                                  setModalImageIndex(modalImageIndex === 0 ? eventImages.length - 1 : modalImageIndex - 1);
                               }
                            }}
-                           className="absolute left-4 top-1/2 -translate-y-1/2 bg-black/70 hover:bg-black/90 text-white rounded-full p-3 transition-colors z-10 cursor-pointer opacity-0 group-hover:opacity-100 hover:opacity-100 transition-opacity"
+                           className="absolute left-4 top-1/2 -translate-y-1/2 bg-black/70 hover:bg-black/90 text-white rounded-full p-3 transition-all z-10 cursor-pointer opacity-0 group-hover:opacity-100 hover:opacity-100"
                         >
                            <ChevronLeft className="w-6 h-6" />
                         </button>
@@ -552,7 +530,7 @@ const Event = () => {
                                  setModalImageIndex(modalImageIndex === eventImages.length - 1 ? 0 : modalImageIndex + 1);
                               }
                            }}
-                           className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/70 hover:bg-black/90 text-white rounded-full p-3 transition-colors z-10 cursor-pointer opacity-0 group-hover:opacity-100 hover:opacity-100 transition-opacity"
+                           className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/70 hover:bg-black/90 text-white rounded-full p-3 transition-all z-10 cursor-pointer opacity-0 group-hover:opacity-100 hover:opacity-100"
                         >
                            <ChevronRight className="w-6 h-6" />
                         </button>

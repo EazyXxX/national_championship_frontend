@@ -11,14 +11,7 @@ import { BracketVisualization } from '@/entities/bracket/ui/BracketVisualization
 import { GET_EVENT_REGISTRATIONS_BY_EVENT, GET_EVENT } from '@/entities/event/model/queries';
 import { GET_COMPETITION_REGISTRATIONS_BY_EVENT } from '@/entities/participant/model/queries';
 import { END_EVENT } from '@/entities/event/model/mutations';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/shared/ui/dialog';
+import { Modal } from '@/shared/ui/modal';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { InfoIcon, Loader2, Trash2, Info } from 'lucide-react';
 
@@ -228,24 +221,13 @@ export default function EventAdminPage() {
         )}
 
         {/* Диалог подтверждения формирования сеток */}
-        <Dialog open={isGenerateDialogOpen} onOpenChange={setIsGenerateDialogOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Формирование турнирных сеток</DialogTitle>
-              <DialogDescription>
-                Будет создана олимпийская система сеток для всех категорий с одобренными регистрациями.
-              </DialogDescription>
-              <div className="mt-2">
-                <p className="text-sm text-muted-foreground mb-2">Убедитесь, что:</p>
-                <ul className="list-disc list-inside space-y-1 text-sm text-muted-foreground">
-                  <li>Созданы ковры для соревнования</li>
-                  <li>Назначены судьи на ковры</li>
-                  <li>Есть одобренные регистрации участников</li>
-                </ul>
-                <p className="text-sm text-muted-foreground mt-2">Продолжить?</p>
-              </div>
-            </DialogHeader>
-            <DialogFooter>
+        <Modal
+          open={isGenerateDialogOpen}
+          onOpenChange={setIsGenerateDialogOpen}
+          title="Формирование турнирных сеток"
+          description="Будет создана олимпийская система сеток для всех категорий с одобренными регистрациями."
+          footer={
+            <>
               <Button
                 variant="outline"
                 onClick={() => setIsGenerateDialogOpen(false)}
@@ -267,21 +249,28 @@ export default function EventAdminPage() {
                   'Сформировать'
                 )}
               </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+            </>
+          }
+        >
+          <div className="mt-2">
+            <p className="text-sm text-muted-foreground mb-2">Убедитесь, что:</p>
+            <ul className="list-disc list-inside space-y-1 text-sm text-muted-foreground">
+              <li>Созданы ковры для соревнования</li>
+              <li>Назначены судьи на ковры</li>
+              <li>Есть одобренные регистрации участников</li>
+            </ul>
+            <p className="text-sm text-muted-foreground mt-2">Продолжить?</p>
+          </div>
+        </Modal>
 
         {/* Диалог подтверждения удаления сетки */}
-        <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Удаление сетки</DialogTitle>
-              <DialogDescription>
-                Вы уверены, что хотите удалить эту сетку? Это действие нельзя отменить.
-                Все бои в этой сетке также будут удалены.
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
+        <Modal
+          open={isDeleteDialogOpen}
+          onOpenChange={setIsDeleteDialogOpen}
+          title="Удаление сетки"
+          description="Вы уверены, что хотите удалить эту сетку? Это действие нельзя отменить. Все бои в этой сетке также будут удалены."
+          footer={
+            <>
               <Button
                 variant="outline"
                 onClick={() => {
@@ -306,9 +295,11 @@ export default function EventAdminPage() {
                   'Удалить'
                 )}
               </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+            </>
+          }
+        >
+          <></>
+        </Modal>
 
         {/* Кнопка завершения соревнования */}
         <div className="mt-10 flex justify-center">
@@ -322,16 +313,13 @@ export default function EventAdminPage() {
         </div>
 
         {/* Диалог подтверждения завершения соревнования */}
-        <Dialog open={isEndEventDialogOpen} onOpenChange={setIsEndEventDialogOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Завершение соревнования</DialogTitle>
-              <DialogDescription>
-                Вы уверены, что хотите завершить это соревнование? Это действие нельзя отменить.
-                После завершения соревнование будет помечено как завершенное.
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
+        <Modal
+          open={isEndEventDialogOpen}
+          onOpenChange={setIsEndEventDialogOpen}
+          title="Завершение соревнования"
+          description="Вы уверены, что хотите завершить это соревнование? Это действие нельзя отменить. После завершения соревнование будет помечено как завершенное."
+          footer={
+            <>
               <Button
                 variant="outline"
                 onClick={() => setIsEndEventDialogOpen(false)}
@@ -353,9 +341,11 @@ export default function EventAdminPage() {
                   'Завершить соревнование'
                 )}
               </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+            </>
+          }
+        >
+          <></>
+        </Modal>
       </div>
     </div>
   );

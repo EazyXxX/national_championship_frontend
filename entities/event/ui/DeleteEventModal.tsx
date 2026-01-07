@@ -1,6 +1,6 @@
 "use client";
 
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
+import { Modal } from "@/shared/ui/modal";
 import { Button } from "@/shared/ui/button";
 import { useMutation } from "@apollo/client";
 import { DELETE_EVENT } from "../model/mutations";
@@ -27,7 +27,7 @@ type DeleteEventModalProps = {
   eventName: string;
 };
 
-export function DeleteEventModal({ isOpen, onClose, eventId, eventName }: DeleteEventModalProps) {
+export const DeleteEventModal = ({ isOpen, onClose, eventId, eventName }: DeleteEventModalProps) => {
   const [deleteEvent, { loading }] = useMutation(DELETE_EVENT, {
     onCompleted: () => {
       onClose();
@@ -65,15 +65,14 @@ export function DeleteEventModal({ isOpen, onClose, eventId, eventName }: Delete
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[425px]">
-        <DialogHeader>
-          <DialogTitle>Удаление события</DialogTitle>
-        </DialogHeader>
-        <div className="py-4">
-          <p>Вы действительно хотите удалить событие {eventName}?</p>
-        </div>
-        <div className="flex justify-end space-x-2">
+    <Modal
+      open={isOpen}
+      onOpenChange={onClose}
+      title="Удаление события"
+      description={`Вы действительно хотите удалить событие ${eventName}?`}
+      contentClassName="sm:max-w-[425px]"
+      footer={
+        <>
           <Button type="button" variant="outline" onClick={onClose}>
             Отмена
           </Button>
@@ -85,8 +84,10 @@ export function DeleteEventModal({ isOpen, onClose, eventId, eventName }: Delete
           >
             {loading ? "Удаление..." : "Удалить"}
           </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+        </>
+      }
+    >
+      <></>
+    </Modal>
   );
-} 
+}; 
