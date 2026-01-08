@@ -25,7 +25,7 @@ const buttonVariants = cva(
         headerButton:
           "md:ml-6 xl:ml-0 text-black dark:text-black bg-[var(--common-white)] hover:text-black hover:bg-[var(--common-white-80)]",
         headerButtonAlt:
-          "md:ml-6 xl:ml-0 text-black dark:text-black bg-[var(--common-white)] hover:text-black hover:bg-[var(--common-white-80)] bg-[var(--judge-button-bg)] hover:bg-[var(--judge-button-bg-hover)] text-white dark:text-white",
+          "md:ml-6 xl:ml-0 text-black dark:text-black bg-[var(--common-white)] hover:text-white hover:bg-[var(--common-white-80)] bg-[var(--judge-button-bg)] hover:bg-[var(--judge-button-bg-hover)] text-white dark:text-white",
         headerButtonBoth:
           "md:ml-6 xl:ml-0 text-black bg-primary dark:text-black bg-blue-100 hover:text-black hover:bg-blue-200 dark:text-white dark:bg-blue-900 dark:hover:bg-blue-800 border border-grey dark:border-black",
       },

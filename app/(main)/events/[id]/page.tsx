@@ -3,7 +3,7 @@ import { GET_EVENT, GET_EVENT_PARTICIPANTS, GET_EVENT_REGISTRATIONS_BY_EVENT } f
 import { REGISTER_FOR_EVENT, UNREGISTER_FROM_EVENT, UPDATE_EVENT_REGISTRATION } from "@/entities/event/model/mutations";
 import { EventParticipant } from "@/entities/event/model/types";
 import { useQuery, useMutation } from "@apollo/client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -40,7 +40,7 @@ const Event = () => {
    const [currentImageIndex, setCurrentImageIndex] = useState(0);
    const [modalImageIndex, setModalImageIndex] = useState<number | null>(null);
    const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-   const [paymentToastShown, setPaymentToastShown] = useState(false);
+   const paymentToastShownRef = useRef<string | null>(null);
 
    const { data: eventData, loading: eventLoading, error: eventError } = useQuery(GET_EVENT, {
       variables: { eventId: id }
@@ -159,14 +159,23 @@ const Event = () => {
 
    // Показываем тоаст при загрузке, если нужна оплата (только один раз)
    useEffect(() => {
-      if (isRegistered && needsPayment && userEventRegistration && !paymentToastShown) {
+      // Проверяем, что данные загружены и не показывали тоаст для этого события
+      const shouldShowToast =
+         !eventRegistrationsLoading &&
+         !participantsLoading &&
+         isRegistered &&
+         needsPayment &&
+         userEventRegistration &&
+         paymentToastShownRef.current !== id;
+
+      if (shouldShowToast) {
          toast("Оплатите регистрацию на событие", {
             description: "Для участия в соревновании необходимо оплатить регистрацию.",
             duration: 5000,
          });
-         setPaymentToastShown(true);
+         paymentToastShownRef.current = id;
       }
-   }, [isRegistered, needsPayment, userEventRegistration, paymentToastShown]);
+   }, [id, eventRegistrationsLoading, participantsLoading, isRegistered, needsPayment, userEventRegistration]);
 
    if (eventLoading || participantsLoading) {
       return (

@@ -12,6 +12,9 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/shared/ui/tooltip";
+import { useQuery } from "@apollo/client";
+import { useMe } from "@/shared/hooks/useMe";
+import { GET_EVENT } from "@/entities/event/model/queries";
 
 export default function AdminLayout({
   children,
@@ -19,7 +22,18 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   const params = useParams();
-  const eventId = params.id;
+  const eventId = params.id as string;
+  const { data: meData } = useMe();
+  const { data: eventData } = useQuery(GET_EVENT, {
+    variables: { eventId },
+    skip: !eventId,
+  });
+
+  const user = meData?.me;
+  const event = eventData?.event;
+  const isAdmin = user?.isAdmin || user?.isSuperAdmin;
+  const isCreator = event?.createdBy?.id === user?.id;
+  const showManagementLink = isAdmin || isCreator;
 
   return (
     <>
@@ -92,12 +106,14 @@ export default function AdminLayout({
             >
               Ковры
             </Link>
-            <Link
-              href={`/admin/${eventId}/management`}
-              className="text-white hover:text-[var(--common-white-80)] transition-colors duration-200 font-medium"
-            >
-              Управление
-            </Link>
+            {showManagementLink && (
+              <Link
+                href={`/admin/${eventId}/management`}
+                className="text-white hover:text-[var(--common-white-80)] transition-colors duration-200 font-medium"
+              >
+                Управление
+              </Link>
+            )}
           </nav>
           <ThemeToggle />
         </div>

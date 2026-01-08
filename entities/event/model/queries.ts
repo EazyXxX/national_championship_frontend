@@ -28,6 +28,9 @@ export const GET_EVENT = gql`
       isOver
       createdAt
       updatedAt
+      createdBy {
+        id
+      }
     }
   }
 `;

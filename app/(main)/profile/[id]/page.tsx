@@ -7,7 +7,7 @@ import { GET_USER } from "@/entities/user/model/queries";
 
 const UserProfile = () => {
  const params = useParams();
- const userId = params.id as string;
+ const userId = params?.id as string;
 
  const { data, loading, error } = useQuery(GET_USER, {
   variables: { userId }
@@ -93,7 +93,9 @@ const UserProfile = () => {
           </div>
           <div>
            <p className="text-sm text-gray-500 dark:text-gray-400">Дата регистрации</p>
-           <p className="font-medium text-gray-900 dark:text-white">{formatDate(user.createdAt)}</p>
+           <p className="font-medium text-gray-900 dark:text-white">
+            {formatDate(user.createdAt, { day: "2-digit", month: "2-digit", year: "numeric" })}
+           </p>
           </div>
          </div>
 
@@ -106,7 +108,9 @@ const UserProfile = () => {
            </div>
            <div>
             <p className="text-sm text-gray-500 dark:text-gray-400">Последнее обновление</p>
-            <p className="font-medium text-gray-900 dark:text-white">{formatDate(user.updatedAt)}</p>
+            <p className="font-medium text-gray-900 dark:text-white">
+             {formatDate(user.updatedAt, { day: "2-digit", month: "2-digit", year: "numeric" })}
+            </p>
            </div>
           </div>
          )}

@@ -17,7 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useAuthStore } from "@/features/auth/model/auth.store";
 import { Modal } from "@/shared/ui/modal";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
-import { formatDateTimeRu } from "@/shared/lib/date/formatDate";
+import { formatDate, formatDateTimeRu } from "@/shared/lib/date/formatDate";
 
 export default function Account() {
   const { data: meData, loading, error, refetch } = useQuery(ME_QUERY, {
@@ -231,7 +231,7 @@ export default function Account() {
           <div className="space-y-4 text-gray-700 dark:text-gray-300">
             <div className="flex justify-between">
               <span className="font-semibold">Дата регистрации:</span>
-              <span>{new Date(createdAt).toLocaleDateString()}</span>
+              <span>{formatDate(createdAt, { day: "2-digit", month: "2-digit", year: "numeric" })}</span>
             </div>
             <div className="space-y-4 pt-4 border-t border-gray-200 dark:border-gray-700">
               <div>

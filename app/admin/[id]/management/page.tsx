@@ -14,6 +14,7 @@ import { Modal } from "@/shared/ui/modal";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { useMe } from "@/shared/hooks/useMe";
 import { GET_MATS_BY_EVENT, GET_JUDGES, GET_JUDGES_BY_EVENT } from "@/entities/bracket/model/queries";
+import { GET_EVENT } from "@/entities/event/model/queries";
 import {
   CREATE_MAT,
   UPDATE_MAT,
@@ -56,6 +57,10 @@ export default function ManagementPage() {
   const eventId = params?.id as string;
 
   const { data: meData, loading: meLoading } = useMe();
+  const { data: eventData, loading: eventLoading } = useQuery(GET_EVENT, {
+    variables: { eventId },
+    skip: !eventId,
+  });
   const { data: matsData, loading: matsLoading, refetch: refetchMats } = useQuery(GET_MATS_BY_EVENT, {
     variables: { eventId },
     skip: !eventId,
@@ -93,14 +98,18 @@ export default function ManagementPage() {
 
   // Проверка прав доступа
   useEffect(() => {
-    if (!meLoading && meData?.me) {
+    if (!meLoading && !eventLoading && meData?.me && eventData?.event) {
       const user = meData.me;
-      if (!user.isAdmin && !user.isSuperAdmin) {
-        toast.error("Доступ запрещен. Требуются права администратора.");
+      const event = eventData.event;
+      const isAdmin = user.isAdmin || user.isSuperAdmin;
+      const isCreator = event.createdBy?.id === user.id;
+      
+      if (!isAdmin && !isCreator) {
+        toast.error("Доступ запрещен. Требуются права администратора или создателя события.");
         router.push(`/events/${eventId}`);
       }
     }
-  }, [meData, meLoading, router, eventId]);
+  }, [meData, meLoading, eventData, eventLoading, router, eventId]);
 
   // Инициализация выбранных судей для события
   useEffect(() => {
