@@ -4,7 +4,7 @@ export const CREATE_PARTICIPANT = gql`
   mutation CreateParticipant(
     $firstName: String!
     $lastName: String!
-    $middleName: String
+    $middleName: String!
     $dateOfBirth: DateTime!
     $gender: Gender!
     $weight: Float!

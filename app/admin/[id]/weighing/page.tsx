@@ -122,6 +122,7 @@ export default function WeighingPage() {
   const [validationErrors, setValidationErrors] = useState<{
     firstName?: boolean;
     lastName?: boolean;
+    middleName?: boolean;
     dateOfBirth?: boolean;
     gender?: boolean;
     weight?: boolean;
@@ -420,6 +421,7 @@ export default function WeighingPage() {
     const errors: typeof validationErrors = {};
     if (!formData.firstName) errors.firstName = true;
     if (!formData.lastName) errors.lastName = true;
+    if (!formData.middleName) errors.middleName = true;
     if (!formData.dateOfBirth) errors.dateOfBirth = true;
     if (!formData.gender) errors.gender = true;
     if (!formData.weight) errors.weight = true;
@@ -455,7 +457,7 @@ export default function WeighingPage() {
         variables: {
           firstName: formData.firstName,
           lastName: formData.lastName,
-          middleName: formData.middleName || null,
+          middleName: formData.middleName,
           dateOfBirth: formData.dateOfBirth ? formData.dateOfBirth.toISOString() : new Date().toISOString(),
           gender: formData.gender,
           weight: parseFloat(formData.weight),
@@ -568,7 +570,15 @@ export default function WeighingPage() {
   };
 
   const handleFindEditCategory = async () => {
-    if (!editFormData.firstName || !editFormData.lastName || !editFormData.dateOfBirth || !editFormData.gender || !editFormData.weight || !editFormData.disciplineName) {
+    if (
+      !editFormData.firstName ||
+      !editFormData.lastName ||
+      !editFormData.middleName ||
+      !editFormData.dateOfBirth ||
+      !editFormData.gender ||
+      !editFormData.weight ||
+      !editFormData.disciplineName
+    ) {
       toast.error("Заполните все обязательные поля");
       return;
     }
@@ -775,12 +785,18 @@ export default function WeighingPage() {
               />
             </div>
             <div>
-              <Label htmlFor="middleName" className="mb-1">Отчество</Label>
+              <Label htmlFor="middleName" className="mb-1">Отчество *</Label>
               <Input
                 id="middleName"
                 value={formData.middleName}
-                onChange={(e) => setFormData({ ...formData, middleName: e.target.value })}
+                onChange={(e) => {
+                  setFormData({ ...formData, middleName: e.target.value });
+                  if (validationErrors.middleName) {
+                    setValidationErrors({ ...validationErrors, middleName: false });
+                  }
+                }}
                 placeholder="Отчество"
+                className={validationErrors.middleName ? "border-red-500 focus-visible:ring-red-500" : ""}
               />
             </div>
           </div>
@@ -1217,7 +1233,7 @@ export default function WeighingPage() {
               />
             </div>
             <div>
-              <Label htmlFor="editMiddleName" className="mb-1">Отчество</Label>
+              <Label htmlFor="editMiddleName" className="mb-1">Отчество *</Label>
               <Input
                 id="editMiddleName"
                 value={editFormData.middleName}

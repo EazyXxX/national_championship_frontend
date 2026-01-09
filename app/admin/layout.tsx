@@ -22,7 +22,7 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   const params = useParams();
-  const eventId = params.id as string;
+  const eventId = params?.id as string;
   const { data: meData } = useMe();
   const { data: eventData } = useQuery(GET_EVENT, {
     variables: { eventId },

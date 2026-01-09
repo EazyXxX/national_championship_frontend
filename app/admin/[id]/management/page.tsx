@@ -103,7 +103,7 @@ export default function ManagementPage() {
       const event = eventData.event;
       const isAdmin = user.isAdmin || user.isSuperAdmin;
       const isCreator = event.createdBy?.id === user.id;
-      
+
       if (!isAdmin && !isCreator) {
         toast.error("Доступ запрещен. Требуются права администратора или создателя события.");
         router.push(`/events/${eventId}`);

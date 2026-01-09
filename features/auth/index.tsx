@@ -67,7 +67,7 @@ export function AuthForm({ onForgotPassword }: { onForgotPassword?: () => void }
   const validators: Record<Field, (value: string) => string> = {
     lastName: (v) => (v.trim().length >= 2 ? "" : "Фамилия должна быть не менее 2 символов"),
     firstName: (v) => (v.trim().length >= 2 ? "" : "Имя должно быть не менее 2 символов"),
-    middleName: () => "", // Отчество необязательное
+    middleName: (v) => (v.trim().length >= 2 ? "" : "Отчество должно быть не менее 2 символов"),
     email: validateEmail,
     password: (v) =>
       v.length >= 6 ? "" : "Пароль должен быть не менее 6 символов",
@@ -175,9 +175,9 @@ export function AuthForm({ onForgotPassword }: { onForgotPassword?: () => void }
                       const placeholders: Record<string, string> = {
                         lastName: "Введите фамилию",
                         firstName: "Введите имя",
-                        middleName: "Введите отчество (необязательно)",
+                        middleName: "Введите отчество",
                       };
-                      const isRequired = field !== "middleName";
+                      const isRequired = true;
 
                       return (
                         <div key={field} className="space-y-1 mb-4">
