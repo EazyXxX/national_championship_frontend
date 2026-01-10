@@ -1,13 +1,13 @@
 'use client';
 
 import { useQuery, useMutation } from '@apollo/client';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useMe } from '@/shared/hooks/useMe';
 import { useEffect, useState, useRef } from 'react';
 import { GET_FIGHT } from '@/entities/bracket/model/queries';
 import { START_FIGHT, COMPLETE_FIGHT, START_OVERTIME, PAUSE_FIGHT, RESUME_FIGHT } from '@/entities/bracket/model/mutations';
 import { Button } from '@/shared/ui/button';
-import { Loader2, ArrowLeft, Play, Square, Clock, Trophy, Pause, PlayCircle } from 'lucide-react';
+import { Loader2, ArrowLeft, Play, Square, Clock, Trophy, Pause, PlayCircle, Maximize2, Minimize2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 // Компонент таймера
@@ -89,6 +89,8 @@ function FightTimer({
 export default function JudgeFightPage() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const isFullscreen = searchParams?.get('fullscreen') === '1';
   const eventId = (params?.id as string) || '';
   const fightId = (params?.fightId as string) || '';
   const { data: meData, loading: meLoading } = useMe();
@@ -251,6 +253,15 @@ export default function JudgeFightPage() {
     ? `${fight.bracket.weightCategory.discipline?.displayName || ''} • ${fight.bracket.weightCategory.ageGroup?.name || ''} • ${fight.bracket.weightCategory.label || ''} кг`
     : 'Категория не указана';
 
+  const handleToggleFullscreen = () => {
+    const basePath = `/admin/${eventId}/fights/${fightId}`;
+    if (isFullscreen) {
+      router.push(basePath);
+    } else {
+      router.push(`${basePath}?fullscreen=1`);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-zinc-900">
       {/* Хедер с таймером и управлением */}
@@ -276,7 +287,24 @@ export default function JudgeFightPage() {
                 </span>
               )}
             </div>
-            <div className="w-24" /> {/* Spacer для центрирования */}
+            <div className="flex items-center justify-end gap-2 w-24">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                onClick={handleToggleFullscreen}
+                className="border-gray-300 dark:border-gray-600"
+              >
+                {isFullscreen ? (
+                  <Minimize2 className="w-4 h-4" />
+                ) : (
+                  <Maximize2 className="w-4 h-4" />
+                )}
+                <span className="sr-only">
+                  {isFullscreen ? 'Выйти из полноэкранного режима' : 'Открыть в полноэкранном режиме'}
+                </span>
+              </Button>
+            </div>
           </div>
 
           <div className="flex items-center justify-between">

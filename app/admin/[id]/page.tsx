@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery, useMutation } from '@apollo/client';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/shared/ui/button';
@@ -18,6 +18,7 @@ import { InfoIcon, Loader2, Trash2, Info } from 'lucide-react';
 export default function EventAdminPage() {
   const params = useParams();
   const eventId = params?.id as string;
+  const router = useRouter();
   const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isEndEventDialogOpen, setIsEndEventDialogOpen] = useState(false);
@@ -214,7 +215,12 @@ export default function EventAdminPage() {
                     Удалить
                   </Button>
                 </div>
-                <BracketVisualization bracket={bracket} />
+                <BracketVisualization
+                  bracket={bracket}
+                  onFightClick={(fightId) => {
+                    router.push(`/admin/${eventId}/fights/${fightId}`);
+                  }}
+                />
               </div>
             ))}
           </div>

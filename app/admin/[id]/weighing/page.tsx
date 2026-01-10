@@ -761,9 +761,7 @@ export default function WeighingPage() {
                 value={formData.firstName}
                 onChange={(e) => {
                   setFormData({ ...formData, firstName: e.target.value });
-                  if (validationErrors.firstName) {
-                    setValidationErrors({ ...validationErrors, firstName: false });
-                  }
+                  setValidationErrors({ ...validationErrors, firstName: false });
                 }}
                 placeholder="Имя"
                 className={validationErrors.firstName ? "border-red-500 focus-visible:ring-red-500" : ""}
@@ -776,9 +774,7 @@ export default function WeighingPage() {
                 value={formData.lastName}
                 onChange={(e) => {
                   setFormData({ ...formData, lastName: e.target.value });
-                  if (validationErrors.lastName) {
-                    setValidationErrors({ ...validationErrors, lastName: false });
-                  }
+                  setValidationErrors({ ...validationErrors, lastName: false });
                 }}
                 placeholder="Фамилия"
                 className={validationErrors.lastName ? "border-red-500 focus-visible:ring-red-500" : ""}
@@ -791,9 +787,7 @@ export default function WeighingPage() {
                 value={formData.middleName}
                 onChange={(e) => {
                   setFormData({ ...formData, middleName: e.target.value });
-                  if (validationErrors.middleName) {
-                    setValidationErrors({ ...validationErrors, middleName: false });
-                  }
+                  setValidationErrors({ ...validationErrors, middleName: false });
                 }}
                 placeholder="Отчество"
                 className={validationErrors.middleName ? "border-red-500 focus-visible:ring-red-500" : ""}
@@ -808,9 +802,7 @@ export default function WeighingPage() {
                 date={formData.dateOfBirth}
                 onSelect={(date) => {
                   setFormData({ ...formData, dateOfBirth: date });
-                  if (validationErrors.dateOfBirth) {
-                    setValidationErrors({ ...validationErrors, dateOfBirth: false });
-                  }
+                  setValidationErrors({ ...validationErrors, dateOfBirth: false });
                 }}
                 placeholder="Дата рождения"
                 error={validationErrors.dateOfBirth}
@@ -825,9 +817,7 @@ export default function WeighingPage() {
                 value={formData.weight}
                 onChange={(e) => {
                   setFormData({ ...formData, weight: e.target.value });
-                  if (validationErrors.weight) {
-                    setValidationErrors({ ...validationErrors, weight: false });
-                  }
+                  setValidationErrors({ ...validationErrors, weight: false });
                 }}
                 placeholder="Вес в кг"
                 className={validationErrors.weight ? "border-red-500 focus-visible:ring-red-500" : ""}
@@ -839,9 +829,7 @@ export default function WeighingPage() {
                 value={formData.gender}
                 onValueChange={(value) => {
                   setFormData({ ...formData, gender: value });
-                  if (validationErrors.gender) {
-                    setValidationErrors({ ...validationErrors, gender: false });
-                  }
+                  setValidationErrors({ ...validationErrors, gender: false });
                 }}
               >
                 <SelectTrigger className={`w-full ${validationErrors.gender ? "border-red-500 focus:ring-red-500" : ""}`}>
@@ -859,9 +847,7 @@ export default function WeighingPage() {
                 value={formData.disciplineName}
                 onValueChange={(value) => {
                   setFormData({ ...formData, disciplineName: value });
-                  if (validationErrors.disciplineName) {
-                    setValidationErrors({ ...validationErrors, disciplineName: false });
-                  }
+                  setValidationErrors({ ...validationErrors, disciplineName: false });
                 }}
               >
                 <SelectTrigger className={validationErrors.disciplineName ? "border-red-500 focus:ring-red-500" : ""}>

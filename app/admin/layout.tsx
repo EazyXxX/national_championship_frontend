@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ChevronLeft } from "lucide-react";
 import { ThemeToggle } from "@/features/theme/ThemeToggle";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { Button } from "@/shared/ui/button";
 import {
   Tooltip,
@@ -23,6 +23,8 @@ export default function AdminLayout({
 }) {
   const params = useParams();
   const eventId = params?.id as string;
+  const searchParams = useSearchParams();
+  const isFullscreen = searchParams?.get("fullscreen") === "1";
   const { data: meData } = useMe();
   const { data: eventData } = useQuery(GET_EVENT, {
     variables: { eventId },
@@ -34,6 +36,14 @@ export default function AdminLayout({
   const isAdmin = user?.isAdmin || user?.isSuperAdmin;
   const isCreator = event?.createdBy?.id === user?.id;
   const showManagementLink = isAdmin || isCreator;
+
+  if (isFullscreen) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-zinc-900">
+        {children}
+      </div>
+    );
+  }
 
   return (
     <>
@@ -87,12 +97,6 @@ export default function AdminLayout({
               className="text-white hover:text-[var(--common-white-80)] transition-colors duration-200 font-medium"
             >
               Событие
-            </Link>
-            <Link
-              href={`/admin/${eventId}/participants`}
-              className="text-white hover:text-[var(--common-white-80)] transition-colors duration-200 font-medium"
-            >
-              Участники
             </Link>
             <Link
               href={`/admin/${eventId}/weighing`}

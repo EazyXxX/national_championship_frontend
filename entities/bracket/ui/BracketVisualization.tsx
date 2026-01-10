@@ -35,9 +35,10 @@ interface Bracket {
 
 interface BracketVisualizationProps {
   bracket: Bracket;
+  onFightClick?: (fightId: string) => void;
 }
 
-export function BracketVisualization({ bracket }: BracketVisualizationProps) {
+export function BracketVisualization({ bracket, onFightClick }: BracketVisualizationProps) {
   const { fights, bracketSize } = bracket;
   const totalRounds = Math.log2(bracketSize);
 
@@ -111,97 +112,102 @@ export function BracketVisualization({ bracket }: BracketVisualizationProps) {
                   </p>
                 </div>
                 <div className="space-y-2">
-                  {roundFights.map((fight) => (
-                    <div
-                      key={fight.id}
-                      className={`border rounded-lg p-3 ${
-                        fight.isFinal
-                          ? 'border-yellow-500 bg-yellow-50 dark:bg-yellow-900/20'
-                          : 'border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700'
-                      }`}
-                    >
-                      <div className="space-y-2">
-                        {/* Участник 1 */}
-                        <div
-                          className={`p-2 rounded ${
-                            fight.winner?.id === fight.participant1?.id
-                              ? 'bg-green-100 dark:bg-green-900/30 font-semibold'
-                              : fight.participant1
-                              ? 'bg-gray-50 dark:bg-gray-800'
-                              : 'bg-gray-100 dark:bg-gray-800'
+                  {roundFights.map((fight) => {
+                    const hasBothParticipants = !!fight.participant1 && !!fight.participant2;
+                    const clickable = !!onFightClick && hasBothParticipants;
+                    return (
+                      <div
+                        key={fight.id}
+                        className={`border rounded-lg p-3 ${fight.isFinal
+                            ? 'border-yellow-500 bg-yellow-50 dark:bg-yellow-900/20'
+                            : 'border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700'
+                          } ${clickable
+                            ? 'cursor-pointer hover:shadow-md hover:-translate-y-[1px] hover:bg-gray-50 dark:hover:bg-gray-600 transition duration-150'
+                            : ''
                           }`}
-                        >
-                          {fight.isBye && !fight.participant1 ? (
-                            <span className="text-gray-500 italic">Автоматический проход</span>
-                          ) : (
-                            <div>
-                              <div className="font-medium">
-                                {getParticipantName(fight.participant1)}
-                              </div>
-                              {fight.participant1 && (
-                                <div className="text-xs text-gray-600 dark:text-gray-400">
-                                  Участник 1
+                        onClick={clickable ? () => onFightClick?.(fight.id) : undefined}
+                      >
+                        <div className="space-y-2">
+                          {/* Участник 1 */}
+                          <div
+                            className={`p-2 rounded ${fight.winner?.id === fight.participant1?.id
+                                ? 'bg-green-100 dark:bg-green-900/30 font-semibold'
+                                : fight.participant1
+                                  ? 'bg-gray-50 dark:bg-gray-800'
+                                  : 'bg-gray-100 dark:bg-gray-800'
+                              }`}
+                          >
+                            {fight.isBye && !fight.participant1 ? (
+                              <span className="text-gray-500 italic">Автоматический проход</span>
+                            ) : (
+                              <div>
+                                <div className="font-medium">
+                                  {getParticipantName(fight.participant1)}
                                 </div>
-                              )}
-                            </div>
-                          )}
-                        </div>
-
-                        {/* VS */}
-                        <div className="text-center text-xs text-gray-500 dark:text-gray-400">
-                          VS
-                        </div>
-
-                        {/* Участник 2 */}
-                        <div
-                          className={`p-2 rounded ${
-                            fight.winner?.id === fight.participant2?.id
-                              ? 'bg-green-100 dark:bg-green-900/30 font-semibold'
-                              : fight.participant2
-                              ? 'bg-gray-50 dark:bg-gray-800'
-                              : 'bg-gray-100 dark:bg-gray-800'
-                          }`}
-                        >
-                          {fight.isBye && !fight.participant2 ? (
-                            <span className="text-gray-500 italic">Автоматический проход</span>
-                          ) : (
-                            <div>
-                              <div className="font-medium">
-                                {getParticipantName(fight.participant2)}
+                                {fight.participant1 && (
+                                  <div className="text-xs text-gray-600 dark:text-gray-400">
+                                    Участник 1
+                                  </div>
+                                )}
                               </div>
-                              {fight.participant2 && (
-                                <div className="text-xs text-gray-600 dark:text-gray-400">
-                                  Участник 2
-                                </div>
-                              )}
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Информация о бое */}
-                        <div className="pt-2 border-t border-gray-200 dark:border-gray-600 space-y-1">
-                          <div className="flex items-center justify-between text-xs">
-                            <span className={`px-2 py-1 rounded ${getStatusColor(fight.status)}`}>
-                              {getStatusText(fight.status)}
-                            </span>
-                            {fight.mat && (
-                              <span className="text-gray-600 dark:text-gray-400">
-                                {fight.mat.name}
-                              </span>
                             )}
                           </div>
-                          {fight.scheduledTime && (
-                            <div className="text-xs text-gray-600 dark:text-gray-400">
-                              {new Date(fight.scheduledTime).toLocaleTimeString('ru-RU', {
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              })}
+
+                          {/* VS */}
+                          <div className="text-center text-xs text-gray-500 dark:text-gray-400">
+                            VS
+                          </div>
+
+                          {/* Участник 2 */}
+                          <div
+                            className={`p-2 rounded ${fight.winner?.id === fight.participant2?.id
+                                ? 'bg-green-100 dark:bg-green-900/30 font-semibold'
+                                : fight.participant2
+                                  ? 'bg-gray-50 dark:bg-gray-800'
+                                  : 'bg-gray-100 dark:bg-gray-800'
+                              }`}
+                          >
+                            {fight.isBye && !fight.participant2 ? (
+                              <span className="text-gray-500 italic">Автоматический проход</span>
+                            ) : (
+                              <div>
+                                <div className="font-medium">
+                                  {getParticipantName(fight.participant2)}
+                                </div>
+                                {fight.participant2 && (
+                                  <div className="text-xs text-gray-600 dark:text-gray-400">
+                                    Участник 2
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Информация о бое */}
+                          <div className="pt-2 border-t border-gray-200 dark:border-gray-600 space-y-1">
+                            <div className="flex items-center justify-between text-xs">
+                              <span className={`px-2 py-1 rounded ${getStatusColor(fight.status)}`}>
+                                {getStatusText(fight.status)}
+                              </span>
+                              {fight.mat && (
+                                <span className="text-gray-600 dark:text-gray-400">
+                                  {fight.mat.name}
+                                </span>
+                              )}
                             </div>
-                          )}
+                            {fight.scheduledTime && (
+                              <div className="text-xs text-gray-600 dark:text-gray-400">
+                                {new Date(fight.scheduledTime).toLocaleTimeString('ru-RU', {
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })}
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    )
+                  })}
                 </div>
               </div>
             );
