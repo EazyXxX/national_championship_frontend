@@ -9,6 +9,15 @@ const nextConfig: NextConfig = {
         port: '5000',
         pathname: '/uploads/**',
       },
+      ...(process.env.NEXT_PUBLIC_IMAGE_HOST
+        ? [
+            {
+              protocol: 'http' as const,
+              hostname: process.env.NEXT_PUBLIC_IMAGE_HOST,
+              pathname: '/uploads/**',
+            },
+          ]
+        : []),
     ],
   },
   reactStrictMode: true,
