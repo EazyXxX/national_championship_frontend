@@ -7,6 +7,7 @@ import { Modal } from "@/shared/ui/modal";
 import { Upload, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { UPDATE_ID_DOCUMENT_MUTATION } from "@/app/(main)/account/models/mutation/mutations";
+import { withApiBase } from "@/shared/config/api";
 
 type Props = {
   currentUrl?: string | null;
@@ -27,7 +28,7 @@ export default function IdDocumentUploader({ currentUrl, onUpdated }: Props) {
 
     try {
       setIsUploading(true);
-      const uploadRes = await fetch("http://localhost:5000/upload/id-doc", {
+      const uploadRes = await fetch(withApiBase("/upload/id-doc"), {
         method: "POST",
         body: formData,
       });

@@ -18,6 +18,7 @@ import { useAuthStore } from "@/features/auth/model/auth.store";
 import { Modal } from "@/shared/ui/modal";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { formatDate, formatDateTimeRu } from "@/shared/lib/date/formatDate";
+import { withApiBase } from "@/shared/config/api";
 
 export default function Account() {
   const { data: meData, loading, error, refetch } = useQuery(ME_QUERY, {
@@ -105,7 +106,7 @@ export default function Account() {
       const formData = new FormData();
       formData.append("avatar", file);
 
-      const uploadRes = await fetch("http://localhost:5000/upload/avatar", {
+      const uploadRes = await fetch(withApiBase("/upload/avatar"), {
         method: "POST",
         body: formData,
       });

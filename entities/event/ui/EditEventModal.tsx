@@ -12,6 +12,7 @@ import { Upload, X, ChevronLeft, ChevronRight, GripVertical } from "lucide-react
 import { toast } from "sonner";
 import { GET_ALL_EVENTS, GET_EVENT } from "../model/queries";
 import { DateTimePicker } from "@/shared/ui/date-time-picker";
+import { withApiBase } from "@/shared/config/api";
 
 // Тип для файла изображения (локальный или уже загруженный)
 type ImageFile = {
@@ -158,7 +159,7 @@ export const EditEventModal = ({ isOpen, onClose, eventId, eventName, initialDat
       for (const file of files) {
         const formData = new FormData();
         formData.append("images", file);
-        const uploadRes = await fetch("http://localhost:5000/upload/images/event", {
+        const uploadRes = await fetch(withApiBase("/upload/images/event"), {
           method: "POST",
           body: formData,
         });

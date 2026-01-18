@@ -11,11 +11,12 @@ import {
 } from "@apollo/client";
 import { setContext } from "@apollo/client/link/context";
 import { onError } from "@apollo/client/link/error";
+import { GRAPHQL_URL } from "@/shared/config/api";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const client = useMemo(() => {
     const httpLink = createHttpLink({
-      uri: "http://localhost:5000/graphql",
+      uri: GRAPHQL_URL,
       credentials: "same-origin",
     });
 

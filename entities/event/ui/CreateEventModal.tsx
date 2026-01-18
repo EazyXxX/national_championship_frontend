@@ -12,6 +12,7 @@ import { GET_ALL_EVENTS } from "../model/queries";
 import { Upload, X, ChevronLeft, ChevronRight, GripVertical } from "lucide-react";
 import { toast } from "sonner";
 import { DateTimePicker } from "@/shared/ui/date-time-picker";
+import { withApiBase } from "@/shared/config/api";
 
 type Event = {
   id: number;
@@ -147,7 +148,7 @@ export const CreateEventModal = ({ isOpen, onClose }: CreateEventModalProps) => 
         const formData = new FormData();
         formData.append("images", file);
 
-        const uploadRes = await fetch("http://localhost:5000/upload/images/event", {
+        const uploadRes = await fetch(withApiBase("/upload/images/event"), {
           method: "POST",
           body: formData,
         });
