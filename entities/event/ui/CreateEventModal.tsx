@@ -12,7 +12,7 @@ import { GET_ALL_EVENTS } from "../model/queries";
 import { Upload, X, ChevronLeft, ChevronRight, GripVertical } from "lucide-react";
 import { toast } from "sonner";
 import { DateTimePicker } from "@/shared/ui/date-time-picker";
-import { withApiBase } from "@/shared/config/api";
+import { normalizeMediaUrl, withApiBase } from "@/shared/config/api";
 
 type Event = {
   id: number;
@@ -158,7 +158,7 @@ export const CreateEventModal = ({ isOpen, onClose }: CreateEventModalProps) => 
         }
 
         const { urls } = await uploadRes.json();
-        const uploadedUrl = urls[0];
+        const uploadedUrl = normalizeMediaUrl(urls[0]) || urls[0];
 
         // Валидируем, что URL реально грузится как изображение
         const isValid = await validateImageUrl(uploadedUrl);

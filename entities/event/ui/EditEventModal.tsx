@@ -12,7 +12,7 @@ import { Upload, X, ChevronLeft, ChevronRight, GripVertical } from "lucide-react
 import { toast } from "sonner";
 import { GET_ALL_EVENTS, GET_EVENT } from "../model/queries";
 import { DateTimePicker } from "@/shared/ui/date-time-picker";
-import { withApiBase } from "@/shared/config/api";
+import { normalizeMediaUrl, withApiBase } from "@/shared/config/api";
 
 // Тип для файла изображения (локальный или уже загруженный)
 type ImageFile = {
@@ -79,7 +79,9 @@ export const EditEventModal = ({ isOpen, onClose, eventId, eventName, initialDat
       description: initialData.description
     });
     // Собираем уникальные URL (imageUrl + imageUrls)
-    const urls = [initialData.imageUrl, ...(initialData.imageUrls || [])].filter(Boolean);
+    const urls = [initialData.imageUrl, ...(initialData.imageUrls || [])]
+      .map((url) => normalizeMediaUrl(url))
+      .filter((url): url is string => Boolean(url));
     const uniqueUrls = Array.from(new Set(urls));
     setSelectedFiles(
       uniqueUrls.map((url, idx) => ({
@@ -167,7 +169,7 @@ export const EditEventModal = ({ isOpen, onClose, eventId, eventName, initialDat
           throw new Error(`Ошибка загрузки файла "${file.name}"`);
         }
         const { urls } = await uploadRes.json();
-        const uploadedUrl = urls[0];
+        const uploadedUrl = normalizeMediaUrl(urls[0]) || urls[0];
         const isValid = await validateImageUrl(uploadedUrl);
         if (!isValid) {
           toast.error(`Изображение "${file.name}" не удалось отобразить`);

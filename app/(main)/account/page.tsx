@@ -18,7 +18,7 @@ import { useAuthStore } from "@/features/auth/model/auth.store";
 import { Modal } from "@/shared/ui/modal";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { formatDate, formatDateTimeRu } from "@/shared/lib/date/formatDate";
-import { withApiBase } from "@/shared/config/api";
+import { normalizeMediaUrl, withApiBase } from "@/shared/config/api";
 
 export default function Account() {
   const { data: meData, loading, error, refetch } = useQuery(ME_QUERY, {
@@ -112,9 +112,10 @@ export default function Account() {
       });
       if (!uploadRes.ok) throw new Error("Ошибка загрузки файла");
       const { url } = await uploadRes.json();
+      const normalizedUrl = normalizeMediaUrl(url) || url;
 
       // 2. Привязка аватара к пользователю через GraphQL
-      await updateAvatar({ variables: { avatar: url } });
+      await updateAvatar({ variables: { avatar: normalizedUrl } });
       toast.success("Аватар обновлён!");
       refetch();
       setIsAvatarPopoverOpen(false);
@@ -184,7 +185,7 @@ export default function Account() {
                 >
                   {avatar ? (
                     <Image
-                      src={avatar}
+                      src={normalizeMediaUrl(avatar) || avatar}
                       alt="Аватар пользователя"
                       fill
                       className="rounded-full object-cover"

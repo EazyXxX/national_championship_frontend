@@ -4,6 +4,7 @@ import { GET_MY_JUDGE_EVENTS } from "@/entities/event/model/queries";
 import { useQuery } from "@apollo/client";
 import { EventCard } from "@/entities/event/ui/EventCard";
 import { useMe } from "@/shared/hooks/useMe";
+import { normalizeMediaUrl } from "@/shared/config/api";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
@@ -84,13 +85,7 @@ const AdminPage = () => {
  const completedEvents = events.filter((event: Event) => event.isOver);
 
  const getImageUrl = (url: string | null) => {
-  if (!url) return "/pankr_mock.png";
-
-  if (url.startsWith('http://') || url.startsWith('https://')) {
-   return url;
-  }
-
-  return url.startsWith('/') ? url : `/${url}`;
+  return normalizeMediaUrl(url) || "/pankr_mock.png";
  };
 
  const renderEventCard = (event: Event, index: number) => (

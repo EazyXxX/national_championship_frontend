@@ -13,17 +13,21 @@ import { Button } from "@/shared/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { usePermissionsStore } from "@/entities/user/permissions/store/permissionsStore";
 import { useMe } from "@/shared/hooks/useMe";
+import { normalizeMediaUrl } from "@/shared/config/api";
 
 const DEFAULT_IMAGE = "/pankr_mock.png";
 
+const hasValidImageExtension = (path: string): boolean => {
+  return /\.(jpg|jpeg|png|webp)(\?.*)?$/i.test(path);
+};
+
 const isValidImageUrl = (url: string): boolean => {
+  if (url.startsWith("/")) {
+    return hasValidImageExtension(url);
+  }
   try {
     const parsedUrl = new URL(url);
-    return parsedUrl.protocol.startsWith('http') &&
-      (parsedUrl.pathname.endsWith('.jpg') ||
-        parsedUrl.pathname.endsWith('.jpeg') ||
-        parsedUrl.pathname.endsWith('.png') ||
-        parsedUrl.pathname.endsWith('.webp'));
+    return parsedUrl.protocol.startsWith("http") && hasValidImageExtension(parsedUrl.pathname);
   } catch {
     return false;
   }
@@ -34,7 +38,8 @@ export const EventCard = ({ event, priority }: EventCardProps & { priority?: boo
   const { data: meData } = useMe();
   const isAdmin = Boolean(meData?.me?.isAdmin);
   const [imgSrc, setImgSrc] = useState(() => {
-    return isValidImageUrl(event.imageUrl) ? event.imageUrl : DEFAULT_IMAGE;
+    const normalized = normalizeMediaUrl(event.imageUrl);
+    return normalized && isValidImageUrl(normalized) ? normalized : DEFAULT_IMAGE;
   });
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);

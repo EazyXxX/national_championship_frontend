@@ -4,6 +4,7 @@ import { useQuery } from "@apollo/client";
 import Image from "next/image";
 import { formatDate } from "@/shared/lib/date/formatDate";
 import { GET_USER } from "@/entities/user/model/queries";
+import { normalizeMediaUrl } from "@/shared/config/api";
 
 const UserProfile = () => {
  const params = useParams();
@@ -52,7 +53,7 @@ const UserProfile = () => {
        <div className="flex items-center space-x-6">
         <div className="relative w-24 h-24 rounded-full overflow-hidden border-4 border-white dark:border-gray-800 shadow-lg">
          <Image
-          src={user.avatar || '/pankr_mock.png'}
+          src={normalizeMediaUrl(user.avatar) || '/pankr_mock.png'}
           alt={user.name}
           fill
           className="object-cover"

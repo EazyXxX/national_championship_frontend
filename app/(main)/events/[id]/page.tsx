@@ -15,17 +15,21 @@ import { usePermissionsStore } from "@/entities/user/permissions/store/permissio
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
 import { EditEventModal } from "@/entities/event/ui/EditEventModal";
 import { useMe } from "@/shared/hooks/useMe";
+import { normalizeMediaUrl } from "@/shared/config/api";
 
 const DEFAULT_IMAGE = "/pankr_mock.png";
 
+const hasValidImageExtension = (path: string): boolean => {
+   return /\.(jpg|jpeg|png|webp)(\?.*)?$/i.test(path);
+};
+
 const isValidImageUrl = (url: string): boolean => {
+   if (url.startsWith("/")) {
+      return hasValidImageExtension(url);
+   }
    try {
       const parsedUrl = new URL(url);
-      return parsedUrl.protocol.startsWith('http') &&
-         (parsedUrl.pathname.endsWith('.jpg') ||
-            parsedUrl.pathname.endsWith('.jpeg') ||
-            parsedUrl.pathname.endsWith('.png') ||
-            parsedUrl.pathname.endsWith('.webp'));
+      return parsedUrl.protocol.startsWith("http") && hasValidImageExtension(parsedUrl.pathname);
    } catch {
       return false;
    }
@@ -65,12 +69,14 @@ const Event = () => {
    // Получаем все изображения события (нужно для hasMultipleImages)
    const event = eventData?.event;
    const getEventImages = () => {
-      const imgs = event?.imageUrls || [];
-      const validImgs = imgs.filter(isValidImageUrl);
-      if (validImgs.length > 0) {
-         return validImgs;
+      const imgs = (event?.imageUrls || [])
+         .map((url) => normalizeMediaUrl(url))
+         .filter((url): url is string => Boolean(url))
+         .filter(isValidImageUrl);
+      if (imgs.length > 0) {
+         return imgs;
       }
-      const mainImage = event?.imageUrl;
+      const mainImage = normalizeMediaUrl(event?.imageUrl);
       if (mainImage && isValidImageUrl(mainImage)) {
          return [mainImage];
       }
@@ -415,7 +421,7 @@ const Event = () => {
                      >
                         <div className="relative w-12 h-12 rounded-full overflow-hidden">
                            <Image
-                              src={participant.avatar || '/pankr_mock.png'}
+                              src={normalizeMediaUrl(participant.avatar) || '/pankr_mock.png'}
                               alt={participant.name}
                               fill
                               className="object-cover"

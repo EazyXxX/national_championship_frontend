@@ -6,3 +6,30 @@ export const withApiBase = (path: string) => {
 };
 
 export const GRAPHQL_URL = withApiBase("/graphql");
+
+const LOCALHOST_PATTERN = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i;
+const UPLOADS_PATTERN = /^\/?uploads\//i;
+
+export const normalizeMediaUrl = (url?: string | null): string | null => {
+  if (!url) {
+    return null;
+  }
+
+  const trimmed = url.trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+    if (API_BASE_URL && LOCALHOST_PATTERN.test(trimmed)) {
+      return trimmed.replace(LOCALHOST_PATTERN, API_BASE_URL);
+    }
+    return trimmed;
+  }
+
+  if (UPLOADS_PATTERN.test(trimmed)) {
+    return withApiBase(trimmed);
+  }
+
+  return trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+};

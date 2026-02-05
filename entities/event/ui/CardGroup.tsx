@@ -5,6 +5,7 @@ import { useQuery, useApolloClient } from "@apollo/client";
 import { CreateEventCard } from "./CreateEventCard";
 import { usePermissionsStore } from "@/entities/user/permissions/store/permissionsStore";
 import { useMe } from "@/shared/hooks/useMe";
+import { normalizeMediaUrl } from "@/shared/config/api";
 import { useEffect, useMemo, useState } from "react";
 
 export type Event = {
@@ -58,13 +59,7 @@ const CardGroup = () => {
   }
 
   const getImageUrl = (url: string | null) => {
-    if (!url) return "/pankr_mock.png";
-
-    if (url.startsWith('http://') || url.startsWith('https://')) {
-      return url;
-    }
-
-    return url.startsWith('/') ? url : `/${url}`;
+    return normalizeMediaUrl(url) || "/pankr_mock.png";
   };
 
   return (
