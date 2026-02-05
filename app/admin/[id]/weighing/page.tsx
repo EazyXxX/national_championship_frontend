@@ -114,7 +114,6 @@ export default function WeighingPage() {
   const [allRegistrationsSearchQuery, setAllRegistrationsSearchQuery] = useState("");
   const [paymentSortOrder, setPaymentSortOrder] = useState<"asc" | "desc" | null>(null);
   const [weighedPaymentSortOrder, setWeighedPaymentSortOrder] = useState<"asc" | "desc" | null>(null);
-  const [selectedEventRegistrationId, setSelectedEventRegistrationId] = useState<string | null>(null);
   const [visibleAllRegistrationsCount, setVisibleAllRegistrationsCount] = useState(10);
   const [visibleRegistrationsCount, setVisibleRegistrationsCount] = useState(10);
   const allRegistrationsScrollRef = useRef<HTMLDivElement>(null);
@@ -142,6 +141,7 @@ export default function WeighingPage() {
   });
   const [editFoundCategory, setEditFoundCategory] = useState<WeightCategory | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const getErrorMessage = (error: unknown) => (error instanceof Error ? error.message : "Неизвестная ошибка");
 
   // GraphQL queries and mutations
   const { data: registrationsData, loading: registrationsLoading, refetch: registrationsRefetch } = useQuery<{
@@ -165,9 +165,6 @@ export default function WeighingPage() {
   const [updateParticipant, { loading: updatingParticipant }] = useMutation(UPDATE_PARTICIPANT);
   const [updateCompetitionRegistration, { loading: updatingRegistration }] = useMutation(UPDATE_COMPETITION_REGISTRATION, {
     refetchQueries: [{ query: GET_COMPETITION_REGISTRATIONS_BY_EVENT, variables: { eventId } }],
-  });
-  const [deleteEventRegistration] = useMutation(DELETE_EVENT_REGISTRATION, {
-    refetchQueries: [{ query: GET_EVENT_REGISTRATIONS_BY_EVENT, variables: { eventId } }],
   });
   const [unregisterFromCompetition, { loading: deletingRegistration }] = useMutation(UNREGISTER_FROM_COMPETITION, {
     refetchQueries: [
@@ -493,12 +490,11 @@ export default function WeighingPage() {
         disciplineName: savedDisciplineName,
       });
       setFoundCategory(null);
-      setSelectedEventRegistrationId(null);
 
       // Обновляем список взвешенных (список зарегистрированных обновится автоматически через фильтрацию)
       await registrationsRefetch();
-    } catch (error: any) {
-      toast.error("Ошибка при регистрации: " + (error.message || "Неизвестная ошибка"));
+    } catch (error: unknown) {
+      toast.error("Ошибка при регистрации: " + getErrorMessage(error));
     }
   };
 
@@ -564,8 +560,8 @@ export default function WeighingPage() {
       // Обновляем списки
       await registrationsRefetch();
       await eventRegistrationsRefetch();
-    } catch (error: any) {
-      toast.error("Ошибка при удалении: " + (error.message || "Неизвестная ошибка"));
+    } catch (error: unknown) {
+      toast.error("Ошибка при удалении: " + getErrorMessage(error));
     }
   };
 
@@ -625,8 +621,8 @@ export default function WeighingPage() {
       toast.success("Данные спортсмена успешно обновлены");
       setEditingRegistration(null);
       setEditFoundCategory(null);
-    } catch (error: any) {
-      toast.error("Ошибка при обновлении: " + (error.message || "Неизвестная ошибка"));
+    } catch (error: unknown) {
+      toast.error("Ошибка при обновлении: " + getErrorMessage(error));
     }
   };
 

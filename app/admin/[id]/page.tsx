@@ -15,6 +15,18 @@ import { Modal } from '@/shared/ui/modal';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { InfoIcon, Loader2, Trash2, Info } from 'lucide-react';
 
+type BracketItem = {
+  id: string;
+  bracketSize: number;
+  startTime?: string | null;
+  weightCategory: {
+    discipline: { displayName: string };
+    ageGroup: { name: string };
+    gender: 'MALE' | 'FEMALE';
+    label: string;
+  };
+};
+
 export default function EventAdminPage() {
   const params = useParams();
   const eventId = params?.id as string;
@@ -169,7 +181,7 @@ export default function EventAdminPage() {
           <Alert className="mb-6">
             <InfoIcon className="h-4 w-4" />
             <AlertDescription>
-              Сетки еще не сформированы. Нажмите кнопку "Сформировать сетки" для создания турнирных сеток.
+              Сетки еще не сформированы. Нажмите кнопку &quot;Сформировать сетки&quot; для создания турнирных сеток.
             </AlertDescription>
           </Alert>
         )}
@@ -182,7 +194,7 @@ export default function EventAdminPage() {
 
         {!loading && brackets.length > 0 && (
           <div className="space-y-8">
-            {brackets.map((bracket: any) => (
+            {brackets.map((bracket: BracketItem) => (
               <div
                 key={bracket.id}
                 className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6"

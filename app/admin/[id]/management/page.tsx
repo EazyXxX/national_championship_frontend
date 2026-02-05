@@ -65,7 +65,7 @@ export default function ManagementPage() {
     variables: { eventId },
     skip: !eventId,
   });
-  const { data: judgesData, loading: judgesLoading, refetch: refetchJudges } = useQuery(GET_JUDGES, {
+  const { data: judgesData, loading: judgesLoading } = useQuery(GET_JUDGES, {
     skip: !eventId,
   });
   const { data: eventJudgesData, loading: eventJudgesLoading, refetch: refetchEventJudges } = useQuery(
@@ -83,6 +83,8 @@ export default function ManagementPage() {
   const [removeJudgeFromEvent] = useMutation(REMOVE_JUDGE_FROM_EVENT);
   const [assignJudgeToMat] = useMutation(ASSIGN_JUDGE_TO_MAT);
   const [removeJudgeFromMat] = useMutation(REMOVE_JUDGE_FROM_MAT);
+
+  const getErrorMessage = (error: unknown) => (error instanceof Error ? error.message : "Неизвестная ошибка");
 
   // Состояния для модалок
   const [matDialogOpen, setMatDialogOpen] = useState(false);
@@ -138,8 +140,8 @@ export default function ManagementPage() {
       setMatDialogOpen(false);
       setMatFormData({ name: "", number: 1 });
       refetchMats();
-    } catch (error: any) {
-      toast.error(error.message || "Ошибка при создании ковра");
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error) || "Ошибка при создании ковра");
     }
   };
 
@@ -158,8 +160,8 @@ export default function ManagementPage() {
       setEditingMat(null);
       setMatFormData({ name: "", number: 1 });
       refetchMats();
-    } catch (error: any) {
-      toast.error(error.message || "Ошибка при обновлении ковра");
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error) || "Ошибка при обновлении ковра");
     }
   };
 
@@ -169,8 +171,8 @@ export default function ManagementPage() {
       await deleteMat({ variables: { id: matId } });
       toast.success("Ковёр успешно удалён");
       refetchMats();
-    } catch (error: any) {
-      toast.error(error.message || "Ошибка при удалении ковра");
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error) || "Ошибка при удалении ковра");
     }
   };
 
@@ -206,8 +208,8 @@ export default function ManagementPage() {
       setJudgesEventDialogOpen(false);
       refetchEventJudges();
       refetchMats(); // Обновляем ковры, так как там отображаются судьи
-    } catch (error: any) {
-      toast.error(error.message || "Ошибка при назначении судей");
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error) || "Ошибка при назначении судей");
     }
   };
 
@@ -238,8 +240,8 @@ export default function ManagementPage() {
       setJudgesMatDialogOpen(false);
       setSelectedMat(null);
       refetchMats();
-    } catch (error: any) {
-      toast.error(error.message || "Ошибка при назначении судей");
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error) || "Ошибка при назначении судей");
     }
   };
 

@@ -194,13 +194,15 @@ export default function JudgeFightPage() {
   const canPause = isFightRunning;
   const canResume = isFightPaused;
 
+  const getErrorMessage = (err: unknown) => (err instanceof Error ? err.message : "Неизвестная ошибка");
+
   const handleStartFight = async () => {
     try {
       await startFight({ variables: { id: fightId } });
       toast.success('Бой начат');
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error('Ошибка при запуске боя', {
-        description: err.message || 'Не удалось начать бой',
+        description: getErrorMessage(err),
       });
     }
   };
@@ -209,9 +211,9 @@ export default function JudgeFightPage() {
     try {
       await completeFight({ variables: { id: fightId } });
       toast.success('Бой завершен');
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error('Ошибка при завершении боя', {
-        description: err.message || 'Не удалось завершить бой',
+        description: getErrorMessage(err),
       });
     }
   };
@@ -220,9 +222,9 @@ export default function JudgeFightPage() {
     try {
       await startOvertime({ variables: { fightId } });
       toast.success('Экстра время добавлено');
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error('Ошибка при добавлении экстра времени', {
-        description: err.message || 'Не удалось добавить экстра время',
+        description: getErrorMessage(err),
       });
     }
   };
@@ -231,9 +233,9 @@ export default function JudgeFightPage() {
     try {
       await pauseFight({ variables: { id: fightId } });
       toast.success('Бой поставлен на паузу');
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error('Ошибка при постановке на паузу', {
-        description: err.message || 'Не удалось поставить бой на паузу',
+        description: getErrorMessage(err),
       });
     }
   };
@@ -242,9 +244,9 @@ export default function JudgeFightPage() {
     try {
       await resumeFight({ variables: { id: fightId } });
       toast.success('Бой возобновлен');
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error('Ошибка при возобновлении боя', {
-        description: err.message || 'Не удалось возобновить бой',
+        description: getErrorMessage(err),
       });
     }
   };

@@ -1,6 +1,6 @@
 'use client'
 import { GET_EVENT, GET_EVENT_PARTICIPANTS, GET_EVENT_REGISTRATIONS_BY_EVENT } from "@/entities/event/model/queries";
-import { REGISTER_FOR_EVENT, UNREGISTER_FROM_EVENT, UPDATE_EVENT_REGISTRATION } from "@/entities/event/model/mutations";
+import { REGISTER_FOR_EVENT, UNREGISTER_FROM_EVENT } from "@/entities/event/model/mutations";
 import { EventParticipant } from "@/entities/event/model/types";
 import { useQuery, useMutation } from "@apollo/client";
 import React, { useState, useEffect, useRef } from "react";
@@ -61,6 +61,11 @@ const Event = () => {
 
    const { data: meData } = useMe();
 
+   type EventRegistration = {
+      user: { id: string };
+      isPaid: boolean;
+   };
+
    const { isAuth } = usePermissionsStore();
    const isAdmin = Boolean(meData?.me?.isAdmin);
    const isSuperAdmin = Boolean(meData?.me?.isSuperAdmin);
@@ -71,7 +76,7 @@ const Event = () => {
    const getEventImages = () => {
       const imgs = (event?.imageUrls || [])
          .map((url: string) => normalizeMediaUrl(url))
-         .filter((url): url is string => Boolean(url))
+         .filter((url: string | null): url is string => Boolean(url))
          .filter(isValidImageUrl);
       if (imgs.length > 0) {
          return imgs;
@@ -121,7 +126,6 @@ const Event = () => {
       }
    });
 
-
    // useEffect должен быть до любого return!
    useEffect(() => {
       const handleKeyDown = (e: KeyboardEvent) => {
@@ -152,7 +156,7 @@ const Event = () => {
 
    // Находим EventRegistration текущего пользователя
    const userEventRegistration = eventRegistrationsData?.eventRegistrationsByEvent?.find(
-      (reg: any) => reg.user.id === currentUserId
+      (reg: EventRegistration) => reg.user.id === currentUserId
    );
 
    // Показываем кнопку оплаты, если пользователь зарегистрирован и регистрация не оплачена
@@ -210,7 +214,6 @@ const Event = () => {
          </div>
       );
    }
-
 
    const handleImageModalClick = (e: React.MouseEvent) => {
       if (e.target === e.currentTarget) {

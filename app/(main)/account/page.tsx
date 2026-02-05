@@ -20,6 +20,15 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { formatDate, formatDateTimeRu } from "@/shared/lib/date/formatDate";
 import { normalizeMediaUrl, withApiBase } from "@/shared/config/api";
 
+type RegistrationItem = {
+  event?: {
+    id: string;
+    title: string;
+    date: string;
+    location: string;
+  };
+};
+
 export default function Account() {
   const { data: meData, loading, error, refetch } = useQuery(ME_QUERY, {
     fetchPolicy: "cache-and-network",
@@ -302,7 +311,7 @@ export default function Account() {
             <p className="text-gray-500 dark:text-gray-400">Вы пока не зарегистрированы ни на одно событие.</p>
           ) : (
             <ul className="divide-y divide-gray-200 dark:divide-gray-700">
-              {registrations.map((reg: any) => {
+              {registrations.map((reg: RegistrationItem) => {
                 if (!reg.event) return null;
                 return (
                   <li
