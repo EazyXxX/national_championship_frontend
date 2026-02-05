@@ -19,6 +19,38 @@ type BracketItem = {
   id: string;
   bracketSize: number;
   startTime?: string | null;
+  fights: Array<{
+    id: string;
+    round: number;
+    position: number;
+    isFinal: boolean;
+    participant1: {
+      id: string;
+      firstName: string;
+      lastName: string;
+      middleName?: string | null;
+    } | null;
+    participant2: {
+      id: string;
+      firstName: string;
+      lastName: string;
+      middleName?: string | null;
+    } | null;
+    winner: {
+      id: string;
+      firstName: string;
+      lastName: string;
+      middleName?: string | null;
+    } | null;
+    isBye: boolean;
+    scheduledTime: string | null;
+    status: string;
+    mat: {
+      id: string;
+      name: string;
+      number: number;
+    } | null;
+  }>;
   weightCategory: {
     discipline: { displayName: string };
     ageGroup: { name: string };
