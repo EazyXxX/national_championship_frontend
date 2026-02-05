@@ -109,7 +109,7 @@ export const EventCard = ({ event, priority }: EventCardProps & { priority?: boo
               </div>
             </Link>
           </div>
-          <Link className="mt-6 w-fit" href={`/events/${event.link}`} key={event.id + 1} suppressHydrationWarning>
+          <Link className="mt-6 w-fit" href={event.link} key={event.id + 1} suppressHydrationWarning>
             <CardTitle suppressHydrationWarning>{event.title}</CardTitle>
           </Link>
         </CardHeader>
