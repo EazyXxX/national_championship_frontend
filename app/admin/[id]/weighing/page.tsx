@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useParams } from "next/navigation";
 import { useQuery, useMutation, useLazyQuery } from "@apollo/client";
 import { Button } from "@/shared/ui/button";
@@ -12,7 +12,6 @@ import { toast } from "sonner";
 import { DISCIPLINES, FIND_WEIGHT_CATEGORY, GET_COMPETITION_REGISTRATIONS_BY_EVENT } from "@/entities/participant/model/queries";
 import { CREATE_PARTICIPANT, REGISTER_FOR_COMPETITION, UPDATE_PARTICIPANT, UPDATE_COMPETITION_REGISTRATION, UNREGISTER_FROM_COMPETITION } from "@/entities/participant/model/mutations";
 import { GET_EVENT_REGISTRATIONS_BY_EVENT } from "@/entities/event/model/queries";
-import { DELETE_EVENT_REGISTRATION } from "@/entities/event/model/mutations";
 import { formatDate } from "@/shared/lib/date/formatDate";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { Search, Edit, ArrowUpDown, Check, Trash2 } from "lucide-react";
@@ -236,7 +235,7 @@ export default function WeighingPage() {
   };
 
   // Определяет, оплачен ли EventRegistration (сопоставляет с CompetitionRegistration)
-  const getEventRegistrationPaymentStatus = (eventReg: EventRegistration): boolean => {
+  const getEventRegistrationPaymentStatus = useCallback((eventReg: EventRegistration): boolean => {
     if (!registrationsData?.competitionRegistrationsByEvent) return false;
 
     const userEmail = eventReg.user.email?.toLowerCase();
@@ -273,7 +272,7 @@ export default function WeighingPage() {
     });
 
     return matchingCompReg?.isPaid || false;
-  };
+  }, [registrationsData]);
 
   // Computed values
   const filteredRegistrations = useMemo(() => {
@@ -402,7 +401,7 @@ export default function WeighingPage() {
     }
 
     return filtered;
-  }, [eventRegistrationsData, registrationsData, allRegistrationsSearchQuery, paymentSortOrder]);
+  }, [eventRegistrationsData, registrationsData, allRegistrationsSearchQuery, paymentSortOrder, getEventRegistrationPaymentStatus]);
 
   const displayedAllRegistrations = useMemo(() => {
     return filteredAllRegistrations.slice(0, visibleAllRegistrationsCount);
@@ -658,9 +657,6 @@ export default function WeighingPage() {
       organization: registration.user.organization || "",
       gender: registration.user.gender || "",
     });
-
-    // Сохраняем ID регистрации для последующего удаления
-    setSelectedEventRegistrationId(registration.id);
 
     toast.success("Данные пользователя перенесены в форму");
   };
