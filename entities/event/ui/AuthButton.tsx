@@ -53,7 +53,7 @@ const AuthButton = () => {
           open={isOpen}
           onOpenChange={setIsOpen}
           title="Авторизация"
-          contentClassName="sm:max-w-[550px] h-[580px] justify-items-start block"
+          contentClassName="sm:max-w-[550px] h-auto justify-items-start block"
           headerClassName="mb-6"
           trigger={
             <Button variant="headerButton">
