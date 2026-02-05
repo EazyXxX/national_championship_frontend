@@ -6,7 +6,8 @@
     "dev": "next dev -p 4000 --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "prod": "npm run build && pm2 start npm -- start"
   },
   "dependencies": {
     "@apollo/client": "^3.13.8",
