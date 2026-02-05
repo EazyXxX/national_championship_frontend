@@ -70,7 +70,7 @@ const Event = () => {
    const event = eventData?.event;
    const getEventImages = () => {
       const imgs = (event?.imageUrls || [])
-         .map((url) => normalizeMediaUrl(url))
+         .map((url: string) => normalizeMediaUrl(url))
          .filter((url): url is string => Boolean(url))
          .filter(isValidImageUrl);
       if (imgs.length > 0) {
