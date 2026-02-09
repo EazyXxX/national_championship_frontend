@@ -7,6 +7,7 @@ import { usePermissionsStore } from "@/entities/user/permissions/store/permissio
 import { useMe } from "@/shared/hooks/useMe";
 import { normalizeMediaUrl } from "@/shared/config/api";
 import { useEffect, useMemo, useState } from "react";
+import { Loader } from "@/shared/ui/loader";
 
 export type Event = {
   id: string;
@@ -51,7 +52,11 @@ const CardGroup = () => {
   }, [data]);
 
   if (loading) {
-    return <div>Загрузка событий...</div>;
+    return (
+      <div className="flex justify-center items-center py-12">
+        <Loader size="lg" label="Загрузка событий..." />
+      </div>
+    );
   }
 
   if (error) {

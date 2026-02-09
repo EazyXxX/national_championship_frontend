@@ -10,6 +10,7 @@ import { useMutation, useApolloClient } from "@apollo/client";
 import { UPDATE_EVENT } from "../model/mutations";
 import { Upload, X, ChevronLeft, ChevronRight, GripVertical } from "lucide-react";
 import { toast } from "sonner";
+import { Loader } from "@/shared/ui/loader";
 import { GET_ALL_EVENTS, GET_EVENT } from "../model/queries";
 import { DateTimePicker } from "@/shared/ui/date-time-picker";
 import { normalizeMediaUrl, withApiBase } from "@/shared/config/api";
@@ -337,7 +338,13 @@ export const EditEventModal = ({ isOpen, onClose, eventId, eventName, initialDat
             >
               <Upload className="w-8 h-8 mx-auto text-gray-400 mb-2" />
               <p className="text-sm text-gray-500 dark:text-gray-400">
-                {isUploading ? "Загрузка..." : "Нажмите для выбора изображений"}
+                {isUploading ? (
+                  <span className="inline-flex items-center gap-2">
+                    <Loader size="sm" label="Загрузка..." />
+                  </span>
+                ) : (
+                  "Нажмите для выбора изображений"
+                )}
               </p>
               <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
                 JPG, PNG до 5MB (максимум 5 файлов)

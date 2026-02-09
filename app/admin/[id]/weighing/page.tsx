@@ -15,6 +15,7 @@ import { GET_EVENT_REGISTRATIONS_BY_EVENT } from "@/entities/event/model/queries
 import { formatDate } from "@/shared/lib/date/formatDate";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { Search, Edit, ArrowUpDown, Check, Trash2 } from "lucide-react";
+import { Loader } from "@/shared/ui/loader";
 import { DatePicker } from "@/shared/ui/date-picker";
 import { Modal } from "@/shared/ui/modal";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
@@ -922,7 +923,9 @@ export default function WeighingPage() {
         </CardHeader>
         <CardContent>
           {eventRegistrationsLoading ? (
-            <p className="text-center text-gray-500 py-4">Загрузка...</p>
+            <div className="flex justify-center py-4">
+              <Loader size="md" label="Загрузка..." />
+            </div>
           ) : eventRegistrationsData?.eventRegistrationsByEvent && eventRegistrationsData.eventRegistrationsByEvent.length > 0 ? (
             <>
               <div className="relative mb-4">
@@ -1041,7 +1044,9 @@ export default function WeighingPage() {
         </CardHeader>
         <CardContent>
           {registrationsLoading ? (
-            <p className="text-center text-gray-500 py-4">Загрузка...</p>
+            <div className="flex justify-center py-4">
+              <Loader size="md" label="Загрузка..." />
+            </div>
           ) : registrationsData?.competitionRegistrationsByEvent && registrationsData.competitionRegistrationsByEvent.length > 0 ? (
             <>
               <div className="relative mb-4">

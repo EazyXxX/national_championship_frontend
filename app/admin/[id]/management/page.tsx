@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { toast } from "sonner";
 import { Plus, Edit, Trash2, Users, Settings } from "lucide-react";
+import { Loader } from "@/shared/ui/loader";
 import { Modal } from "@/shared/ui/modal";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { useMe } from "@/shared/hooks/useMe";
@@ -253,8 +254,8 @@ export default function ManagementPage() {
 
   if (meLoading || matsLoading || judgesLoading || eventJudgesLoading) {
     return (
-      <div className="p-8">
-        <p>Загрузка...</p>
+      <div className="p-8 flex justify-center items-center min-h-[40vh]">
+        <Loader size="lg" label="Загрузка..." />
       </div>
     );
   }

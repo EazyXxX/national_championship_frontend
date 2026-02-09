@@ -8,6 +8,7 @@ import IdDocumentUploader from "@/entities/user/ui/IdDocumentUploader";
 import { toast } from "sonner";
 import Image from "next/image";
 import { Pencil, User, Upload, Trash2, Calendar, MapPin } from "lucide-react";
+import { Loader } from "@/shared/ui/loader";
 import { DatePicker } from "@/shared/ui/date-picker";
 import { useRouter } from "next/navigation";
 import { Button } from "@/shared/ui/button";
@@ -96,7 +97,13 @@ export default function Account() {
     return orgChanged || genderChanged || dateChanged;
   }, [organization, originalOrganization, gender, originalGender, dateOfBirth, originalDateOfBirth]);
 
-  if (loading && !meData?.me) return <main>Загрузка профиля...</main>;
+  if (loading && !meData?.me) {
+    return (
+      <main className="flex justify-center items-center min-h-[50vh]">
+        <Loader size="lg" label="Загрузка профиля..." />
+      </main>
+    );
+  }
   if (error) return <main>Ошибка: {error.message}</main>;
   if (!meData?.me) return <main>Нет данных о пользователе</main>;
 
@@ -306,7 +313,9 @@ export default function Account() {
         <div className="bg-white dark:bg-zinc-900 shadow-lg rounded-2xl p-8 w-full max-w-3xl mt-8">
           <h2 className="text-xl font-bold mb-6">Мои регистрации:</h2>
           {registrations === undefined ? (
-            <p className="text-gray-500 dark:text-gray-400">Загрузка регистраций...</p>
+            <div className="flex justify-center py-4">
+              <Loader size="md" label="Загрузка регистраций..." />
+            </div>
           ) : registrations.length === 0 ? (
             <p className="text-gray-500 dark:text-gray-400">Вы пока не зарегистрированы ни на одно событие.</p>
           ) : (
