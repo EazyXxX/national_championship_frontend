@@ -492,7 +492,7 @@ export default function JudgeFightPage() {
             {fight.participant1 ? (
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="text-left flex-1 min-w-0">
-                  <h1 className="text-4xl sm:text-5xl font-bold text-gray-900 dark:text-white mb-1">
+                  <h1 className="text-4xl sm:text-5xl font-bold text-gray-900 dark:text-white mb-5">
                     {fight.participant1.lastName} {fight.participant1.firstName}
                     {fight.participant1.middleName && ` ${fight.participant1.middleName}`}
                   </h1>
@@ -602,7 +602,7 @@ export default function JudgeFightPage() {
             {fight.participant2 ? (
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="text-left flex-1 min-w-0">
-                  <h1 className="text-4xl sm:text-5xl font-bold text-gray-900 dark:text-white mb-1">
+                  <h1 className="text-4xl sm:text-5xl font-bold text-gray-900 dark:text-white mb-5">
                     {fight.participant2.lastName} {fight.participant2.firstName}
                     {fight.participant2.middleName && ` ${fight.participant2.middleName}`}
                   </h1>
