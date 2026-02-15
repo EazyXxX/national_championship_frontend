@@ -5,7 +5,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useMe } from '@/shared/hooks/useMe';
 import { useEffect, useState, useRef } from 'react';
 import { GET_FIGHT } from '@/entities/bracket/model/queries';
-import { START_FIGHT, COMPLETE_FIGHT, START_OVERTIME, PAUSE_FIGHT, RESUME_FIGHT } from '@/entities/bracket/model/mutations';
+import { START_FIGHT, COMPLETE_FIGHT, START_OVERTIME, PAUSE_FIGHT, RESUME_FIGHT, UPDATE_FIGHT_SCORES } from '@/entities/bracket/model/mutations';
 import { Button } from '@/shared/ui/button';
 import { Loader2, ArrowLeft, Play, Square, Clock, Trophy, Pause, PlayCircle, Maximize2, Minimize2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -113,6 +113,9 @@ export default function JudgeFightPage() {
   const [resumeFight] = useMutation(RESUME_FIGHT, {
     refetchQueries: [{ query: GET_FIGHT, variables: { id: fightId } }],
   });
+  const [updateFightScores, { loading: updatingScores }] = useMutation(UPDATE_FIGHT_SCORES, {
+    refetchQueries: [{ query: GET_FIGHT, variables: { id: fightId } }],
+  });
 
   // Проверяем доступ только для судей
   useEffect(() => {
@@ -193,6 +196,8 @@ export default function JudgeFightPage() {
   const canStop = isFightRunning;
   const canPause = isFightRunning;
   const canResume = isFightPaused;
+  /** Очки можно менять во время боя и на паузе, но не до старта и не после завершения */
+  const canEditScores = isFightRunning || isFightPaused;
 
   const getErrorMessage = (err: unknown) => (err instanceof Error ? err.message : "Неизвестная ошибка");
 
@@ -246,6 +251,30 @@ export default function JudgeFightPage() {
       toast.success('Бой возобновлен');
     } catch (err: unknown) {
       toast.error('Ошибка при возобновлении боя', {
+        description: getErrorMessage(err),
+      });
+    }
+  };
+
+  const handleAdjustScore = async (participant: 'P1' | 'P2', delta: number) => {
+    const currentP1 = fight.participant1Score ?? 0;
+    const currentP2 = fight.participant2Score ?? 0;
+
+    const nextP1 = participant === 'P1' ? Math.max(0, currentP1 + delta) : currentP1;
+    const nextP2 = participant === 'P2' ? Math.max(0, currentP2 + delta) : currentP2;
+
+    try {
+      await updateFightScores({
+        variables: {
+          fightId,
+          participant1Score: nextP1,
+          participant2Score: nextP2,
+          participant1Submission: fight.participant1Submission,
+          participant2Submission: fight.participant2Submission,
+        },
+      });
+    } catch (err: unknown) {
+      toast.error('Ошибка при обновлении очков', {
         description: getErrorMessage(err),
       });
     }
@@ -383,38 +412,68 @@ export default function JudgeFightPage() {
       <div className="max-w-7xl mx-auto px-6 py-8">
         <div className="grid grid-cols-1 gap-6">
           {/* Участник 1 - сверху */}
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg border-2 border-gray-200 dark:border-gray-700 p-8">
+          <div className="bg-red-50 dark:bg-red-900/30 rounded-lg shadow-lg border-2 border-red-300 dark:border-red-700 p-8">
             {fight.participant1 ? (
-              <div className="text-center">
-                <div className="mb-4">
-                  <span className="text-sm text-gray-600 dark:text-gray-400 uppercase tracking-wide">
-                    Участник 1
-                  </span>
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="text-left flex-1 min-w-0">
+                  <h1 className="text-4xl sm:text-5xl font-bold text-gray-900 dark:text-white mb-1">
+                    {fight.participant1.lastName} {fight.participant1.firstName}
+                    {fight.participant1.middleName && ` ${fight.participant1.middleName}`}
+                  </h1>
+                  {fight.participant1.organization && (
+                    <p className="text-base text-red-700 dark:text-red-300 font-medium">
+                      {fight.participant1.organization}
+                    </p>
+                  )}
+                  {fight.winner?.id === fight.participant1.id && (
+                    <div className="flex items-center gap-2 text-green-600 dark:text-green-400 mt-3">
+                      <Trophy className="w-6 h-6" />
+                      <span className="text-lg font-semibold">Победитель</span>
+                    </div>
+                  )}
+                  {fight.participant1Submission && (
+                    <div className="mt-3">
+                      <span className="px-4 py-2 bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 rounded-full text-base font-semibold">
+                        Сдача
+                      </span>
+                    </div>
+                  )}
                 </div>
-                <h1 className="text-5xl font-bold text-gray-900 dark:text-white mb-2">
-                  {fight.participant1.lastName} {fight.participant1.firstName}
-                  {fight.participant1.middleName && ` ${fight.participant1.middleName}`}
-                </h1>
-                {fight.winner?.id === fight.participant1.id && (
-                  <div className="flex items-center justify-center gap-2 text-green-600 dark:text-green-400 mt-4">
-                    <Trophy className="w-6 h-6" />
-                    <span className="text-xl font-semibold">Победитель</span>
-                  </div>
-                )}
-                {fight.participant1Score > 0 && (
-                  <div className="mt-4">
-                    <span className="text-3xl font-bold text-[var(--main-red)] dark:text-[var(--main-red)]">
-                      Очки: {fight.participant1Score}
+
+                <div className="flex flex-col items-end gap-3 shrink-0">
+                  <div className="inline-flex items-center gap-2 rounded-lg bg-red-100/80 dark:bg-red-900/40 px-4 py-2">
+                    <span className="text-sm text-red-800 dark:text-red-200 font-medium">Очки</span>
+                    <span className="text-2xl font-bold text-red-900 dark:text-red-100 tabular-nums">
+                      {fight.participant1Score ?? 0}
                     </span>
                   </div>
-                )}
-                {fight.participant1Submission && (
-                  <div className="mt-4">
-                    <span className="px-4 py-2 bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 rounded-full text-lg font-semibold">
-                      Сдача
-                    </span>
+                  <div className="flex flex-wrap justify-end gap-2">
+                    {[1, 2, 3, 4].map((v) => (
+                      <Button
+                        key={`p1-plus-${v}`}
+                        size="sm"
+                        variant="outline"
+                        className="border-red-300 text-red-800 hover:bg-red-100 dark:border-red-600 dark:text-red-100 dark:hover:bg-red-900/60"
+                        disabled={updatingScores || !canEditScores}
+                        onClick={() => handleAdjustScore('P1', v)}
+                      >
+                        +{v}
+                      </Button>
+                    ))}
+                    {[1, 2, 3, 4].map((v) => (
+                      <Button
+                        key={`p1-minus-${v}`}
+                        size="sm"
+                        variant="outline"
+                        className="border-red-300 text-red-800 hover:bg-red-100 dark:border-red-600 dark:text-red-100 dark:hover:bg-red-900/60"
+                        disabled={updatingScores || !canEditScores}
+                        onClick={() => handleAdjustScore('P1', -v)}
+                      >
+                        -{v}
+                      </Button>
+                    ))}
                   </div>
-                )}
+                </div>
               </div>
             ) : (
               <div className="text-center py-12">
@@ -433,38 +492,68 @@ export default function JudgeFightPage() {
           </div>
 
           {/* Участник 2 - снизу */}
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg border-2 border-gray-200 dark:border-gray-700 p-8">
+          <div className="bg-blue-50 dark:bg-blue-900/30 rounded-lg shadow-lg border-2 border-blue-300 dark:border-blue-700 p-8">
             {fight.participant2 ? (
-              <div className="text-center">
-                <div className="mb-4">
-                  <span className="text-sm text-gray-600 dark:text-gray-400 uppercase tracking-wide">
-                    Участник 2
-                  </span>
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="text-left flex-1 min-w-0">
+                  <h1 className="text-4xl sm:text-5xl font-bold text-gray-900 dark:text-white mb-1">
+                    {fight.participant2.lastName} {fight.participant2.firstName}
+                    {fight.participant2.middleName && ` ${fight.participant2.middleName}`}
+                  </h1>
+                  {fight.participant2.organization && (
+                    <p className="text-base text-blue-700 dark:text-blue-300 font-medium">
+                      {fight.participant2.organization}
+                    </p>
+                  )}
+                  {fight.winner?.id === fight.participant2.id && (
+                    <div className="flex items-center gap-2 text-green-600 dark:text-green-400 mt-3">
+                      <Trophy className="w-6 h-6" />
+                      <span className="text-lg font-semibold">Победитель</span>
+                    </div>
+                  )}
+                  {fight.participant2Submission && (
+                    <div className="mt-3">
+                      <span className="px-4 py-2 bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 rounded-full text-base font-semibold">
+                        Сдача
+                      </span>
+                    </div>
+                  )}
                 </div>
-                <h1 className="text-5xl font-bold text-gray-900 dark:text-white mb-2">
-                  {fight.participant2.lastName} {fight.participant2.firstName}
-                  {fight.participant2.middleName && ` ${fight.participant2.middleName}`}
-                </h1>
-                {fight.winner?.id === fight.participant2.id && (
-                  <div className="flex items-center justify-center gap-2 text-green-600 dark:text-green-400 mt-4">
-                    <Trophy className="w-6 h-6" />
-                    <span className="text-xl font-semibold">Победитель</span>
-                  </div>
-                )}
-                {fight.participant2Score > 0 && (
-                  <div className="mt-4">
-                    <span className="text-3xl font-bold text-[var(--main-red)] dark:text-[var(--main-red)]">
-                      Очки: {fight.participant2Score}
+
+                <div className="flex flex-col items-end gap-3 shrink-0">
+                  <div className="inline-flex items-center gap-2 rounded-lg bg-blue-100/80 dark:bg-blue-900/40 px-4 py-2">
+                    <span className="text-sm text-blue-800 dark:text-blue-200 font-medium">Очки</span>
+                    <span className="text-2xl font-bold text-blue-900 dark:text-blue-100 tabular-nums">
+                      {fight.participant2Score ?? 0}
                     </span>
                   </div>
-                )}
-                {fight.participant2Submission && (
-                  <div className="mt-4">
-                    <span className="px-4 py-2 bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 rounded-full text-lg font-semibold">
-                      Сдача
-                    </span>
+                  <div className="flex flex-wrap justify-end gap-2">
+                    {[1, 2, 3, 4].map((v) => (
+                      <Button
+                        key={`p2-plus-${v}`}
+                        size="sm"
+                        variant="outline"
+                        className="border-blue-300 text-blue-800 hover:bg-blue-100 dark:border-blue-600 dark:text-blue-100 dark:hover:bg-blue-900/60"
+                        disabled={updatingScores || !canEditScores}
+                        onClick={() => handleAdjustScore('P2', v)}
+                      >
+                        +{v}
+                      </Button>
+                    ))}
+                    {[1, 2, 3, 4].map((v) => (
+                      <Button
+                        key={`p2-minus-${v}`}
+                        size="sm"
+                        variant="outline"
+                        className="border-blue-300 text-blue-800 hover:bg-blue-100 dark:border-blue-600 dark:text-blue-100 dark:hover:bg-blue-900/60"
+                        disabled={updatingScores || !canEditScores}
+                        onClick={() => handleAdjustScore('P2', -v)}
+                      >
+                        -{v}
+                      </Button>
+                    ))}
                   </div>
-                )}
+                </div>
               </div>
             ) : (
               <div className="text-center py-12">

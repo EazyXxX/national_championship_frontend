@@ -341,12 +341,14 @@ export const GET_FIGHT = gql`
         firstName
         lastName
         middleName
+        organization
       }
       participant2 {
         id
         firstName
         lastName
         middleName
+        organization
       }
       winner {
         id
