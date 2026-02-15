@@ -4,10 +4,10 @@ import { useQuery, useMutation } from '@apollo/client';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useMe } from '@/shared/hooks/useMe';
 import { useEffect, useState, useRef } from 'react';
-import { GET_FIGHT } from '@/entities/bracket/model/queries';
-import { START_FIGHT, COMPLETE_FIGHT, START_OVERTIME, PAUSE_FIGHT, RESUME_FIGHT, UPDATE_FIGHT_SCORES } from '@/entities/bracket/model/mutations';
+import { GET_FIGHT, GET_NEXT_FIGHT_BY_MAT } from '@/entities/bracket/model/queries';
+import { START_FIGHT, COMPLETE_FIGHT, ADD_FIGHT_TIME, PAUSE_FIGHT, RESUME_FIGHT, UPDATE_FIGHT_SCORES } from '@/entities/bracket/model/mutations';
 import { Button } from '@/shared/ui/button';
-import { Loader2, ArrowLeft, Play, Square, Clock, Trophy, Pause, PlayCircle, Maximize2, Minimize2 } from 'lucide-react';
+import { Loader2, ArrowLeft, ArrowRight, Play, Square, Trophy, Pause, PlayCircle, Maximize2, Minimize2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 // Компонент таймера
@@ -104,9 +104,6 @@ export default function JudgeFightPage() {
   const [completeFight] = useMutation(COMPLETE_FIGHT, {
     refetchQueries: [{ query: GET_FIGHT, variables: { id: fightId } }],
   });
-  const [startOvertime] = useMutation(START_OVERTIME, {
-    refetchQueries: [{ query: GET_FIGHT, variables: { id: fightId } }],
-  });
   const [pauseFight] = useMutation(PAUSE_FIGHT, {
     refetchQueries: [{ query: GET_FIGHT, variables: { id: fightId } }],
   });
@@ -114,6 +111,9 @@ export default function JudgeFightPage() {
     refetchQueries: [{ query: GET_FIGHT, variables: { id: fightId } }],
   });
   const [updateFightScores, { loading: updatingScores }] = useMutation(UPDATE_FIGHT_SCORES, {
+    refetchQueries: [{ query: GET_FIGHT, variables: { id: fightId } }],
+  });
+  const [addFightTime, { loading: addingTime }] = useMutation(ADD_FIGHT_TIME, {
     refetchQueries: [{ query: GET_FIGHT, variables: { id: fightId } }],
   });
 
@@ -130,6 +130,17 @@ export default function JudgeFightPage() {
     fetchPolicy: 'cache-and-network',
     pollInterval: 1000, // Обновляем каждую секунду для таймера
   });
+
+  const fight = data?.fight;
+  const isFightCompleted = fight?.status === 'COMPLETED';
+  const matId = fight?.mat?.id;
+
+  const { data: nextFightData } = useQuery(GET_NEXT_FIGHT_BY_MAT, {
+    variables: { matId: matId ?? '' },
+    skip: !matId || !isFightCompleted,
+    fetchPolicy: 'cache-and-network',
+  });
+  const nextFight = nextFightData?.nextFightByMat;
 
   if (meLoading) {
     return (
@@ -169,8 +180,6 @@ export default function JudgeFightPage() {
     );
   }
 
-  const fight = data?.fight;
-
   if (!fight) {
     return (
       <div className="p-8">
@@ -191,7 +200,6 @@ export default function JudgeFightPage() {
 
   const isFightRunning = fight.status === 'IN_PROGRESS';
   const isFightPaused = fight.status === 'PAUSED';
-  const isFightCompleted = fight.status === 'COMPLETED';
   const canStart = fight.status === 'SCHEDULED';
   const canStop = isFightRunning;
   const canPause = isFightRunning;
@@ -223,12 +231,12 @@ export default function JudgeFightPage() {
     }
   };
 
-  const handleAddOvertime = async () => {
+  const handleAddTime = async (seconds: number) => {
     try {
-      await startOvertime({ variables: { fightId } });
-      toast.success('Экстра время добавлено');
+      await addFightTime({ variables: { fightId, seconds } });
+      toast.success(`Добавлено ${seconds} сек`);
     } catch (err: unknown) {
-      toast.error('Ошибка при добавлении экстра времени', {
+      toast.error('Ошибка при добавлении времени', {
         description: getErrorMessage(err),
       });
     }
@@ -269,12 +277,40 @@ export default function JudgeFightPage() {
           fightId,
           participant1Score: nextP1,
           participant2Score: nextP2,
+          participant1Penalty: fight.participant1Penalty ?? 0,
+          participant2Penalty: fight.participant2Penalty ?? 0,
           participant1Submission: fight.participant1Submission,
           participant2Submission: fight.participant2Submission,
         },
       });
     } catch (err: unknown) {
       toast.error('Ошибка при обновлении очков', {
+        description: getErrorMessage(err),
+      });
+    }
+  };
+
+  const handleAdjustPenalty = async (participant: 'P1' | 'P2', delta: number) => {
+    const currentPen1 = fight.participant1Penalty ?? 0;
+    const currentPen2 = fight.participant2Penalty ?? 0;
+
+    const nextPen1 = participant === 'P1' ? Math.max(0, currentPen1 + delta) : currentPen1;
+    const nextPen2 = participant === 'P2' ? Math.max(0, currentPen2 + delta) : currentPen2;
+
+    try {
+      await updateFightScores({
+        variables: {
+          fightId,
+          participant1Score: fight.participant1Score ?? 0,
+          participant2Score: fight.participant2Score ?? 0,
+          participant1Penalty: nextPen1,
+          participant2Penalty: nextPen2,
+          participant1Submission: fight.participant1Submission,
+          participant2Submission: fight.participant2Submission,
+        },
+      });
+    } catch (err: unknown) {
+      toast.error('Ошибка при обновлении пенальти', {
         description: getErrorMessage(err),
       });
     }
@@ -299,15 +335,26 @@ export default function JudgeFightPage() {
       <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 shadow-sm sticky top-0 z-10">
         <div className="max-w-7xl mx-auto px-6 py-4">
           <div className="flex items-center justify-between mb-4">
-            <Button
-              onClick={() => router.push(`/admin/${eventId}/mats`)}
-              variant="ghost"
-              size="sm"
-              className="text-gray-600 dark:text-gray-400"
-            >
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              К коврам
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                onClick={() => router.push(`/admin/${eventId}/mats`)}
+                variant="ghost"
+                size="sm"
+                className="text-gray-600 dark:text-gray-400"
+              >
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                К коврам
+              </Button>
+              <Button
+                onClick={() => nextFight && router.push(`/admin/${eventId}/fights/${nextFight.id}${isFullscreen ? '?fullscreen=1' : ''}`)}
+                size="sm"
+                disabled={!isFightCompleted || !nextFight}
+                className="bg-[var(--main-red)] text-white hover:bg-[var(--main-red)] hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Следующий бой
+                <ArrowRight className="w-4 h-4 ml-2" />
+              </Button>
+            </div>
             <div className="text-center flex-1">
               <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
                 {categoryLabel}
@@ -360,28 +407,31 @@ export default function JudgeFightPage() {
                 Старт
               </Button>
 
-              {canPause && (
-                <Button
-                  onClick={handlePauseFight}
-                  disabled={isFightCompleted}
-                  className="bg-yellow-600 hover:bg-yellow-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
-                  size="lg"
-                >
-                  <Pause className="w-5 h-5 mr-2" />
-                  Пауза
-                </Button>
-              )}
-
-              {canResume && (
-                <Button
-                  onClick={handleResumeFight}
-                  disabled={isFightCompleted}
-                  className="bg-green-600 hover:bg-green-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
-                  size="lg"
-                >
-                  <PlayCircle className="w-5 h-5 mr-2" />
-                  Возобновить
-                </Button>
+              {(canPause || canResume) && (
+                <>
+                  {canPause && (
+                    <Button
+                      onClick={handlePauseFight}
+                      disabled={isFightCompleted}
+                      className="bg-yellow-600 hover:bg-yellow-700 text-white disabled:opacity-50 disabled:cursor-not-allowed min-w-[10.5rem]"
+                      size="lg"
+                    >
+                      <Pause className="w-5 h-5 mr-2" />
+                      Пауза
+                    </Button>
+                  )}
+                  {canResume && (
+                    <Button
+                      onClick={handleResumeFight}
+                      disabled={isFightCompleted}
+                      className="bg-green-600 hover:bg-green-700 text-white disabled:opacity-50 disabled:cursor-not-allowed min-w-[10.5rem]"
+                      size="lg"
+                    >
+                      <PlayCircle className="w-5 h-5 mr-2" />
+                      Возобновить
+                    </Button>
+                  )}
+                </>
               )}
 
               <Button
@@ -394,15 +444,41 @@ export default function JudgeFightPage() {
                 Стоп
               </Button>
 
-              <Button
-                onClick={handleAddOvertime}
-                disabled={!isFightRunning || isFightCompleted || fight.overtimePlayed}
-                className="bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
-                size="lg"
-              >
-                <Clock className="w-5 h-5 mr-2" />
-                Экстра время
-              </Button>
+              <div className="flex flex-col gap-1 rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-800/50 px-2 py-1.5">
+                <span className="text-[10px] uppercase tracking-wide text-gray-500 dark:text-gray-400 text-center">Время</span>
+                <div className="flex gap-1">
+                  <Button
+                    type="button"
+                    onClick={() => handleAddTime(1)}
+                    disabled={!canEditScores || addingTime}
+                    variant="outline"
+                    size="sm"
+                    className="h-7 min-w-0 px-2 text-xs border-blue-300 text-blue-700 hover:bg-blue-100 dark:border-blue-600 dark:text-blue-300 dark:hover:bg-blue-900/50"
+                  >
+                    +1с
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={() => handleAddTime(10)}
+                    disabled={!canEditScores || addingTime}
+                    variant="outline"
+                    size="sm"
+                    className="h-7 min-w-0 px-2 text-xs border-blue-300 text-blue-700 hover:bg-blue-100 dark:border-blue-600 dark:text-blue-300 dark:hover:bg-blue-900/50"
+                  >
+                    +10с
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={() => handleAddTime(60)}
+                    disabled={!canEditScores || addingTime}
+                    variant="outline"
+                    size="sm"
+                    className="h-7 min-w-0 px-2 text-xs border-blue-300 text-blue-700 hover:bg-blue-100 dark:border-blue-600 dark:text-blue-300 dark:hover:bg-blue-900/50"
+                  >
+                    +1мин
+                  </Button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -440,20 +516,50 @@ export default function JudgeFightPage() {
                   )}
                 </div>
 
-                <div className="flex flex-col items-end gap-3 shrink-0">
-                  <div className="inline-flex items-center gap-2 rounded-lg bg-red-100/80 dark:bg-red-900/40 px-4 py-2">
-                    <span className="text-sm text-red-800 dark:text-red-200 font-medium">Очки</span>
-                    <span className="text-2xl font-bold text-red-900 dark:text-red-100 tabular-nums">
-                      {fight.participant1Score ?? 0}
-                    </span>
+                <div className="flex flex-col items-end gap-2 shrink-0">
+                  <div className="flex justify-between w-full">
+                    <div className="flex flex-col gap-0.5 rounded-lg border border-red-300 dark:border-red-600 bg-red-50 dark:bg-red-900/30 px-2 py-1.5">
+                        <span className="text-[10px] uppercase tracking-wide text-red-600 dark:text-red-300 text-center">Пен</span>
+                        <span className="text-xl font-bold text-red-900 dark:text-red-100 tabular-nums text-center">
+                          {fight.participant1Penalty ?? 0}
+                        </span>
+                        <div className="flex gap-0.5 justify-center">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="h-6 min-w-6 p-0 text-xs border-red-300 text-red-800 hover:bg-red-100 dark:border-red-600 dark:text-red-200 dark:hover:bg-red-900/50"
+                            disabled={updatingScores || !canEditScores}
+                            onClick={() => handleAdjustPenalty('P1', 1)}
+                          >
+                            +1
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="h-6 min-w-6 p-0 text-xs border-red-300 text-red-800 hover:bg-red-100 dark:border-red-600 dark:text-red-200 dark:hover:bg-red-900/50"
+                            disabled={updatingScores || !canEditScores}
+                            onClick={() => handleAdjustPenalty('P1', -1)}
+                          >
+                            -1
+                          </Button>
+                        </div>
+                      </div>
+                    <div className="inline-flex items-center gap-3 rounded-xl bg-red-100/80 dark:bg-red-900/40 px-6 py-4 min-w-[7rem] justify-center">
+                      <span className="text-base text-red-800 dark:text-red-200 font-medium">Очки</span>
+                      <span className="text-4xl font-bold text-red-900 dark:text-red-100 tabular-nums">
+                        {fight.participant1Score ?? 0}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex flex-wrap justify-end gap-2">
+                  <div className="flex flex-wrap justify-end gap-1">
                     {[1, 2, 3, 4].map((v) => (
                       <Button
                         key={`p1-plus-${v}`}
                         size="sm"
                         variant="outline"
-                        className="border-red-300 text-red-800 hover:bg-red-100 dark:border-red-600 dark:text-red-100 dark:hover:bg-red-900/60"
+                        className="h-7 min-w-7 px-1.5 text-xs border-red-300 text-red-800 hover:bg-red-100 dark:border-red-600 dark:text-red-100 dark:hover:bg-red-900/60"
                         disabled={updatingScores || !canEditScores}
                         onClick={() => handleAdjustScore('P1', v)}
                       >
@@ -465,7 +571,7 @@ export default function JudgeFightPage() {
                         key={`p1-minus-${v}`}
                         size="sm"
                         variant="outline"
-                        className="border-red-300 text-red-800 hover:bg-red-100 dark:border-red-600 dark:text-red-100 dark:hover:bg-red-900/60"
+                        className="h-7 min-w-7 px-1.5 text-xs border-red-300 text-red-800 hover:bg-red-100 dark:border-red-600 dark:text-red-100 dark:hover:bg-red-900/60"
                         disabled={updatingScores || !canEditScores}
                         onClick={() => handleAdjustScore('P1', -v)}
                       >
@@ -520,20 +626,50 @@ export default function JudgeFightPage() {
                   )}
                 </div>
 
-                <div className="flex flex-col items-end gap-3 shrink-0">
-                  <div className="inline-flex items-center gap-2 rounded-lg bg-blue-100/80 dark:bg-blue-900/40 px-4 py-2">
-                    <span className="text-sm text-blue-800 dark:text-blue-200 font-medium">Очки</span>
-                    <span className="text-2xl font-bold text-blue-900 dark:text-blue-100 tabular-nums">
-                      {fight.participant2Score ?? 0}
-                    </span>
+                <div className="flex flex-col items-end gap-2 shrink-0">
+                  <div className="flex justify-between w-full">
+                    <div className="flex flex-col gap-0.5 rounded-lg border border-blue-300 dark:border-blue-600 bg-blue-50 dark:bg-blue-900/30 px-2 py-1.5">
+                      <span className="text-[10px] uppercase tracking-wide text-blue-600 dark:text-blue-300 text-center">Пен</span>
+                      <span className="text-xl font-bold text-blue-900 dark:text-blue-100 tabular-nums text-center">
+                        {fight.participant2Penalty ?? 0}
+                      </span>
+                      <div className="flex gap-0.5 justify-center">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="h-6 min-w-6 p-0 text-xs border-blue-300 text-blue-800 hover:bg-blue-100 dark:border-blue-600 dark:text-blue-200 dark:hover:bg-blue-900/50"
+                          disabled={updatingScores || !canEditScores}
+                          onClick={() => handleAdjustPenalty('P2', 1)}
+                        >
+                          +1
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="h-6 min-w-6 p-0 text-xs border-blue-300 text-blue-800 hover:bg-blue-100 dark:border-blue-600 dark:text-blue-200 dark:hover:bg-blue-900/50"
+                          disabled={updatingScores || !canEditScores}
+                          onClick={() => handleAdjustPenalty('P2', -1)}
+                        >
+                          -1
+                        </Button>
+                      </div>
+                    </div>
+                    <div className="inline-flex items-center gap-3 rounded-xl bg-blue-100/80 dark:bg-blue-900/40 px-6 py-4 min-w-[7rem] justify-center">
+                      <span className="text-base text-blue-800 dark:text-blue-200 font-medium">Очки</span>
+                      <span className="text-4xl font-bold text-blue-900 dark:text-blue-100 tabular-nums">
+                        {fight.participant2Score ?? 0}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex flex-wrap justify-end gap-2">
+                  <div className="flex flex-wrap justify-end gap-1">
                     {[1, 2, 3, 4].map((v) => (
                       <Button
                         key={`p2-plus-${v}`}
                         size="sm"
                         variant="outline"
-                        className="border-blue-300 text-blue-800 hover:bg-blue-100 dark:border-blue-600 dark:text-blue-100 dark:hover:bg-blue-900/60"
+                        className="h-7 min-w-7 px-1.5 text-xs border-blue-300 text-blue-800 hover:bg-blue-100 dark:border-blue-600 dark:text-blue-100 dark:hover:bg-blue-900/60"
                         disabled={updatingScores || !canEditScores}
                         onClick={() => handleAdjustScore('P2', v)}
                       >
@@ -545,7 +681,7 @@ export default function JudgeFightPage() {
                         key={`p2-minus-${v}`}
                         size="sm"
                         variant="outline"
-                        className="border-blue-300 text-blue-800 hover:bg-blue-100 dark:border-blue-600 dark:text-blue-100 dark:hover:bg-blue-900/60"
+                        className="h-7 min-w-7 px-1.5 text-xs border-blue-300 text-blue-800 hover:bg-blue-100 dark:border-blue-600 dark:text-blue-100 dark:hover:bg-blue-900/60"
                         disabled={updatingScores || !canEditScores}
                         onClick={() => handleAdjustScore('P2', -v)}
                       >

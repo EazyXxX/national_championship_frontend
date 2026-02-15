@@ -188,6 +188,8 @@ export const UPDATE_FIGHT_SCORES = gql`
     $fightId: ID!
     $participant1Score: Int
     $participant2Score: Int
+    $participant1Penalty: Int
+    $participant2Penalty: Int
     $participant1Submission: Boolean
     $participant2Submission: Boolean
   ) {
@@ -195,12 +197,16 @@ export const UPDATE_FIGHT_SCORES = gql`
       fightId: $fightId
       participant1Score: $participant1Score
       participant2Score: $participant2Score
+      participant1Penalty: $participant1Penalty
+      participant2Penalty: $participant2Penalty
       participant1Submission: $participant1Submission
       participant2Submission: $participant2Submission
     ) {
       id
       participant1Score
       participant2Score
+      participant1Penalty
+      participant2Penalty
       participant1Submission
       participant2Submission
       judge {
@@ -208,6 +214,15 @@ export const UPDATE_FIGHT_SCORES = gql`
         firstName
         lastName
       }
+    }
+  }
+`;
+
+export const ADD_FIGHT_TIME = gql`
+  mutation AddFightTime($fightId: ID!, $seconds: Int!) {
+    addFightTime(fightId: $fightId, seconds: $seconds) {
+      id
+      totalPausedDuration
     }
   }
 `;

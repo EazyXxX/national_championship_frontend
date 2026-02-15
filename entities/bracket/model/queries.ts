@@ -399,6 +399,8 @@ export const GET_FIGHT = gql`
       }
       participant1Score
       participant2Score
+      participant1Penalty
+      participant2Penalty
       participant1Submission
       participant2Submission
       overtimePlayed
