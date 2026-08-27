@@ -1,9 +1,6 @@
 "use client";
 
 import { useRef, useState, useEffect, useMemo, startTransition } from "react";
-import { useQuery, useMutation, useApolloClient } from "@apollo/client";
-import { ME_QUERY } from "@/features/account/models/query/queries";
-import { UPDATE_AVATAR_MUTATION, DELETE_USER_AVATAR_MUTATION, UPDATE_USER_PROFILE_MUTATION } from "./models/mutation/mutations";
 import IdDocumentUploader from "@/entities/user/ui/IdDocumentUploader";
 import { toast } from "sonner";
 import Image from "next/image";
@@ -19,44 +16,46 @@ import { useAuthStore } from "@/features/auth/model/auth.store";
 import { Modal } from "@/shared/ui/modal";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { formatDate, formatDateTimeRu } from "@/shared/lib/date/formatDate";
-import { normalizeMediaUrl, withApiBase } from "@/shared/config/api";
-
-type RegistrationItem = {
-  event?: {
-    id: string;
-    title: string;
-    date: string;
-    location: string;
-  };
-};
+import { normalizeMediaUrl } from "@/shared/config/api";
+import { useMe } from "@/entities/user/model/useMe";
+import {
+  getMyEventRegistrations,
+  type EventRegistrationDto,
+} from "@/entities/event/api/events";
+import {
+  removeAvatar,
+  updateProfile,
+  uploadAvatar,
+} from "@/entities/user/api/profile";
+import { mapGender, toApiGender } from "@/shared/lib/mapGender";
 
 export default function Account() {
-  const { data: meData, loading, error, refetch } = useQuery(ME_QUERY, {
-    fetchPolicy: "cache-and-network",
-    nextFetchPolicy: "cache-first",
-    returnPartialData: true,
-  });
-  const [updateAvatar] = useMutation(UPDATE_AVATAR_MUTATION);
-  const [deleteUserAvatar] = useMutation(DELETE_USER_AVATAR_MUTATION);
-  const [updateUserProfile] = useMutation(UPDATE_USER_PROFILE_MUTATION);
+  const { data: meData, loading, error, refetch } = useMe();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isHovering, setIsHovering] = useState(false);
   const [isAvatarPopoverOpen, setIsAvatarPopoverOpen] = useState(false);
   const router = useRouter();
-  const apolloClient = useApolloClient();
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const logout = useAuthStore((s) => s.logout);
   const [organization, setOrganization] = useState("");
   const [gender, setGender] = useState<"MALE" | "FEMALE" | "">("");
   const [dateOfBirth, setDateOfBirth] = useState<Date | undefined>(undefined);
+  const [registrations, setRegistrations] = useState<
+    EventRegistrationDto[] | undefined
+  >(undefined);
 
   const userOrganization = meData?.me?.organization;
   const userGender = meData?.me?.gender;
   const userDateOfBirth = meData?.me?.dateOfBirth;
 
-  // Сохраняем исходные значения для сравнения
-  const originalOrganization = useMemo(() => userOrganization || "", [userOrganization]);
-  const originalGender = useMemo(() => userGender || "", [userGender]);
+  const originalOrganization = useMemo(
+    () => userOrganization || "",
+    [userOrganization],
+  );
+  const originalGender = useMemo(
+    () => (userGender ? mapGender(userGender) : ""),
+    [userGender],
+  );
   const originalDateOfBirth = useMemo(() => {
     if (userDateOfBirth) {
       return new Date(userDateOfBirth);
@@ -64,29 +63,46 @@ export default function Account() {
     return undefined;
   }, [userDateOfBirth]);
 
-  // Инициализируем состояние при загрузке данных
   useEffect(() => {
     if (userOrganization !== undefined) {
       setOrganization(userOrganization || "");
     }
     if (userGender !== undefined) {
-      setGender(userGender || "");
+      setGender(userGender ? mapGender(userGender) : "");
     }
     if (userDateOfBirth !== undefined && userDateOfBirth) {
       const date = new Date(userDateOfBirth);
       setDateOfBirth(date);
+    } else if (userDateOfBirth === null) {
+      setDateOfBirth(undefined);
     }
   }, [userOrganization, userGender, userDateOfBirth]);
 
-  // Проверяем, были ли изменения
-  const hasChanges = useMemo(() => {
-    // Сравниваем organization
-    const orgChanged = organization !== originalOrganization;
+  useEffect(() => {
+    if (!meData?.me) {
+      setRegistrations(undefined);
+      return;
+    }
+    let cancelled = false;
+    setRegistrations(undefined);
+    void getMyEventRegistrations()
+      .then((list) => {
+        if (!cancelled) setRegistrations(list ?? []);
+      })
+      .catch((err) => {
+        console.error(err);
+        if (!cancelled) setRegistrations([]);
+        toast.error("Ошибка загрузки регистраций");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [meData?.me?.id]);
 
-    // Сравниваем gender
+  const hasChanges = useMemo(() => {
+    const orgChanged = organization !== originalOrganization;
     const genderChanged = gender !== originalGender;
 
-    // Сравниваем dateOfBirth
     let dateChanged = false;
     if (dateOfBirth && originalDateOfBirth) {
       dateChanged = dateOfBirth.getTime() !== originalDateOfBirth.getTime();
@@ -95,7 +111,14 @@ export default function Account() {
     }
 
     return orgChanged || genderChanged || dateChanged;
-  }, [organization, originalOrganization, gender, originalGender, dateOfBirth, originalDateOfBirth]);
+  }, [
+    organization,
+    originalOrganization,
+    gender,
+    originalGender,
+    dateOfBirth,
+    originalDateOfBirth,
+  ]);
 
   if (loading && !meData?.me) {
     return (
@@ -107,7 +130,7 @@ export default function Account() {
   if (error) return <main>Ошибка: {error.message}</main>;
   if (!meData?.me) return <main>Нет данных о пользователе</main>;
 
-  const { name, email, avatar, createdAt, registrations } = meData.me;
+  const { name, email, avatar, createdAt, idDoc } = meData.me;
 
   const handleAvatarClick = () => {
     setIsAvatarPopoverOpen(true);
@@ -118,34 +141,23 @@ export default function Account() {
     if (!file) return;
 
     try {
-      // 1. Загрузка файла на сервер
-      const formData = new FormData();
-      formData.append("avatar", file);
-
-      const uploadRes = await fetch(withApiBase("/upload/avatar"), {
-        method: "POST",
-        body: formData,
-      });
-      if (!uploadRes.ok) throw new Error("Ошибка загрузки файла");
-      const { url } = await uploadRes.json();
-      const normalizedUrl = normalizeMediaUrl(url) || url;
-
-      // 2. Привязка аватара к пользователю через GraphQL
-      await updateAvatar({ variables: { avatar: normalizedUrl } });
+      await uploadAvatar(file);
       toast.success("Аватар обновлён!");
-      refetch();
+      await refetch();
       setIsAvatarPopoverOpen(false);
     } catch (err) {
       toast.error("Ошибка при загрузке аватара");
       console.error(err);
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
   const handleDeleteAvatar = async () => {
     try {
-      await deleteUserAvatar();
+      await removeAvatar();
       toast.success("Аватар удалён!");
-      refetch();
+      await refetch();
       setIsAvatarPopoverOpen(false);
     } catch (err) {
       toast.error("Ошибка при удалении аватара");
@@ -153,26 +165,21 @@ export default function Account() {
     }
   };
 
-  const handleLogout = async () => {
+  const handleLogout = () => {
     localStorage.removeItem("token");
     logout();
-    await apolloClient.clearStore();
     router.push("/");
   };
 
   const handleSaveProfile = async () => {
     try {
-      await updateUserProfile({
-        variables: {
-          organization: organization || null,
-          gender: gender || null,
-          dateOfBirth: dateOfBirth ? dateOfBirth.toISOString() : null,
-        },
+      await updateProfile({
+        organization: organization || null,
+        gender: gender ? toApiGender(gender) : null,
+        dateOfBirth: dateOfBirth ? dateOfBirth.toISOString() : null,
       });
       toast.success("Профиль обновлён!");
-      refetch();
-      // Обновляем исходные значения после успешного сохранения
-      // Это произойдет автоматически через useEffect при обновлении meData
+      await refetch();
     } catch (err) {
       toast.error("Ошибка при обновлении профиля");
       console.error(err);
@@ -282,7 +289,6 @@ export default function Account() {
                 <DatePicker
                   date={dateOfBirth}
                   onSelect={(date) => {
-                    // Используем startTransition для отложенного обновления, чтобы не блокировать UI
                     startTransition(() => {
                       setDateOfBirth(date)
                     })
@@ -320,17 +326,17 @@ export default function Account() {
             <p className="text-gray-500 dark:text-gray-400">Вы пока не зарегистрированы ни на одно событие.</p>
           ) : (
             <ul className="divide-y divide-gray-200 dark:divide-gray-700">
-              {registrations.map((reg: RegistrationItem) => {
+              {registrations.map((reg) => {
                 if (!reg.event) return null;
                 return (
                   <li
-                    key={reg.event.id}
+                    key={reg.id}
                     className="group py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-2 rounded-lg transition bg-transparent hover:bg-blue-50/70 dark:hover:bg-blue-950/40 cursor-pointer"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <Calendar className="w-5 h-5 text-blue-500 shrink-0" />
                       {(() => {
-                        const { date, time } = formatDateTimeRu(reg.event.date);
+                        const { date, time } = formatDateTimeRu(reg.event.date ?? "");
                         return (
                           <span className="flex flex-col items-center justify-center bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 text-xs font-semibold px-2 py-1 rounded mr-2 min-h-[2.5em] text-center align-middle leading-tight">
                             <span>{date}</span>
@@ -357,7 +363,12 @@ export default function Account() {
             </ul>
           )}
         </div>
-        <IdDocumentUploader onUpdated={() => refetch()} />
+        <IdDocumentUploader
+          currentUrl={idDoc}
+          onUpdated={() => {
+            void refetch();
+          }}
+        />
         <Modal
           open={isLogoutModalOpen}
           onOpenChange={setIsLogoutModalOpen}
