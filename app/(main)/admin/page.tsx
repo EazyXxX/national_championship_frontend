@@ -20,11 +20,11 @@ export type Event = {
 };
 
 const AdminPage = () => {
- const { data: meData, loading: meLoading } = useMe();
+ const { me, loading: meLoading } = useMe();
  const router = useRouter();
 
- const isJudge = Boolean(meData?.me?.isJudge);
- const isAuth = Boolean(meData?.me);
+ const isJudge = Boolean(me?.isJudge);
+ const isAuth = Boolean(me);
 
  useEffect(() => {
   if (!meLoading && (!isAuth || !isJudge)) {

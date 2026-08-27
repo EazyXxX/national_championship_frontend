@@ -12,7 +12,7 @@ import { EditEventModal } from "./EditEventModal";
 import { Button } from "@/shared/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { usePermissionsStore } from "@/entities/user/permissions/store/permissionsStore";
-import { useMe } from "@/shared/hooks/useMe";
+import { useMe } from "@/entities/user/model/useMe";
 import { normalizeMediaUrl } from "@/shared/config/api";
 
 const DEFAULT_IMAGE = "/pankr_mock.png";
@@ -39,8 +39,8 @@ export const EventCard = ({
   onEventsChanged,
 }: EventCardProps & { priority?: boolean; onEventsChanged?: () => void }) => {
   const { isAuth } = usePermissionsStore();
-  const { data: meData } = useMe();
-  const isAdmin = Boolean(meData?.me?.isAdmin);
+  const { me } = useMe();
+  const isAdmin = Boolean(me?.isAdmin);
   const [imgSrc, setImgSrc] = useState(() => {
     const normalized = normalizeMediaUrl(event.imageUrl);
     return normalized && isValidImageUrl(normalized) ? normalized : DEFAULT_IMAGE;

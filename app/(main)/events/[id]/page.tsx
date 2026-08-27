@@ -56,7 +56,7 @@ const Event = () => {
    const paymentToastShownRef = useRef<string | null>(null);
 
    const { isAuth } = usePermissionsStore();
-   const { data: meData } = useMe();
+   const { me } = useMe();
 
    const {
       data: event,
@@ -83,9 +83,9 @@ const Event = () => {
       enabled: Boolean(id) && isAuth,
    });
 
-   const currentUserId = meData?.me?.id;
-   const isAdmin = Boolean(meData?.me?.isAdmin);
-   const isSuperAdmin = Boolean(meData?.me?.isSuperAdmin);
+   const currentUserId = me?.id;
+   const isAdmin = Boolean(me?.isAdmin);
+   const isSuperAdmin = Boolean(me?.isSuperAdmin);
    const canAdmin =
       isAdmin ||
       isSuperAdmin ||

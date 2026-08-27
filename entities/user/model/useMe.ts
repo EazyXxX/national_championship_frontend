@@ -6,13 +6,13 @@ import type { UserProfile } from "@/entities/user/model/types";
 import { useAuthStore } from "@/features/auth/model/auth.store";
 
 type MeQueryResult = {
-  data?: { me: UserProfile } | null;
+  me: UserProfile | null;
   loading: boolean;
   error: Error | null;
   refetch: () => Promise<UserProfile | null>;
 };
 
-/** REST `GET /auth/me` with Apollo-compatible `{ data: { me } }` shape. */
+/** Current user via REST `GET /auth/me`. */
 export const useMe = (options?: { skip?: boolean }): MeQueryResult => {
   const skip = options?.skip ?? false;
   const token = useAuthStore((s) => s.token);
@@ -49,7 +49,7 @@ export const useMe = (options?: { skip?: boolean }): MeQueryResult => {
   }, [refetch]);
 
   return {
-    data: me ? { me } : null,
+    me,
     loading,
     error,
     refetch,

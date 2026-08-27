@@ -30,7 +30,7 @@ import {
 import { mapGender, toApiGender } from "@/shared/lib/mapGender";
 
 export default function Account() {
-  const { data: meData, loading, error, refetch } = useMe();
+  const { me, loading, error, refetch } = useMe();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isHovering, setIsHovering] = useState(false);
   const [isAvatarPopoverOpen, setIsAvatarPopoverOpen] = useState(false);
@@ -44,9 +44,9 @@ export default function Account() {
     EventRegistrationDto[] | undefined
   >(undefined);
 
-  const userOrganization = meData?.me?.organization;
-  const userGender = meData?.me?.gender;
-  const userDateOfBirth = meData?.me?.dateOfBirth;
+  const userOrganization = me?.organization;
+  const userGender = me?.gender;
+  const userDateOfBirth = me?.dateOfBirth;
 
   const originalOrganization = useMemo(
     () => userOrganization || "",
@@ -79,7 +79,7 @@ export default function Account() {
   }, [userOrganization, userGender, userDateOfBirth]);
 
   useEffect(() => {
-    if (!meData?.me) {
+    if (!me) {
       setRegistrations(undefined);
       return;
     }
@@ -97,7 +97,7 @@ export default function Account() {
     return () => {
       cancelled = true;
     };
-  }, [meData?.me?.id]);
+  }, [me?.id]);
 
   const hasChanges = useMemo(() => {
     const orgChanged = organization !== originalOrganization;
@@ -120,7 +120,7 @@ export default function Account() {
     originalDateOfBirth,
   ]);
 
-  if (loading && !meData?.me) {
+  if (loading && !me) {
     return (
       <main className="flex justify-center items-center min-h-[50vh]">
         <Loader size="lg" label="Загрузка профиля..." />
@@ -128,9 +128,9 @@ export default function Account() {
     );
   }
   if (error) return <main>Ошибка: {error.message}</main>;
-  if (!meData?.me) return <main>Нет данных о пользователе</main>;
+  if (!me) return <main>Нет данных о пользователе</main>;
 
-  const { name, email, avatar, createdAt, idDoc } = meData.me;
+  const { name, email, avatar, createdAt, idDoc } = me;
 
   const handleAvatarClick = () => {
     setIsAvatarPopoverOpen(true);

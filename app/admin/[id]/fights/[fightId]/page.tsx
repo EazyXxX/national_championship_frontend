@@ -107,9 +107,9 @@ export default function JudgeFightPage() {
   const isFullscreen = searchParams?.get('fullscreen') === '1';
   const eventId = (params?.id as string) || '';
   const fightId = (params?.fightId as string) || '';
-  const { data: meData, loading: meLoading } = useMe();
+  const { me, loading: meLoading } = useMe();
 
-  const user = meData?.me;
+  const user = me;
   const isJudge = Boolean(user?.isJudge);
   const isAdmin = Boolean(user?.isAdmin || user?.isSuperAdmin);
   const canOperate = isJudge || isAdmin;

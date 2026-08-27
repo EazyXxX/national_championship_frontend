@@ -2,7 +2,7 @@
 import { EventCard } from "./EventCard";
 import { CreateEventCard } from "./CreateEventCard";
 import { usePermissionsStore } from "@/entities/user/permissions/store/permissionsStore";
-import { useMe } from "@/shared/hooks/useMe";
+import { useMe } from "@/entities/user/model/useMe";
 import { normalizeMediaUrl } from "@/shared/config/api";
 import { useEffect, useState } from "react";
 import { Loader } from "@/shared/ui/loader";
@@ -29,9 +29,9 @@ const CardGroup = () => {
 
   const { data, loading, error, refetch } = useAsyncResource(() => getEvents(), []);
 
-  const { data: meData } = useMe();
+  const { me } = useMe();
   const { isAuth } = usePermissionsStore();
-  const isAdmin = Boolean(meData?.me?.isAdmin);
+  const isAdmin = Boolean(me?.isAdmin);
 
   const showCreateButton = mounted && isAuth && isAdmin;
   const events: EventDto[] = data ?? [];

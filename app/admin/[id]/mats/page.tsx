@@ -49,9 +49,9 @@ export default function JudgeMatsPage() {
   const params = useParams();
   const router = useRouter();
   const eventId = params?.id as string;
-  const { data: meData, loading: meLoading } = useMe();
+  const { me, loading: meLoading } = useMe();
 
-  const user = meData?.me;
+  const user = me;
   const isJudge = Boolean(user?.isJudge);
   const isAdmin = Boolean(user?.isAdmin || user?.isSuperAdmin);
   const canAccess = isJudge || isAdmin;

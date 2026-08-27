@@ -5,8 +5,6 @@ export const withApiBase = (path: string) => {
   return API_BASE_URL ? `${API_BASE_URL}${normalizedPath}` : normalizedPath;
 };
 
-export const GRAPHQL_URL = withApiBase("/graphql");
-
 const LOCALHOST_PATTERN = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i;
 const UPLOADS_PATTERN = /^\/?uploads\//i;
 

@@ -1,19 +1,18 @@
 "use client";
 
 import { useEffect } from "react";
-import { useMe } from "@/shared/hooks/useMe";
+import { useMe } from "@/entities/user/model/useMe";
 import { usePermissionsStore } from "@/entities/user/permissions/store/permissionsStore";
 
 export const MePrefetcher = () => {
- const { data: meData } = useMe();
+ const { me } = useMe();
 
  useEffect(() => {
-  if (meData?.me) {
-   const user = meData.me;
+  if (me) {
    usePermissionsStore.setState({
-    isAdmin: Boolean(user.isAdmin),
-    isSuperAdmin: Boolean(user.isSuperAdmin),
-    isJudge: Boolean(user.isJudge),
+    isAdmin: Boolean(me.isAdmin),
+    isSuperAdmin: Boolean(me.isSuperAdmin),
+    isJudge: Boolean(me.isJudge),
    });
   } else {
    // Сбрасываем права, если пользователь не авторизован
@@ -23,7 +22,7 @@ export const MePrefetcher = () => {
     isJudge: false,
    });
   }
- }, [meData?.me]);
+ }, [me]);
 
  return null;
 };

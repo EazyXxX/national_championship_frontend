@@ -1,6 +1,24 @@
 import { apiFetch } from "@/shared/api/http";
 import type { UserProfile } from "../model/types";
 
+export type PublicUserProfile = {
+  id: string;
+  email: string;
+  name: string | null;
+  avatar: string | null;
+  organization?: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export async function getPublicProfile(
+  userId: string,
+): Promise<PublicUserProfile> {
+  return apiFetch<PublicUserProfile>(`/users/${userId}/profile`, {
+    auth: false,
+  });
+}
+
 export type UpdateProfileInput = {
   name?: string | null;
   organization?: string | null;

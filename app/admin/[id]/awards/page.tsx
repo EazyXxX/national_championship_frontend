@@ -15,15 +15,15 @@ export default function AwardsPage() {
   const router = useRouter();
   const eventId = params?.id as string;
 
-  const { data: meData, loading: meLoading } = useMe();
+  const { me, loading: meLoading } = useMe();
   const { data, loading, error } = useAsyncResource(
     () => getBracketsByEvent(eventId),
     [eventId],
     { enabled: Boolean(eventId) },
   );
 
-  const isAuth = Boolean(meData?.me);
-  const isAdmin = Boolean(meData?.me?.isAdmin ?? meData?.me?.isSuperAdmin);
+  const isAuth = Boolean(me);
+  const isAdmin = Boolean(me?.isAdmin ?? me?.isSuperAdmin);
 
   useEffect(() => {
     if (!meLoading && (!isAuth || !isAdmin)) {

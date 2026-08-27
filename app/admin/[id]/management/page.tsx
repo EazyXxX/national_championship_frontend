@@ -41,7 +41,7 @@ export default function ManagementPage() {
   const router = useRouter();
   const eventId = params?.id as string;
 
-  const { data: meData, loading: meLoading } = useMe();
+  const { me, loading: meLoading } = useMe();
   const { data: eventData, loading: eventLoading } = useAsyncResource(
     () => getEvent(eventId),
     [eventId],
@@ -86,8 +86,8 @@ export default function ManagementPage() {
   const [selectedMatJudges, setSelectedMatJudges] = useState<string[]>([]);
 
   useEffect(() => {
-    if (!meLoading && !eventLoading && meData?.me && eventData) {
-      const user = meData.me;
+    if (!meLoading && !eventLoading && me && eventData) {
+      const user = me;
       const isAdmin = user.isAdmin || user.isSuperAdmin;
       const isCreator =
         eventData.createdBy?.id === user.id || eventData.userId === user.id;
@@ -99,7 +99,7 @@ export default function ManagementPage() {
         router.push(`/events/${eventId}`);
       }
     }
-  }, [meData, meLoading, eventData, eventLoading, router, eventId]);
+  }, [me, meLoading, eventData, eventLoading, router, eventId]);
 
   useEffect(() => {
     if (judgesEventDialogOpen && eventJudgesData) {

@@ -1,4 +1,4 @@
-/** Nest gender → UI MALE/FEMALE (legacy GraphQL enum). */
+/** Nest `male`/`female` → UI `MALE`/`FEMALE`. */
 export function mapGender(value?: string | null): "MALE" | "FEMALE" {
   if (!value) return "MALE";
   const normalized = value.trim().toUpperCase();

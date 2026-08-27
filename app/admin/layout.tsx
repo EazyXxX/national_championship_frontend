@@ -25,14 +25,14 @@ export default function AdminLayout({
   const eventId = params?.id as string;
   const searchParams = useSearchParams();
   const isFullscreen = searchParams?.get("fullscreen") === "1";
-  const { data: meData } = useMe();
+  const { me } = useMe();
   const { data: event } = useAsyncResource(
     () => getEvent(eventId),
     [eventId],
     { enabled: Boolean(eventId) },
   );
 
-  const user = meData?.me;
+  const user = me;
   const isAdmin = user?.isAdmin || user?.isSuperAdmin;
   const isCreator = event?.createdBy?.id === user?.id || event?.userId === user?.id;
   const showManagementLink = isAdmin || isCreator;
