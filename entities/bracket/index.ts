@@ -16,6 +16,8 @@ export {
   adjustFightPausedDuration,
 } from "./api/fights";
 export type { FightDto } from "./api/fights";
+export { useEventFights, useFight } from "./model/useFights";
+export { useMatsByEvent, useMyMatsByEvent } from "./model/useMats";
 export {
   getMatsByEvent,
   getMyMatsByEvent,

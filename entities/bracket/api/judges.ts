@@ -8,17 +8,34 @@ export type { JudgeDto };
 type EventJudgeAssignment = {
   id: string;
   eventId: string;
+  judgeId?: string;
+  judge?: JudgeDto;
   event?: EventDto & {
     images?: Array<{ imageUrl: string }>;
   };
 };
+
+function mapEventJudges(rows: EventJudgeAssignment[] | JudgeDto[] | null): JudgeDto[] {
+  return (rows ?? []).flatMap((row) => {
+    if ("judge" in row && row.judge?.id) {
+      return [row.judge];
+    }
+    if ("firstName" in row && "lastName" in row && row.id) {
+      return [row];
+    }
+    return [];
+  });
+}
 
 export async function getJudges(): Promise<JudgeDto[]> {
   return apiFetch<JudgeDto[]>(endpoints.judges.list);
 }
 
 export async function getJudgesByEvent(eventId: string): Promise<JudgeDto[]> {
-  return apiFetch<JudgeDto[]>(endpoints.judges.byEvent(eventId));
+  const rows = await apiFetch<EventJudgeAssignment[]>(
+    endpoints.judges.byEvent(eventId),
+  );
+  return mapEventJudges(rows);
 }
 
 export async function getMyJudgeEvents(): Promise<EventDto[]> {

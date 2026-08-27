@@ -17,10 +17,10 @@ import {
 } from '@/entities/bracket';
 import {
   endEvent,
-  getEvent,
-  getEventRegistrationsByEvent,
+  useEvent,
+  useEventRegistrations,
 } from '@/entities/event';
-import { getCompetitionRegistrationsByEvent } from '@/entities/participant';
+import { useCompetitionRegistrations } from '@/entities/participant';
 import { ApiError } from '@/shared/api/http';
 
 export default function EventAdminPage() {
@@ -43,23 +43,11 @@ export default function EventAdminPage() {
     enabled: Boolean(eventId),
   });
 
-  const { data: eventData, refetch: refetchEvent } = useAsyncResource(
-    () => getEvent(eventId),
-    [eventId],
-    { enabled: Boolean(eventId) },
-  );
+  const { data: eventData, refetch: refetchEvent } = useEvent(eventId);
 
-  const { data: eventRegistrations } = useAsyncResource(
-    () => getEventRegistrationsByEvent(eventId),
-    [eventId],
-    { enabled: Boolean(eventId) },
-  );
+  const { data: eventRegistrations } = useEventRegistrations(eventId);
 
-  const { data: competitionRegistrations } = useAsyncResource(
-    () => getCompetitionRegistrationsByEvent(eventId),
-    [eventId],
-    { enabled: Boolean(eventId) },
-  );
+  const { data: competitionRegistrations } = useCompetitionRegistrations(eventId);
 
   const handleGenerate = async () => {
     setGenerating(true);

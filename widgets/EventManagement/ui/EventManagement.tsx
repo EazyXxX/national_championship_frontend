@@ -14,18 +14,18 @@ import { Modal } from "@/shared/ui/modal";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { useMe } from "@/entities/user";
 import { useAsyncResource } from "@/shared/hooks/useAsyncResource";
-import { getEvent } from "@/entities/event";
+import { useEvent } from "@/entities/event";
 import {
   assignJudgeToMat,
   createMat,
   deleteMat,
-  getMatsByEvent,
   removeJudgeFromMat,
   updateMat,
   assignJudgeToEvent,
   getJudges,
   getJudgesByEvent,
   removeJudgeFromEvent,
+  useMatsByEvent,
   type MatDto,
   type JudgeDto,
 } from "@/entities/bracket";
@@ -40,18 +40,12 @@ export default function ManagementPage() {
   const eventId = params?.id as string;
 
   const { me, loading: meLoading } = useMe();
-  const { data: eventData, loading: eventLoading } = useAsyncResource(
-    () => getEvent(eventId),
-    [eventId],
-    { enabled: Boolean(eventId) },
-  );
+  const { data: eventData, loading: eventLoading } = useEvent(eventId);
   const {
     data: matsData,
     loading: matsLoading,
     refetch: refetchMats,
-  } = useAsyncResource(() => getMatsByEvent(eventId), [eventId], {
-    enabled: Boolean(eventId),
-  });
+  } = useMatsByEvent(eventId);
   const { data: judgesData, loading: judgesLoading } = useAsyncResource(
     () => getJudges(),
     [eventId],

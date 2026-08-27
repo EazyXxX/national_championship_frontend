@@ -13,8 +13,7 @@ import {
   TooltipTrigger,
 } from "@/shared/ui/tooltip";
 import { useMe } from "@/entities/user";
-import { useAsyncResource } from "@/shared/hooks/useAsyncResource";
-import { getEvent } from "@/entities/event";
+import { useEvent } from "@/entities/event";
 
 export default function AdminLayout({
   children,
@@ -26,11 +25,7 @@ export default function AdminLayout({
   const searchParams = useSearchParams();
   const isFullscreen = searchParams?.get("fullscreen") === "1";
   const { me } = useMe();
-  const { data: event } = useAsyncResource(
-    () => getEvent(eventId),
-    [eventId],
-    { enabled: Boolean(eventId) },
-  );
+  const { data: event } = useEvent(eventId);
 
   const user = me;
   const isAdmin = user?.isAdmin || user?.isSuperAdmin;

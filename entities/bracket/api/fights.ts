@@ -1,6 +1,7 @@
 import { apiFetch } from "@/shared/api/http";
 import { endpoints } from "@/shared/api/endpoints";
 import { mapGender } from "@/shared/lib/mapGender";
+import { getQueryClient, queryKeys } from "@/shared/lib/query";
 import type { FightDto } from "../model/types";
 
 export type { FightDto };
@@ -19,6 +20,21 @@ function mapFight(fight: FightDto): FightDto {
   };
 }
 
+function cacheFight(fight: FightDto) {
+  const client = getQueryClient();
+  client.setQueryData(queryKeys.fights.detail(fight.id), fight);
+  void client.invalidateQueries({
+    predicate: (query) =>
+      query.queryKey[0] === "fights" && query.queryKey[1] === "event",
+  });
+}
+
+function mutateFight(fight: FightDto) {
+  const mapped = mapFight(fight);
+  cacheFight(mapped);
+  return mapped;
+}
+
 export async function getFight(id: string): Promise<FightDto> {
   const fight = await apiFetch<FightDto>(endpoints.fights.byId(id));
   return mapFight(fight);
@@ -35,25 +51,25 @@ export async function getEventFights(
 }
 
 export async function startFight(id: string): Promise<FightDto> {
-  return mapFight(
+  return mutateFight(
     await apiFetch<FightDto>(endpoints.fights.start(id), { method: "POST" }),
   );
 }
 
 export async function pauseFight(id: string): Promise<FightDto> {
-  return mapFight(
+  return mutateFight(
     await apiFetch<FightDto>(endpoints.fights.pause(id), { method: "POST" }),
   );
 }
 
 export async function resumeFight(id: string): Promise<FightDto> {
-  return mapFight(
+  return mutateFight(
     await apiFetch<FightDto>(endpoints.fights.resume(id), { method: "POST" }),
   );
 }
 
 export async function completeFight(id: string): Promise<FightDto> {
-  return mapFight(
+  return mutateFight(
     await apiFetch<FightDto>(endpoints.fights.complete(id), { method: "POST" }),
   );
 }
@@ -69,7 +85,7 @@ export async function updateFightScores(
     participant2Submission?: boolean;
   },
 ): Promise<FightDto> {
-  return mapFight(
+  return mutateFight(
     await apiFetch<FightDto>(endpoints.fights.scores(id), {
       method: "PATCH",
       body,
@@ -81,7 +97,7 @@ export async function assignFightJudge(
   id: string,
   judgeId: string | null,
 ): Promise<FightDto> {
-  return mapFight(
+  return mutateFight(
     await apiFetch<FightDto>(endpoints.fights.judge(id), {
       method: "PATCH",
       body: { judgeId },
@@ -94,7 +110,7 @@ export async function adjustFightPausedDuration(
   id: string,
   seconds: number,
 ): Promise<FightDto> {
-  return mapFight(
+  return mutateFight(
     await apiFetch<FightDto>(endpoints.fights.pausedDuration(id), {
       method: "PATCH",
       body: { seconds },

@@ -1,11 +1,11 @@
 'use client'
 
 import {
-   getEvent,
    getMyEventRegistration,
    listPublicEventParticipants,
    registerForEvent,
    unregisterFromEvent,
+   useEvent,
    type EventParticipant,
 } from "@/entities/event";
 import { useMe, usePermissionsStore } from "@/entities/user";
@@ -62,9 +62,7 @@ const Event = () => {
       loading: eventLoading,
       error: eventError,
       refetch: refetchEvent,
-   } = useAsyncResource(() => getEvent(id), [id], {
-      enabled: Boolean(id),
-   });
+   } = useEvent(id);
 
    const {
       data: participantsData,

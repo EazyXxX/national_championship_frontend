@@ -14,4 +14,5 @@ export type {
   UpdateParticipantInput,
   CompetitionRegistrationDto,
 } from "./model/types";
+export { useCompetitionRegistrations } from "./model/useCompetitionRegistrations";
 export { DISCIPLINES } from "./model/disciplines";

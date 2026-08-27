@@ -3,8 +3,7 @@
 import { useParams, useRouter } from 'next/navigation';
 import { useMe } from '@/entities/user';
 import { useEffect, useMemo } from 'react';
-import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { getMyMatsByEvent, getEventFights, type FightDto } from '@/entities/bracket';
+import { useEventFights, useMyMatsByEvent, type FightDto } from '@/entities/bracket';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Loader2, Scale, Clock, Users } from 'lucide-react';
@@ -66,7 +65,7 @@ export default function JudgeMatsPage() {
     data: mats,
     loading: matsLoading,
     error: matsError,
-  } = useAsyncResource(() => getMyMatsByEvent(eventId), [eventId], {
+  } = useMyMatsByEvent(eventId, {
     enabled: Boolean(eventId) && !meLoading && canAccess,
   });
 
@@ -74,7 +73,7 @@ export default function JudgeMatsPage() {
     data: fights,
     loading: fightsLoading,
     error: fightsError,
-  } = useAsyncResource(() => getEventFights(eventId), [eventId], {
+  } = useEventFights(eventId, undefined, {
     enabled: Boolean(eventId) && !meLoading && canAccess,
   });
 

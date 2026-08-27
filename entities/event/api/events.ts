@@ -1,5 +1,6 @@
 import { apiFetch } from "@/shared/api/http";
 import { endpoints } from "@/shared/api/endpoints";
+import { getQueryClient, queryKeys } from "@/shared/lib/query";
 import type { EventDto, EventParticipant } from "../model/types";
 
 export type { EventDto, EventParticipant };
@@ -31,6 +32,10 @@ export function mapEvent(raw: EventDto & { images?: Array<{ imageUrl: string }> 
   };
 }
 
+function invalidateEventQueries() {
+  void getQueryClient().invalidateQueries({ queryKey: queryKeys.events.all });
+}
+
 export async function getEvents(): Promise<EventDto[]> {
   const list = await apiFetch<EventDto[]>(endpoints.events.list, { auth: false });
   return (list ?? []).map(mapEvent);
@@ -48,6 +53,7 @@ export async function createEvent(input: CreateEventInput): Promise<EventDto> {
     method: "POST",
     body: input,
   });
+  invalidateEventQueries();
   return mapEvent(created);
 }
 
@@ -59,15 +65,21 @@ export async function updateEvent(
     method: "PATCH",
     body: input,
   });
+  invalidateEventQueries();
   return mapEvent(updated);
 }
 
 export async function deleteEvent(eventId: string): Promise<void> {
   await apiFetch<void>(endpoints.events.byId(eventId), { method: "DELETE" });
+  invalidateEventQueries();
 }
 
 export async function endEvent(eventId: string): Promise<EventDto> {
-  return apiFetch<EventDto>(endpoints.events.end(eventId), { method: "POST" });
+  const ended = await apiFetch<EventDto>(endpoints.events.end(eventId), {
+    method: "POST",
+  });
+  invalidateEventQueries();
+  return ended;
 }
 
 export async function listEventImages(
@@ -84,10 +96,15 @@ export async function uploadEventImage(
 ): Promise<EventImageDto> {
   const formData = new FormData();
   formData.append("file", file);
-  return apiFetch<EventImageDto>(endpoints.events.uploadImage(eventId), {
-    method: "POST",
-    body: formData,
-  });
+  const image = await apiFetch<EventImageDto>(
+    endpoints.events.uploadImage(eventId),
+    {
+      method: "POST",
+      body: formData,
+    },
+  );
+  invalidateEventQueries();
+  return image;
 }
 
 export async function removeEventImage(
@@ -97,4 +114,5 @@ export async function removeEventImage(
   await apiFetch<void>(endpoints.events.image(eventId, imageId), {
     method: "DELETE",
   });
+  invalidateEventQueries();
 }

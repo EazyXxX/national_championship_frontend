@@ -1,10 +1,9 @@
 "use client";
 
-import { EventCard, getEvents, type EventDto } from "@/entities/event";
+import { EventCard, useEvents, type EventDto } from "@/entities/event";
 import { useMe, usePermissionsStore } from "@/entities/user";
 import { CreateEventCard, EventCardActions } from "@/features/manage-event";
 import { normalizeMediaUrl } from "@/shared/config/api";
-import { useAsyncResource } from "@/shared/hooks/useAsyncResource";
 import { Loader } from "@/shared/ui/loader";
 import { useEffect, useState } from "react";
 
@@ -19,7 +18,7 @@ const toCardEvent = (event: EventDto) => ({
 
 export function EventCatalog() {
   const [mounted, setMounted] = useState(false);
-  const { data, loading, error, refetch } = useAsyncResource(() => getEvents(), []);
+  const { data, loading, error, refetch } = useEvents();
   const { me } = useMe();
   const { isAuth } = usePermissionsStore();
   const isAdmin = Boolean(me?.isAdmin);

@@ -1,6 +1,7 @@
 import { apiFetch } from "@/shared/api/http";
 import { endpoints } from "@/shared/api/endpoints";
 import { mapGender, toApiGender } from "@/shared/lib/mapGender";
+import { getQueryClient, queryKeys } from "@/shared/lib/query";
 import type {
   CreateParticipantInput,
   ParticipantDto,
@@ -20,6 +21,12 @@ function toApiBody(input: CreateParticipantInput | UpdateParticipantInput) {
     body.gender = toApiGender(input.gender);
   }
   return body;
+}
+
+function invalidateCompetitionRegistrations() {
+  void getQueryClient().invalidateQueries({
+    queryKey: queryKeys.competitionRegistrations.all,
+  });
 }
 
 export async function createParticipant(
@@ -43,5 +50,6 @@ export async function updateParticipant(
       body: toApiBody(input),
     },
   );
+  invalidateCompetitionRegistrations();
   return mapParticipant(updated);
 }

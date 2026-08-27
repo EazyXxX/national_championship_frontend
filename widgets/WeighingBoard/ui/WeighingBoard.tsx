@@ -13,19 +13,18 @@ import {
   findWeightCategory,
   createParticipant,
   updateParticipant,
-  getCompetitionRegistrationsByEvent,
   registerForCompetition,
   updateCompetitionRegistration,
   updateCompetitionRegistrationStatus,
   unregisterFromCompetition,
+  useCompetitionRegistrations,
   type CompetitionRegistrationDto as CompetitionRegistration,
   type WeightCategoryDto as WeightCategory,
 } from "@/entities/participant";
 import {
-  getEventRegistrationsByEvent,
+  useEventRegistrations,
   type EventRegistrationWithUser as EventRegistration,
 } from "@/entities/event";
-import { useAsyncResource } from "@/shared/hooks/useAsyncResource";
 import { ApiError } from "@/shared/api/http";
 import { formatDate } from "@/shared/lib/date/formatDate";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
@@ -137,21 +136,13 @@ export default function WeighingPage() {
     data: registrations,
     loading: registrationsLoading,
     refetch: registrationsRefetch,
-  } = useAsyncResource(
-    () => getCompetitionRegistrationsByEvent(eventId),
-    [eventId],
-    { enabled: Boolean(eventId) },
-  );
+  } = useCompetitionRegistrations(eventId);
 
   const {
     data: eventRegistrations,
     loading: eventRegistrationsLoading,
     refetch: eventRegistrationsRefetch,
-  } = useAsyncResource(
-    () => getEventRegistrationsByEvent(eventId),
-    [eventId],
-    { enabled: Boolean(eventId) },
-  );
+  } = useEventRegistrations(eventId);
 
   const calculateAge = (dateOfBirth: Date | undefined): number => {
     if (!dateOfBirth) return 0;

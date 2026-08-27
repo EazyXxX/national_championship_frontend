@@ -2,17 +2,16 @@
 
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useMe } from '@/entities/user';
-import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import {
   adjustFightPausedDuration,
   completeFight as completeFightApi,
-  getEventFights,
-  getFight,
   pauseFight as pauseFightApi,
   resumeFight as resumeFightApi,
   startFight as startFightApi,
   updateFightScores as updateFightScoresApi,
-  type FightDto,
+  useEventFights,
+  useFight,
 } from '@/entities/bracket';
 import { Button } from '@/shared/ui/button';
 import {
@@ -115,72 +114,48 @@ export default function JudgeFightPage() {
   const canOperate = isJudge || isAdmin;
   const isAuth = Boolean(user);
 
-  const [fight, setFight] = useState<FightDto | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<Error | null>(null);
   const [updatingScores, setUpdatingScores] = useState(false);
-  const [nextFight, setNextFight] = useState<FightDto | null>(null);
 
-  const loadFight = useCallback(async () => {
-    if (!fightId) return null;
-    try {
-      const data = await getFight(fightId);
-      setFight(data);
-      setError(null);
-      return data;
-    } catch (err) {
-      const e = err instanceof Error ? err : new Error(String(err));
-      setError(e);
-      setFight(null);
-      return null;
-    }
-  }, [fightId]);
+  const canLoadFight = !meLoading && isAuth && canOperate;
+  const {
+    data: fight,
+    loading,
+    error,
+  } = useFight(fightId, {
+    enabled: Boolean(fightId) && canLoadFight,
+    refetchInterval: canLoadFight ? 1000 : false,
+  });
 
   useEffect(() => {
     if (!meLoading && (!isAuth || !canOperate)) router.push('/');
   }, [meLoading, isAuth, canOperate, router]);
 
-  useEffect(() => {
-    if (!fightId || meLoading || !isAuth || !canOperate) return;
-    let cancelled = false;
-    setLoading(true);
-    void loadFight().finally(() => {
-      if (!cancelled) setLoading(false);
-    });
-    const timer = setInterval(() => {
-      void loadFight();
-    }, 1000);
-    return () => {
-      cancelled = true;
-      clearInterval(timer);
-    };
-  }, [fightId, meLoading, isAuth, canOperate, loadFight]);
-
   const isFightCompleted = fight?.status === 'COMPLETED';
   const matId = fight?.mat?.id;
 
-  useEffect(() => {
-    if (!eventId || !matId || !isFightCompleted) {
-      setNextFight(null);
-      return;
-    }
-    void getEventFights(eventId, { matId }).then((list) => {
-      const upcoming = list
-        .filter(
-          (f) =>
-            f.id !== fightId &&
-            (f.status === 'SCHEDULED' ||
-              f.status === 'IN_PROGRESS' ||
-              f.status === 'PAUSED'),
-        )
-        .sort((a, b) => {
-          const ta = a.scheduledTime ? new Date(a.scheduledTime).getTime() : 0;
-          const tb = b.scheduledTime ? new Date(b.scheduledTime).getTime() : 0;
-          return ta - tb || a.round - b.round || a.position - b.position;
-        });
-      setNextFight(upcoming[0] ?? null);
-    });
-  }, [eventId, matId, isFightCompleted, fightId]);
+  const { data: matFights } = useEventFights(
+    eventId,
+    { matId },
+    { enabled: Boolean(eventId && matId && isFightCompleted) },
+  );
+
+  const nextFight = useMemo(() => {
+    if (!matFights) return null;
+    const upcoming = matFights
+      .filter(
+        (f) =>
+          f.id !== fightId &&
+          (f.status === 'SCHEDULED' ||
+            f.status === 'IN_PROGRESS' ||
+            f.status === 'PAUSED'),
+      )
+      .sort((a, b) => {
+        const ta = a.scheduledTime ? new Date(a.scheduledTime).getTime() : 0;
+        const tb = b.scheduledTime ? new Date(b.scheduledTime).getTime() : 0;
+        return ta - tb || a.round - b.round || a.position - b.position;
+      });
+    return upcoming[0] ?? null;
+  }, [matFights, fightId]);
 
   const categoryLabel = useMemo(() => {
     const wc = fight?.bracket?.weightCategory;
@@ -197,7 +172,7 @@ export default function JudgeFightPage() {
 
   const handleStartFight = async () => {
     try {
-      setFight(await startFightApi(fightId));
+      await startFightApi(fightId);
       toast.success('Бой начат');
     } catch (err: unknown) {
       toast.error('Ошибка при запуске боя', { description: getErrorMessage(err) });
@@ -206,7 +181,7 @@ export default function JudgeFightPage() {
 
   const handleStopFight = async () => {
     try {
-      setFight(await completeFightApi(fightId));
+      await completeFightApi(fightId);
       toast.success('Бой завершен');
     } catch (err: unknown) {
       toast.error('Ошибка при завершении боя', {
@@ -217,7 +192,7 @@ export default function JudgeFightPage() {
 
   const handleAddTime = async (seconds: number) => {
     try {
-      setFight(await adjustFightPausedDuration(fightId, seconds));
+      await adjustFightPausedDuration(fightId, seconds);
       toast.success(
         seconds >= 60
           ? `Добавлено ${Math.floor(seconds / 60)} мин`
@@ -232,7 +207,7 @@ export default function JudgeFightPage() {
 
   const handlePauseFight = async () => {
     try {
-      setFight(await pauseFightApi(fightId));
+      await pauseFightApi(fightId);
       toast.success('Бой поставлен на паузу');
     } catch (err: unknown) {
       toast.error('Ошибка при постановке на паузу', {
@@ -243,7 +218,7 @@ export default function JudgeFightPage() {
 
   const handleResumeFight = async () => {
     try {
-      setFight(await resumeFightApi(fightId));
+      await resumeFightApi(fightId);
       toast.success('Бой возобновлен');
     } catch (err: unknown) {
       toast.error('Ошибка при возобновлении боя', {
@@ -260,16 +235,14 @@ export default function JudgeFightPage() {
     const nextP2 = participant === 'P2' ? Math.max(0, currentP2 + delta) : currentP2;
     setUpdatingScores(true);
     try {
-      setFight(
-        await updateFightScoresApi(fightId, {
+      await updateFightScoresApi(fightId, {
           participant1Score: nextP1,
           participant2Score: nextP2,
           participant1Penalty: fight.participant1Penalty ?? 0,
           participant2Penalty: fight.participant2Penalty ?? 0,
           participant1Submission: fight.participant1Submission,
           participant2Submission: fight.participant2Submission,
-        }),
-      );
+        });
     } catch (err: unknown) {
       toast.error('Ошибка при обновлении очков', {
         description: getErrorMessage(err),
@@ -292,16 +265,14 @@ export default function JudgeFightPage() {
       participant === 'P2' ? Math.max(0, currentPen2 + delta) : currentPen2;
     setUpdatingScores(true);
     try {
-      setFight(
-        await updateFightScoresApi(fightId, {
+      await updateFightScoresApi(fightId, {
           participant1Score: fight.participant1Score ?? 0,
           participant2Score: fight.participant2Score ?? 0,
           participant1Penalty: nextPen1,
           participant2Penalty: nextPen2,
           participant1Submission: fight.participant1Submission,
           participant2Submission: fight.participant2Submission,
-        }),
-      );
+        });
     } catch (err: unknown) {
       toast.error('Ошибка при обновлении пенальти', {
         description: getErrorMessage(err),

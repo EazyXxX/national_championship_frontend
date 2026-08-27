@@ -1,5 +1,6 @@
 import { apiFetch } from "@/shared/api/http";
 import { endpoints } from "@/shared/api/endpoints";
+import { getQueryClient, queryKeys } from "@/shared/lib/query";
 import type { EventImageDto } from "./events";
 import type { EventParticipant } from "../model/types";
 
@@ -32,19 +33,35 @@ export type EventRegistrationWithUser = EventRegistrationDto & {
   user: NonNullable<EventRegistrationDto["user"]>;
 };
 
+function invalidateEventRegistrations(eventId?: string) {
+  const client = getQueryClient();
+  if (eventId) {
+    void client.invalidateQueries({
+      queryKey: queryKeys.eventRegistrations.byEvent(eventId),
+    });
+    return;
+  }
+  void client.invalidateQueries({
+    queryKey: queryKeys.eventRegistrations.all,
+  });
+}
+
 export async function registerForEvent(
   eventId: string,
 ): Promise<EventRegistrationDto> {
-  return apiFetch<EventRegistrationDto>(
+  const created = await apiFetch<EventRegistrationDto>(
     endpoints.eventRegistrations.register(eventId),
     { method: "POST" },
   );
+  invalidateEventRegistrations(eventId);
+  return created;
 }
 
 export async function unregisterFromEvent(eventId: string): Promise<void> {
   await apiFetch<void>(endpoints.eventRegistrations.unregisterMe(eventId), {
     method: "DELETE",
   });
+  invalidateEventRegistrations(eventId);
 }
 
 export async function getMyEventRegistration(

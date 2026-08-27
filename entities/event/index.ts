@@ -28,4 +28,7 @@ export type {
   EventRegistrationWithUser,
 } from "./api/registrations";
 export type { EventDto, EventParticipant, EventCardProps } from "./model/types";
+export { useEvent } from "./model/useEvent";
+export { useEvents } from "./model/useEvents";
+export { useEventRegistrations } from "./model/useEventRegistrations";
 export { EventCard } from "./ui/EventCard";

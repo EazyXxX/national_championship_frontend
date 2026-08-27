@@ -1,9 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { getMe } from "../api/auth";
 import type { UserProfile } from "./types";
 import { useAuthStore } from "@/shared/lib/auth";
+import { queryError, queryKeys } from "@/shared/lib/query";
 
 type MeQueryResult = {
   me: UserProfile | null;
@@ -12,46 +14,33 @@ type MeQueryResult = {
   refetch: () => Promise<UserProfile | null>;
 };
 
-/** Current user via REST `GET /auth/me`. */
+/** Current user via REST `GET /auth/me`. Shared cache across the tree. */
 export const useMe = (options?: { skip?: boolean }): MeQueryResult => {
   const skip = options?.skip ?? false;
+  const [mounted, setMounted] = useState(false);
   const token = useAuthStore((s) => s.token);
-  const isAuthorized = useAuthStore((s) => s.isAuthorized);
-  const [me, setMe] = useState<UserProfile | null>(null);
-  const [loading, setLoading] = useState(!skip && isAuthorized);
-  const [error, setError] = useState<Error | null>(null);
-
-  const refetch = useCallback(async () => {
-    if (skip || !token) {
-      setMe(null);
-      setLoading(false);
-      setError(null);
-      return null;
-    }
-    setLoading(true);
-    setError(null);
-    try {
-      const profile = await getMe();
-      setMe(profile);
-      setLoading(false);
-      return profile;
-    } catch (err) {
-      const e = err instanceof Error ? err : new Error(String(err));
-      setMe(null);
-      setError(e);
-      setLoading(false);
-      return null;
-    }
-  }, [skip, token]);
+  const hasHydrated = useAuthStore((s) => s.hasHydrated);
 
   useEffect(() => {
-    void refetch();
-  }, [refetch]);
+    setMounted(true);
+  }, []);
+
+  const enabled = mounted && hasHydrated && Boolean(token) && !skip;
+
+  const query = useQuery({
+    queryKey: queryKeys.auth.me,
+    queryFn: getMe,
+    enabled,
+  });
 
   return {
-    me,
-    loading,
-    error,
-    refetch,
+    me: enabled ? (query.data ?? null) : null,
+    loading: !skip && (!mounted || !hasHydrated || (enabled && query.isLoading)),
+    error: queryError(query.error),
+    refetch: async () => {
+      if (!enabled) return null;
+      const result = await query.refetch();
+      return result.data ?? null;
+    },
   };
 };
