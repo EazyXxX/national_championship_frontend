@@ -4,6 +4,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useMe } from '@/entities/user/model/useMe';
 import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import {
+  adjustFightPausedDuration,
   completeFight as completeFightApi,
   getEventFights,
   getFight,
@@ -214,8 +215,19 @@ export default function JudgeFightPage() {
     }
   };
 
-  const handleAddTime = async (_seconds: number) => {
-    toast.message('Добавление времени пока не поддерживается Nest API');
+  const handleAddTime = async (seconds: number) => {
+    try {
+      setFight(await adjustFightPausedDuration(fightId, seconds));
+      toast.success(
+        seconds >= 60
+          ? `Добавлено ${Math.floor(seconds / 60)} мин`
+          : `Добавлено ${seconds} с`,
+      );
+    } catch (err: unknown) {
+      toast.error('Ошибка при добавлении времени', {
+        description: getErrorMessage(err),
+      });
+    }
   };
 
   const handlePauseFight = async () => {

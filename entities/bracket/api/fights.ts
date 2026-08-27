@@ -92,3 +92,16 @@ export async function assignFightJudge(
     }),
   );
 }
+
+/** Adds fight clock time by decreasing totalPausedDuration. */
+export async function adjustFightPausedDuration(
+  id: string,
+  seconds: number,
+): Promise<FightDto> {
+  return mapFight(
+    await apiFetch<FightDto>(`/fights/${id}/paused-duration`, {
+      method: "PATCH",
+      body: { seconds },
+    }),
+  );
+}
