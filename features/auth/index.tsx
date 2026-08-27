@@ -17,7 +17,7 @@ import { useState } from "react";
 import { useAuthStore } from "@/features/auth/model/auth.store";
 import { signIn, signUp } from "@/entities/user/api/auth";
 import { ApiError } from "@/shared/api/http";
-import { validateEmail } from "@/shared/lib/validation";
+import { validateEmail, validatePassword, validateRequiredNamePart } from "@/shared/lib/validation";
 
 enum AuthTabs {
   signIn = "sign-in",
@@ -65,12 +65,21 @@ export function AuthForm({ onForgotPassword }: { onForgotPassword?: () => void }
   const { fields } = authTabsConfig[tab];
 
   const validators: Record<Field, (value: string) => string> = {
-    lastName: (v) => (v.trim().length >= 2 ? "" : "Фамилия должна быть не менее 2 символов"),
-    firstName: (v) => (v.trim().length >= 2 ? "" : "Имя должно быть не менее 2 символов"),
-    middleName: (v) => (v.trim().length >= 2 ? "" : "Отчество должно быть не менее 2 символов"),
+    lastName: (v) => validateRequiredNamePart(v, "Фамилия"),
+    firstName: (v) => {
+      const trimmed = v.trim();
+      if (!trimmed) return "Обязательное поле";
+      if (trimmed.length < 2) return "Имя должно быть не менее 2 символов";
+      return "";
+    },
+    middleName: (v) => {
+      const trimmed = v.trim();
+      if (!trimmed) return "Обязательное поле";
+      if (trimmed.length < 2) return "Отчество должно быть не менее 2 символов";
+      return "";
+    },
     email: validateEmail,
-    password: (v) =>
-      v.length >= 6 ? "" : "Пароль должен быть не менее 6 символов",
+    password: validatePassword,
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -94,12 +103,13 @@ export function AuthForm({ onForgotPassword }: { onForgotPassword?: () => void }
     try {
       let token: string;
       if (isSignUp) {
-        const nameParts = [
-          form.lastName.trim(),
-          form.firstName.trim(),
-          form.middleName.trim(),
-        ].filter((part) => part.length > 0);
-        token = await signUp(form.email, form.password, nameParts.join(" "));
+        token = await signUp({
+          email: form.email,
+          password: form.password,
+          lastName: form.lastName,
+          firstName: form.firstName,
+          middleName: form.middleName,
+        });
       } else {
         token = await signIn(form.email, form.password);
       }
@@ -182,6 +192,7 @@ export function AuthForm({ onForgotPassword }: { onForgotPassword?: () => void }
                             placeholder={placeholders[field]}
                             value={form[field]}
                             onChange={handleChange}
+                            required
                             className={`${errors[field] ? "border-red-500" : ""}`}
                           />
                           <div>
@@ -199,6 +210,7 @@ export function AuthForm({ onForgotPassword }: { onForgotPassword?: () => void }
                       <div key={field} className="space-y-1 mb-4">
                         <Label htmlFor={field} className="mb-2">
                           {field === "email" ? "Эл. почта" : "Пароль"}
+                          {isSignUp ? " *" : ""}
                         </Label>
                         <Input
                           id={field}
@@ -211,6 +223,7 @@ export function AuthForm({ onForgotPassword }: { onForgotPassword?: () => void }
                           }
                           value={form[field]}
                           onChange={handleChange}
+                          required={isSignUp}
                           className={`${errors[field] ? "border-red-500" : ""}`}
                         />
                         <div>
