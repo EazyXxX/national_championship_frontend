@@ -1,17 +1,9 @@
 import { gql } from "@apollo/client";
 
-// Константы дисциплин (не нужно загружать с бэкенда)
-export const DISCIPLINES = {
-  TRADITIONAL: {
-    name: "traditional",
-    displayName: "Традиционный панкратион",
-  },
-  CLASSICAL: {
-    name: "classical",
-    displayName: "Классический панкратион",
-  },
-} as const;
+/** @deprecated import from `@/entities/participant/model/disciplines` */
+export { DISCIPLINES } from "./disciplines";
 
+/** @deprecated use Nest REST `findWeightCategory` */
 export const FIND_WEIGHT_CATEGORY = gql`
   query FindWeightCategory($age: Int!, $weight: Float!, $gender: Gender!, $disciplineName: String!) {
     findWeightCategory(age: $age, weight: $weight, gender: $gender, disciplineName: $disciplineName) {
@@ -36,6 +28,7 @@ export const FIND_WEIGHT_CATEGORY = gql`
   }
 `;
 
+/** @deprecated use Nest REST `getCompetitionRegistrationsByEvent` */
 export const GET_COMPETITION_REGISTRATIONS_BY_EVENT = gql`
   query CompetitionRegistrationsByEvent($eventId: ID!) {
     competitionRegistrationsByEvent(eventId: $eventId) {

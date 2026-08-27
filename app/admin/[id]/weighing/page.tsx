@@ -1,17 +1,33 @@
 "use client";
 
-import { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useParams } from "next/navigation";
-import { useQuery, useMutation, useLazyQuery } from "@apollo/client";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { toast } from "sonner";
-import { DISCIPLINES, FIND_WEIGHT_CATEGORY, GET_COMPETITION_REGISTRATIONS_BY_EVENT } from "@/entities/participant/model/queries";
-import { CREATE_PARTICIPANT, REGISTER_FOR_COMPETITION, UPDATE_PARTICIPANT, UPDATE_COMPETITION_REGISTRATION, UNREGISTER_FROM_COMPETITION } from "@/entities/participant/model/mutations";
-import { GET_EVENT_REGISTRATIONS_BY_EVENT } from "@/entities/event/model/queries";
+import { DISCIPLINES } from "@/entities/participant/model/disciplines";
+import type {
+  CompetitionRegistrationDto as CompetitionRegistration,
+  WeightCategoryDto as WeightCategory,
+} from "@/entities/participant/model/types";
+import { findWeightCategory } from "@/entities/participant/api/categories";
+import { createParticipant, updateParticipant } from "@/entities/participant/api/participants";
+import {
+  getCompetitionRegistrationsByEvent,
+  registerForCompetition,
+  updateCompetitionRegistration,
+  updateCompetitionRegistrationStatus,
+  unregisterFromCompetition,
+} from "@/entities/participant/api/competitionRegistrations";
+import {
+  getEventRegistrationsByEvent,
+  type EventRegistrationDto as EventRegistration,
+} from "@/entities/event/api/events";
+import { useAsyncResource } from "@/shared/hooks/useAsyncResource";
+import { ApiError } from "@/shared/api/http";
 import { formatDate } from "@/shared/lib/date/formatDate";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { Search, Edit, ArrowUpDown, Check, Trash2 } from "lucide-react";
@@ -20,78 +36,37 @@ import { DatePicker } from "@/shared/ui/date-picker";
 import { Modal } from "@/shared/ui/modal";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 
-type WeightCategory = {
-  id: string;
-  externalId: string;
-  weight: number;
-  isOpen: boolean;
-  label: string;
-  gender: string;
-  ageGroup: {
-    id: string;
-    name: string;
-    minAge: number;
-    maxAge: number;
-  };
-  discipline: {
-    id: string;
-    name: string;
-    displayName: string;
-  };
-};
+function isSamePersonAsCompetitionReg(
+  eventReg: EventRegistration,
+  compReg: CompetitionRegistration,
+): boolean {
+  const userEmail = eventReg.user.email?.toLowerCase();
+  const userName = eventReg.user.name || "";
+  const nameParts = userName.trim().split(/\s+/);
+  const userLastName = nameParts[0] || "";
+  const userFirstName = nameParts[1] || "";
+  const userDateOfBirth = eventReg.user.dateOfBirth;
+  const participant = compReg.participant;
 
-type CompetitionRegistration = {
-  id: string;
-  participant: {
-    id: string;
-    firstName: string;
-    lastName: string;
-    middleName?: string | null;
-    dateOfBirth: string;
-    gender: string;
-    weight: number;
-    organization?: string | null;
-    phone?: string | null;
-    email?: string | null;
-  };
-  weightCategory: {
-    id: string;
-    externalId: string;
-    label: string;
-    weight: number;
-    isOpen: boolean;
-    gender: string;
-    ageGroup: {
-      name: string;
-    };
-    discipline: {
-      id: string;
-      name: string;
-      displayName: string;
-    };
-  };
-  status: string;
-  isPaid: boolean;
-  registrationDate: string;
-};
+  if (userEmail && participant.email && participant.email.toLowerCase() === userEmail) {
+    return true;
+  }
 
-type EventRegistration = {
-  id: string;
-  createdAt: string;
-  user: {
-    id: string;
-    name: string | null;
-    email: string;
-    avatar: string | null;
-    organization: string | null;
-    gender: string | null;
-    dateOfBirth: string | null;
-  };
-  event: {
-    id: string;
-    title: string;
-  };
-};
+  if (userDateOfBirth) {
+    const userDob = new Date(userDateOfBirth).toISOString().split("T")[0];
+    const participantDob = new Date(participant.dateOfBirth).toISOString().split("T")[0];
+
+    if (
+      participant.lastName.toLowerCase() === userLastName.toLowerCase() &&
+      participant.firstName.toLowerCase() === userFirstName.toLowerCase() &&
+      participantDob === userDob
+    ) {
+      return true;
+    }
+  }
+
+  return false;
+}
 
 export default function WeighingPage() {
   const params = useParams();
@@ -109,7 +84,6 @@ export default function WeighingPage() {
   });
 
   const [foundCategory, setFoundCategory] = useState<WeightCategory | null>(null);
-  const [isSearching, setIsSearching] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [allRegistrationsSearchQuery, setAllRegistrationsSearchQuery] = useState("");
   const [paymentSortOrder, setPaymentSortOrder] = useState<"asc" | "desc" | null>(null);
@@ -141,88 +115,42 @@ export default function WeighingPage() {
   });
   const [editFoundCategory, setEditFoundCategory] = useState<WeightCategory | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const getErrorMessage = (error: unknown) => (error instanceof Error ? error.message : "Неизвестная ошибка");
 
-  // GraphQL queries and mutations
-  const { data: registrationsData, loading: registrationsLoading, refetch: registrationsRefetch } = useQuery<{
-    competitionRegistrationsByEvent: CompetitionRegistration[];
-  }>(GET_COMPETITION_REGISTRATIONS_BY_EVENT, {
-    variables: { eventId },
-    fetchPolicy: "cache-and-network",
-  });
+  const [findingCategory, setFindingCategory] = useState(false);
+  const [findingEditCategory, setFindingEditCategory] = useState(false);
+  const [creatingParticipant, setCreatingParticipant] = useState(false);
+  const [registering, setRegistering] = useState(false);
+  const [updatingParticipant, setUpdatingParticipant] = useState(false);
+  const [updatingRegistration, setUpdatingRegistration] = useState(false);
+  const [deletingRegistration, setDeletingRegistration] = useState(false);
 
-  const { data: eventRegistrationsData, loading: eventRegistrationsLoading, refetch: eventRegistrationsRefetch } = useQuery<{
-    eventRegistrationsByEvent: EventRegistration[];
-  }>(GET_EVENT_REGISTRATIONS_BY_EVENT, {
-    variables: { eventId },
-    fetchPolicy: "cache-and-network",
-  });
+  const getErrorMessage = (error: unknown) =>
+    error instanceof ApiError
+      ? error.message
+      : error instanceof Error
+        ? error.message
+        : "Неизвестная ошибка";
 
-  const [createParticipant, { loading: creatingParticipant }] = useMutation(CREATE_PARTICIPANT);
-  const [registerForCompetition, { loading: registering }] = useMutation(REGISTER_FOR_COMPETITION, {
-    refetchQueries: [{ query: GET_COMPETITION_REGISTRATIONS_BY_EVENT, variables: { eventId } }],
-  });
-  const [updateParticipant, { loading: updatingParticipant }] = useMutation(UPDATE_PARTICIPANT);
-  const [updateCompetitionRegistration, { loading: updatingRegistration }] = useMutation(UPDATE_COMPETITION_REGISTRATION, {
-    refetchQueries: [{ query: GET_COMPETITION_REGISTRATIONS_BY_EVENT, variables: { eventId } }],
-  });
-  const [unregisterFromCompetition, { loading: deletingRegistration }] = useMutation(UNREGISTER_FROM_COMPETITION, {
-    refetchQueries: [
-      { query: GET_COMPETITION_REGISTRATIONS_BY_EVENT, variables: { eventId } },
-      { query: GET_EVENT_REGISTRATIONS_BY_EVENT, variables: { eventId } },
-    ],
-  });
-
-  const [findWeightCategory, { loading: findingCategory, data: findCategoryData, error: findCategoryError }] = useLazyQuery<{ findWeightCategory: WeightCategory | null }>(
-    FIND_WEIGHT_CATEGORY
+  const {
+    data: registrations,
+    loading: registrationsLoading,
+    refetch: registrationsRefetch,
+  } = useAsyncResource(
+    () => getCompetitionRegistrationsByEvent(eventId),
+    [eventId],
+    { enabled: Boolean(eventId) },
   );
 
-  const [findEditWeightCategory, { loading: findingEditCategory, data: findEditCategoryData, error: findEditCategoryError }] = useLazyQuery<{ findWeightCategory: WeightCategory | null }>(
-    FIND_WEIGHT_CATEGORY
+  const {
+    data: eventRegistrations,
+    loading: eventRegistrationsLoading,
+    refetch: eventRegistrationsRefetch,
+  } = useAsyncResource(
+    () => getEventRegistrationsByEvent(eventId),
+    [eventId],
+    { enabled: Boolean(eventId) },
   );
 
-  // Обработка результатов поиска категории
-  useEffect(() => {
-    if (findCategoryData) {
-      if (findCategoryData.findWeightCategory) {
-        setFoundCategory(findCategoryData.findWeightCategory);
-        setValidationErrors({});
-        toast.success("Весовая категория найдена");
-      } else {
-        setFoundCategory(null);
-        toast.error("Подходящая весовая категория не найдена");
-      }
-      setIsSearching(false);
-    }
-  }, [findCategoryData]);
-
-  useEffect(() => {
-    if (findCategoryError) {
-      toast.error("Ошибка при поиске категории: " + (findCategoryError.message || "Неизвестная ошибка"));
-      setIsSearching(false);
-    }
-  }, [findCategoryError]);
-
-  // Обработка результатов поиска категории для редактирования
-  useEffect(() => {
-    if (findEditCategoryData) {
-      if (findEditCategoryData.findWeightCategory) {
-        setEditFoundCategory(findEditCategoryData.findWeightCategory);
-        toast.success("Весовая категория найдена");
-      } else {
-        setEditFoundCategory(null);
-        toast.error("Подходящая весовая категория не найдена");
-      }
-    }
-  }, [findEditCategoryData]);
-
-  useEffect(() => {
-    if (findEditCategoryError) {
-      toast.error("Ошибка при поиске категории: " + (findEditCategoryError.message || "Неизвестная ошибка"));
-    }
-  }, [findEditCategoryError]);
-
-  // Helper functions
   const calculateAge = (dateOfBirth: Date | undefined): number => {
     if (!dateOfBirth) return 0;
     const birthDate = dateOfBirth;
@@ -235,53 +163,11 @@ export default function WeighingPage() {
     return age;
   };
 
-  // Определяет, оплачен ли EventRegistration (сопоставляет с CompetitionRegistration)
-  const getEventRegistrationPaymentStatus = useCallback((eventReg: EventRegistration): boolean => {
-    if (!registrationsData?.competitionRegistrationsByEvent) return false;
-
-    const userEmail = eventReg.user.email?.toLowerCase();
-    const userName = eventReg.user.name || "";
-    const nameParts = userName.trim().split(/\s+/);
-    const userLastName = nameParts[0] || "";
-    const userFirstName = nameParts[1] || "";
-    const userDateOfBirth = eventReg.user.dateOfBirth;
-
-    // Ищем соответствующий CompetitionRegistration
-    const matchingCompReg = registrationsData.competitionRegistrationsByEvent.find((compReg) => {
-      const participant = compReg.participant;
-
-      // Проверяем по email
-      if (userEmail && participant.email && participant.email.toLowerCase() === userEmail) {
-        return true;
-      }
-
-      // Проверяем по имени, фамилии и дате рождения
-      if (userDateOfBirth) {
-        const userDob = new Date(userDateOfBirth).toISOString().split('T')[0];
-        const participantDob = new Date(participant.dateOfBirth).toISOString().split('T')[0];
-
-        if (
-          participant.lastName.toLowerCase() === userLastName.toLowerCase() &&
-          participant.firstName.toLowerCase() === userFirstName.toLowerCase() &&
-          participantDob === userDob
-        ) {
-          return true;
-        }
-      }
-
-      return false;
-    });
-
-    return matchingCompReg?.isPaid || false;
-  }, [registrationsData]);
-
-  // Computed values
   const filteredRegistrations = useMemo(() => {
-    if (!registrationsData?.competitionRegistrationsByEvent) return [];
+    if (!registrations) return [];
 
-    let filtered = registrationsData.competitionRegistrationsByEvent;
+    let filtered = registrations;
 
-    // Применяем поиск
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase().trim();
 
@@ -311,7 +197,6 @@ export default function WeighingPage() {
       });
     }
 
-    // Применяем сортировку по оплате
     if (weighedPaymentSortOrder) {
       filtered = [...filtered].sort((firstRegistration, secondRegistration) => {
         const firstPaid = firstRegistration.isPaid;
@@ -326,54 +211,22 @@ export default function WeighingPage() {
     }
 
     return filtered;
-  }, [registrationsData, searchQuery, weighedPaymentSortOrder]);
+  }, [registrations, searchQuery, weighedPaymentSortOrder]);
 
   const filteredAllRegistrations = useMemo(() => {
-    if (!eventRegistrationsData?.eventRegistrationsByEvent) return [];
+    if (!eventRegistrations) return [];
 
-    let filtered = eventRegistrationsData.eventRegistrationsByEvent;
+    let filtered = eventRegistrations;
 
-    // Исключаем тех, кто уже взвешен (есть в списке взвешенных)
-    if (registrationsData?.competitionRegistrationsByEvent) {
+    if (registrations) {
       filtered = filtered.filter((eventReg) => {
-        const userEmail = eventReg.user.email?.toLowerCase();
-        const userName = eventReg.user.name || "";
-        const nameParts = userName.trim().split(/\s+/);
-        const userLastName = nameParts[0] || "";
-        const userFirstName = nameParts[1] || "";
-        const userDateOfBirth = eventReg.user.dateOfBirth;
-
-        // Проверяем, не взвешен ли уже этот пользователь
-        const isAlreadyWeighed = registrationsData.competitionRegistrationsByEvent.some((compReg) => {
-          const participant = compReg.participant;
-
-          // Проверяем по email
-          if (userEmail && participant.email && participant.email.toLowerCase() === userEmail) {
-            return true;
-          }
-
-          // Проверяем по имени, фамилии и дате рождения
-          if (userDateOfBirth) {
-            const userDob = new Date(userDateOfBirth).toISOString().split('T')[0];
-            const participantDob = new Date(participant.dateOfBirth).toISOString().split('T')[0];
-
-            if (
-              participant.lastName.toLowerCase() === userLastName.toLowerCase() &&
-              participant.firstName.toLowerCase() === userFirstName.toLowerCase() &&
-              participantDob === userDob
-            ) {
-              return true;
-            }
-          }
-
-          return false;
-        });
-
+        const isAlreadyWeighed = registrations.some((compReg) =>
+          isSamePersonAsCompetitionReg(eventReg, compReg),
+        );
         return !isAlreadyWeighed;
       });
     }
 
-    // Применяем поиск
     if (allRegistrationsSearchQuery.trim()) {
       const query = allRegistrationsSearchQuery.toLowerCase().trim();
       filtered = filtered.filter((registration) => {
@@ -387,11 +240,10 @@ export default function WeighingPage() {
       });
     }
 
-    // Применяем сортировку по оплате
     if (paymentSortOrder) {
       filtered = [...filtered].sort((firstRegistration, secondRegistration) => {
-        const firstPaid = getEventRegistrationPaymentStatus(firstRegistration);
-        const secondPaid = getEventRegistrationPaymentStatus(secondRegistration);
+        const firstPaid = firstRegistration.isPaid;
+        const secondPaid = secondRegistration.isPaid;
 
         if (paymentSortOrder === "asc") {
           return firstPaid === secondPaid ? 0 : firstPaid ? 1 : -1;
@@ -402,18 +254,16 @@ export default function WeighingPage() {
     }
 
     return filtered;
-  }, [eventRegistrationsData, registrationsData, allRegistrationsSearchQuery, paymentSortOrder, getEventRegistrationPaymentStatus]);
+  }, [eventRegistrations, registrations, allRegistrationsSearchQuery, paymentSortOrder]);
 
   const displayedAllRegistrations = useMemo(() => {
     return filteredAllRegistrations.slice(0, visibleAllRegistrationsCount);
   }, [filteredAllRegistrations, visibleAllRegistrationsCount]);
 
   const displayedRegistrations = useMemo(() => {
-    // Показываем все записи для скролла
     return filteredRegistrations;
   }, [filteredRegistrations]);
 
-  // Event handlers
   const handleFindCategory = async () => {
     const errors: typeof validationErrors = {};
     if (!formData.firstName) errors.firstName = true;
@@ -431,16 +281,29 @@ export default function WeighingPage() {
     }
 
     setValidationErrors({});
-    setIsSearching(true);
+    setFindingCategory(true);
 
-    findWeightCategory({
-      variables: {
+    try {
+      const category = await findWeightCategory({
         age: calculateAge(formData.dateOfBirth),
         weight: parseFloat(formData.weight),
-        gender: formData.gender as "MALE" | "FEMALE",
+        gender: formData.gender,
         disciplineName: formData.disciplineName,
-      },
-    });
+      });
+
+      if (category) {
+        setFoundCategory(category);
+        setValidationErrors({});
+        toast.success("Весовая категория найдена");
+      } else {
+        setFoundCategory(null);
+        toast.error("Подходящая весовая категория не найдена");
+      }
+    } catch (error: unknown) {
+      toast.error("Ошибка при поиске категории: " + getErrorMessage(error));
+    } finally {
+      setFindingCategory(false);
+    }
   };
 
   const handleSubmit = async () => {
@@ -449,31 +312,31 @@ export default function WeighingPage() {
       return;
     }
 
+    setCreatingParticipant(true);
+    setRegistering(true);
+
     try {
-      const participantResult = await createParticipant({
-        variables: {
-          firstName: formData.firstName,
-          lastName: formData.lastName,
-          middleName: formData.middleName,
-          dateOfBirth: formData.dateOfBirth ? formData.dateOfBirth.toISOString() : new Date().toISOString(),
-          gender: formData.gender,
-          weight: parseFloat(formData.weight),
-          organization: formData.organization || null,
-        },
+      const participant = await createParticipant({
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+        middleName: formData.middleName,
+        dateOfBirth: formData.dateOfBirth ? formData.dateOfBirth.toISOString() : new Date().toISOString(),
+        gender: formData.gender,
+        weight: parseFloat(formData.weight),
+        organization: formData.organization || null,
       });
 
-      const participantId = participantResult.data?.createParticipant?.id;
-      if (!participantId) {
+      if (!participant?.id) {
         throw new Error("Не удалось создать участника");
       }
 
-      await registerForCompetition({
-        variables: {
-          participantId,
-          eventId,
-          weightCategoryId: foundCategory.id,
-        },
+      const competitionReg = await registerForCompetition({
+        participantId: participant.id,
+        eventId,
+        weightCategoryId: foundCategory.id,
       });
+
+      await updateCompetitionRegistrationStatus(competitionReg.id, "APPROVED");
 
       toast.success("Спортсмен успешно взвешен и зарегистрирован");
 
@@ -491,10 +354,12 @@ export default function WeighingPage() {
       });
       setFoundCategory(null);
 
-      // Обновляем список взвешенных (список зарегистрированных обновится автоматически через фильтрацию)
       await registrationsRefetch();
     } catch (error: unknown) {
       toast.error("Ошибка при регистрации: " + getErrorMessage(error));
+    } finally {
+      setCreatingParticipant(false);
+      setRegistering(false);
     }
   };
 
@@ -521,47 +386,27 @@ export default function WeighingPage() {
       disciplineName: disciplineName,
     });
 
-    setEditFoundCategory({
-      id: registration.weightCategory.id,
-      externalId: registration.weightCategory.externalId,
-      weight: registration.weightCategory.weight,
-      isOpen: registration.weightCategory.isOpen,
-      label: registration.weightCategory.label,
-      gender: registration.weightCategory.gender,
-      ageGroup: {
-        id: "",
-        name: registration.weightCategory.ageGroup.name,
-        minAge: 0,
-        maxAge: 0,
-      },
-      discipline: {
-        id: registration.weightCategory.discipline.id,
-        name: registration.weightCategory.discipline.name,
-        displayName: registration.weightCategory.discipline.displayName,
-      },
-    });
+    setEditFoundCategory(registration.weightCategory);
   };
 
   const handleDeleteRegistration = async () => {
     if (!editingRegistration) return;
 
+    setDeletingRegistration(true);
     try {
-      await unregisterFromCompetition({
-        variables: {
-          id: editingRegistration.id,
-        },
-      });
+      await unregisterFromCompetition(editingRegistration.id);
 
       toast.success("Запись о взвешивании удалена");
       setEditingRegistration(null);
       setEditFoundCategory(null);
       setShowDeleteConfirm(false);
 
-      // Обновляем списки
       await registrationsRefetch();
       await eventRegistrationsRefetch();
     } catch (error: unknown) {
       toast.error("Ошибка при удалении: " + getErrorMessage(error));
+    } finally {
+      setDeletingRegistration(false);
     }
   };
 
@@ -579,14 +424,27 @@ export default function WeighingPage() {
       return;
     }
 
-    findEditWeightCategory({
-      variables: {
+    setFindingEditCategory(true);
+    try {
+      const category = await findWeightCategory({
         age: calculateAge(editFormData.dateOfBirth),
         weight: parseFloat(editFormData.weight),
-        gender: editFormData.gender as "MALE" | "FEMALE",
+        gender: editFormData.gender,
         disciplineName: editFormData.disciplineName,
-      },
-    });
+      });
+
+      if (category) {
+        setEditFoundCategory(category);
+        toast.success("Весовая категория найдена");
+      } else {
+        setEditFoundCategory(null);
+        toast.error("Подходящая весовая категория не найдена");
+      }
+    } catch (error: unknown) {
+      toast.error("Ошибка при поиске категории: " + getErrorMessage(error));
+    } finally {
+      setFindingEditCategory(false);
+    }
   };
 
   const handleSaveEdit = async () => {
@@ -595,34 +453,36 @@ export default function WeighingPage() {
       return;
     }
 
+    setUpdatingParticipant(true);
+    setUpdatingRegistration(true);
+
     try {
-      await updateParticipant({
-        variables: {
-          id: editingRegistration.participant.id,
-          firstName: editFormData.firstName,
-          lastName: editFormData.lastName,
-          middleName: editFormData.middleName || null,
-          dateOfBirth: editFormData.dateOfBirth ? editFormData.dateOfBirth.toISOString() : new Date().toISOString(),
-          gender: editFormData.gender,
-          weight: parseFloat(editFormData.weight),
-          organization: editFormData.organization || null,
-        },
+      await updateParticipant(editingRegistration.participant.id, {
+        firstName: editFormData.firstName,
+        lastName: editFormData.lastName,
+        middleName: editFormData.middleName || null,
+        dateOfBirth: editFormData.dateOfBirth ? editFormData.dateOfBirth.toISOString() : new Date().toISOString(),
+        gender: editFormData.gender,
+        weight: parseFloat(editFormData.weight),
+        organization: editFormData.organization || null,
       });
 
       if (editFoundCategory.id !== editingRegistration.weightCategory.id) {
-        await updateCompetitionRegistration({
-          variables: {
-            id: editingRegistration.id,
-            weightCategoryId: editFoundCategory.id,
-          },
+        await updateCompetitionRegistration(editingRegistration.id, {
+          weightCategoryId: editFoundCategory.id,
         });
       }
 
       toast.success("Данные спортсмена успешно обновлены");
       setEditingRegistration(null);
       setEditFoundCategory(null);
+
+      await registrationsRefetch();
     } catch (error: unknown) {
       toast.error("Ошибка при обновлении: " + getErrorMessage(error));
+    } finally {
+      setUpdatingParticipant(false);
+      setUpdatingRegistration(false);
     }
   };
 
@@ -630,7 +490,6 @@ export default function WeighingPage() {
     const userName = registration.user.name || "";
     const nameParts = userName.trim().split(/\s+/);
 
-    // Разбиваем ФИО: обычно фамилия, имя, отчество
     let lastName = "";
     let firstName = "";
     let middleName = "";
@@ -643,7 +502,6 @@ export default function WeighingPage() {
       lastName = nameParts[0];
     }
 
-    // Преобразуем дату рождения в Date объект
     let dateOfBirthDate: Date | undefined = undefined;
     if (registration.user.dateOfBirth) {
       dateOfBirthDate = new Date(registration.user.dateOfBirth);
@@ -662,7 +520,6 @@ export default function WeighingPage() {
     toast.success("Данные пользователя перенесены в форму");
   };
 
-  // Effects
   useEffect(() => {
     if (typeof window === "undefined" || !eventId) return;
 
@@ -692,7 +549,6 @@ export default function WeighingPage() {
     }));
   }, [formData.gender, formData.disciplineName, eventId]);
 
-  // Сброс счетчиков при изменении фильтров
   useEffect(() => {
     setVisibleAllRegistrationsCount(10);
   }, [allRegistrationsSearchQuery, paymentSortOrder]);
@@ -701,7 +557,6 @@ export default function WeighingPage() {
     setVisibleRegistrationsCount(10);
   }, [searchQuery, weighedPaymentSortOrder]);
 
-  // Бесконечный скролл для списка зарегистрированных
   useEffect(() => {
     const container = allRegistrationsScrollRef.current;
     if (!container) return;
@@ -719,7 +574,6 @@ export default function WeighingPage() {
     return () => container.removeEventListener("scroll", handleScroll);
   }, [visibleAllRegistrationsCount, filteredAllRegistrations.length]);
 
-  // Бесконечный скролл для списка взвешенных
   useEffect(() => {
     const container = registrationsScrollRef.current;
     if (!container) return;
@@ -872,10 +726,10 @@ export default function WeighingPage() {
 
           <Button
             onClick={handleFindCategory}
-            disabled={isSearching || findingCategory}
+            disabled={findingCategory}
             className="w-full"
           >
-            {isSearching || findingCategory ? "Поиск категории..." : "Определить весовую категорию"}
+            {findingCategory ? "Поиск категории..." : "Определить весовую категорию"}
           </Button>
 
           {foundCategory && (
@@ -914,9 +768,9 @@ export default function WeighingPage() {
         <CardHeader>
           <div className="flex items-center justify-between">
             <CardTitle>Зарегистрированные спортсмены</CardTitle>
-            {eventRegistrationsData?.eventRegistrationsByEvent && eventRegistrationsData.eventRegistrationsByEvent.length > 0 && (
+            {eventRegistrations && eventRegistrations.length > 0 && (
               <span className="text-sm text-gray-500">
-                {filteredAllRegistrations.length} из {eventRegistrationsData.eventRegistrationsByEvent.length}
+                {filteredAllRegistrations.length} из {eventRegistrations.length}
               </span>
             )}
           </div>
@@ -926,7 +780,7 @@ export default function WeighingPage() {
             <div className="flex justify-center py-4">
               <Loader size="md" label="Загрузка..." />
             </div>
-          ) : eventRegistrationsData?.eventRegistrationsByEvent && eventRegistrationsData.eventRegistrationsByEvent.length > 0 ? (
+          ) : eventRegistrations && eventRegistrations.length > 0 ? (
             <>
               <div className="relative mb-4">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
@@ -987,7 +841,7 @@ export default function WeighingPage() {
                     </TableHeader>
                     <TableBody>
                       {displayedAllRegistrations.map((registration) => {
-                        const isPaid = getEventRegistrationPaymentStatus(registration);
+                        const isPaid = registration.isPaid;
                         const isUnpaid = !isPaid;
                         return (
                           <TableRow
@@ -1035,9 +889,9 @@ export default function WeighingPage() {
         <CardHeader>
           <div className="flex items-center justify-between">
             <CardTitle>Взвешенные спортсмены</CardTitle>
-            {registrationsData?.competitionRegistrationsByEvent && registrationsData.competitionRegistrationsByEvent.length > 0 && (
+            {registrations && registrations.length > 0 && (
               <span className="text-sm text-gray-500">
-                {filteredRegistrations.length} из {registrationsData.competitionRegistrationsByEvent.length}
+                {filteredRegistrations.length} из {registrations.length}
               </span>
             )}
           </div>
@@ -1047,7 +901,7 @@ export default function WeighingPage() {
             <div className="flex justify-center py-4">
               <Loader size="md" label="Загрузка..." />
             </div>
-          ) : registrationsData?.competitionRegistrationsByEvent && registrationsData.competitionRegistrationsByEvent.length > 0 ? (
+          ) : registrations && registrations.length > 0 ? (
             <>
               <div className="relative mb-4">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
@@ -1327,7 +1181,6 @@ export default function WeighingPage() {
         </div>
       </Modal>
 
-      {/* Модальное окно подтверждения удаления */}
       <Modal
         open={showDeleteConfirm}
         onOpenChange={setShowDeleteConfirm}

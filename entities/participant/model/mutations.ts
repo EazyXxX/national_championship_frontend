@@ -1,5 +1,6 @@
 import { gql } from "@apollo/client";
 
+/** @deprecated Nest REST under `@/entities/participant/api/*` */
 export const CREATE_PARTICIPANT = gql`
   mutation CreateParticipant(
     $firstName: String!
