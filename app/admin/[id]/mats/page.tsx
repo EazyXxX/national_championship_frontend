@@ -1,79 +1,33 @@
 'use client';
 
-import { useQuery } from '@apollo/client';
 import { useParams, useRouter } from 'next/navigation';
-import { useMe } from '@/shared/hooks/useMe';
-import { useEffect } from 'react';
-import { GET_MY_MATS_BY_EVENT } from '@/entities/bracket/model/queries';
+import { useMe } from '@/entities/user/model/useMe';
+import { useEffect, useMemo } from 'react';
+import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
+import { getMyMatsByEvent } from '@/entities/bracket/api/mats';
+import { getEventFights, type FightDto } from '@/entities/bracket/api/fights';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Loader2, Scale, Clock, Users } from 'lucide-react';
 
-type Fight = {
-  id: string;
-  round: number;
-  position: number;
-  isFinal: boolean;
-  status: string;
-  scheduledTime: string | null;
-  participant1: {
-    id: string;
-    firstName: string;
-    lastName: string;
-    middleName: string | null;
-  } | null;
-  participant2: {
-    id: string;
-    firstName: string;
-    lastName: string;
-    middleName: string | null;
-  } | null;
-  winner: {
-    id: string;
-    firstName: string;
-    lastName: string;
-  } | null;
-  bracket: {
-    id: string;
-    weightCategory: {
-      id: string;
-      label: string;
-      weight: number;
-      gender: string;
-      ageGroup: {
-        name: string;
-        minAge: number;
-        maxAge: number;
-      };
-      discipline: {
-        name: string;
-        displayName: string;
-      };
-    };
+type Fight = FightDto & {
+  bracket: NonNullable<FightDto['bracket']> & {
+    weightCategory: NonNullable<NonNullable<FightDto['bracket']>['weightCategory']>;
   };
 };
 
-type Mat = {
+type MatView = {
   id: string;
   name: string;
   number: number;
   fights: Fight[];
-  judges: Array<{
-    id: string;
-    judge: {
-      id: string;
-      firstName: string;
-      lastName: string;
-      middleName: string | null;
-    };
-    role: string | null;
-  }>;
 };
 
 const getFightStatusLabel = (status: string) => {
   const statusMap: Record<string, string> = {
     SCHEDULED: 'Запланирован',
     IN_PROGRESS: 'В процессе',
+    PAUSED: 'Пауза',
     COMPLETED: 'Завершен',
     CANCELLED: 'Отменен',
   };
@@ -84,6 +38,7 @@ const getFightStatusColor = (status: string) => {
   const colorMap: Record<string, string> = {
     SCHEDULED: 'bg-gray-500',
     IN_PROGRESS: 'bg-blue-500',
+    PAUSED: 'bg-yellow-500',
     COMPLETED: 'bg-green-500',
     CANCELLED: 'bg-red-500',
   };
@@ -96,23 +51,52 @@ export default function JudgeMatsPage() {
   const eventId = params?.id as string;
   const { data: meData, loading: meLoading } = useMe();
 
-  const isJudge = Boolean(meData?.me?.isJudge);
-  const isAuth = Boolean(meData?.me);
+  const user = meData?.me;
+  const isJudge = Boolean(user?.isJudge);
+  const isAdmin = Boolean(user?.isAdmin || user?.isSuperAdmin);
+  const canAccess = isJudge || isAdmin;
+  const isAuth = Boolean(user);
 
-  // Проверяем доступ только для судей
   useEffect(() => {
-    if (!meLoading && (!isAuth || !isJudge)) {
+    if (!meLoading && (!isAuth || !canAccess)) {
       router.push('/');
     }
-  }, [meLoading, isAuth, isJudge, router]);
+  }, [meLoading, isAuth, canAccess, router]);
 
-  const { data, loading, error } = useQuery(GET_MY_MATS_BY_EVENT, {
-    variables: { eventId },
-    skip: !eventId || meLoading || !isAuth || !isJudge,
-    fetchPolicy: 'cache-and-network',
+  const {
+    data: mats,
+    loading: matsLoading,
+    error: matsError,
+  } = useAsyncResource(() => getMyMatsByEvent(eventId), [eventId], {
+    enabled: Boolean(eventId) && !meLoading && canAccess,
   });
 
-  if (meLoading) {
+  const {
+    data: fights,
+    loading: fightsLoading,
+    error: fightsError,
+  } = useAsyncResource(() => getEventFights(eventId), [eventId], {
+    enabled: Boolean(eventId) && !meLoading && canAccess,
+  });
+
+  const matsWithFights: MatView[] = useMemo(() => {
+    const fightList = fights || [];
+    return (mats || []).map((mat) => ({
+      id: mat.id,
+      name: mat.name,
+      number: mat.number,
+      fights: fightList
+        .filter((f) => f.mat?.id === mat.id)
+        .map((f) => f as Fight)
+        .sort((a, b) => {
+          const ta = a.scheduledTime ? new Date(a.scheduledTime).getTime() : 0;
+          const tb = b.scheduledTime ? new Date(b.scheduledTime).getTime() : 0;
+          return ta - tb || a.round - b.round || a.position - b.position;
+        }),
+    }));
+  }, [mats, fights]);
+
+  if (meLoading || matsLoading || fightsLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-[var(--main-red)]" />
@@ -120,29 +104,22 @@ export default function JudgeMatsPage() {
     );
   }
 
-  if (!isAuth || !isJudge) {
-    return null; // Редирект произойдет через useEffect
+  if (!isAuth || !canAccess) {
+    return null;
   }
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-[var(--main-red)]" />
-      </div>
-    );
-  }
-
-  if (error) {
+  if (matsError || fightsError) {
     return (
       <div className="p-8">
         <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
-          <p>Ошибка при загрузке ковров: {error.message}</p>
+          <p>
+            Ошибка при загрузке ковров:{' '}
+            {(matsError || fightsError)?.message}
+          </p>
         </div>
       </div>
     );
   }
-
-  const mats: Mat[] = data?.myMatsByEvent || [];
 
   const handleJudgeFight = (fightId: string) => {
     router.push(`/admin/${eventId}/fights/${fightId}`);
@@ -158,7 +135,7 @@ export default function JudgeMatsPage() {
           </p>
         </div>
 
-        {mats.length === 0 ? (
+        {matsWithFights.length === 0 ? (
           <Card>
             <CardContent className="pt-6">
               <p className="text-center text-gray-600 dark:text-gray-400">
@@ -168,9 +145,12 @@ export default function JudgeMatsPage() {
           </Card>
         ) : (
           <div className="space-y-6">
-            {mats.map((mat) => {
+            {matsWithFights.map((mat) => {
               const scheduledFights = mat.fights.filter(
-                (f) => f.status === 'SCHEDULED' || f.status === 'IN_PROGRESS'
+                (f) =>
+                  f.status === 'SCHEDULED' ||
+                  f.status === 'IN_PROGRESS' ||
+                  f.status === 'PAUSED',
               );
               const nextFight = scheduledFights[0];
 
@@ -183,7 +163,12 @@ export default function JudgeMatsPage() {
                         <div>
                           <CardTitle>{mat.name}</CardTitle>
                           <CardDescription>
-                            Ковер №{mat.number} • {mat.fights.length} {mat.fights.length === 1 ? 'бой' : mat.fights.length < 5 ? 'боя' : 'боев'}
+                            Ковер №{mat.number} • {mat.fights.length}{' '}
+                            {mat.fights.length === 1
+                              ? 'бой'
+                              : mat.fights.length < 5
+                                ? 'боя'
+                                : 'боев'}
                           </CardDescription>
                         </div>
                       </div>
@@ -207,90 +192,55 @@ export default function JudgeMatsPage() {
                                   </span>
                                 </div>
                                 <div className="text-sm text-gray-700 dark:text-gray-300">
-                                  <div className="mb-1">
-                                    <span className="font-medium">
-                                      {nextFight.participant1
-                                        ? `${nextFight.participant1.lastName} ${nextFight.participant1.firstName}`
-                                        : 'TBD'}
-                                    </span>
-                                    {' vs '}
-                                    <span className="font-medium">
-                                      {nextFight.participant2
-                                        ? `${nextFight.participant2.lastName} ${nextFight.participant2.firstName}`
-                                        : 'TBD'}
-                                    </span>
-                                  </div>
-                                  <div className="text-xs text-gray-600 dark:text-gray-400">
-                                    {nextFight.bracket.weightCategory.discipline.displayName} •{' '}
-                                    {nextFight.bracket.weightCategory.ageGroup.name} •{' '}
-                                    {nextFight.bracket.weightCategory.label} кг
-                                  </div>
+                                  <Users className="w-4 h-4 inline mr-1" />
+                                  {nextFight.participant1
+                                    ? `${nextFight.participant1.lastName} ${nextFight.participant1.firstName}`
+                                    : '—'}{' '}
+                                  vs{' '}
+                                  {nextFight.participant2
+                                    ? `${nextFight.participant2.lastName} ${nextFight.participant2.firstName}`
+                                    : '—'}
                                 </div>
                               </div>
                               <Button
                                 onClick={() => handleJudgeFight(nextFight.id)}
                                 className="bg-[var(--main-red)] hover:bg-[var(--secondary-red)]"
                               >
-                                Судить бой
+                                Судить
                               </Button>
                             </div>
                           </div>
                         )}
 
-                        <div>
-                          <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
-                            <Users className="w-5 h-5" />
-                            Все бои
-                          </h3>
-                          <div className="space-y-2">
-                            {mat.fights.map((fight) => (
-                              <div
-                                key={fight.id}
-                                className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700"
-                              >
-                                <div className="flex-1">
-                                  <div className="flex items-center gap-2 mb-1">
-                                    <span
-                                      className={`px-2 py-1 rounded text-xs font-medium ${getFightStatusColor(fight.status)} text-white`}
-                                    >
-                                      {getFightStatusLabel(fight.status)}
-                                    </span>
-                                    {fight.isFinal && (
-                                      <span className="px-2 py-1 rounded text-xs font-medium border border-yellow-500 text-yellow-700 dark:text-yellow-400">
-                                        Финал
-                                      </span>
-                                    )}
-                                  </div>
-                                  <div className="text-sm">
-                                    <span className="font-medium">
-                                      {fight.participant1
-                                        ? `${fight.participant1.lastName} ${fight.participant1.firstName}`
-                                        : 'TBD'}
-                                    </span>
-                                    {' vs '}
-                                    <span className="font-medium">
-                                      {fight.participant2
-                                        ? `${fight.participant2.lastName} ${fight.participant2.firstName}`
-                                        : 'TBD'}
-                                    </span>
-                                  </div>
-                                  <div className="text-xs text-gray-600 dark:text-gray-400 mt-1">
-                                    Раунд {fight.round}, Позиция {fight.position} •{' '}
-                                    {fight.bracket.weightCategory.discipline.displayName} •{' '}
-                                    {fight.bracket.weightCategory.label} кг
-                                  </div>
+                        <div className="space-y-2">
+                          {mat.fights.map((fight) => (
+                            <div
+                              key={fight.id}
+                              className="flex items-center justify-between border rounded-lg p-3 hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer"
+                              onClick={() => handleJudgeFight(fight.id)}
+                            >
+                              <div>
+                                <div className="font-medium">
+                                  Раунд {fight.round} • Позиция {fight.position}
+                                  {fight.isFinal ? ' • Финал' : ''}
                                 </div>
-                                <Button
-                                  onClick={() => handleJudgeFight(fight.id)}
-                                  variant="outline"
-                                  size="sm"
-                                  disabled={fight.status === 'COMPLETED' || fight.status === 'CANCELLED'}
-                                >
-                                  Судить
-                                </Button>
+                                <div className="text-sm text-gray-600 dark:text-gray-400">
+                                  {fight.participant1
+                                    ? `${fight.participant1.lastName} ${fight.participant1.firstName}`
+                                    : '—'}{' '}
+                                  vs{' '}
+                                  {fight.participant2
+                                    ? `${fight.participant2.lastName} ${fight.participant2.firstName}`
+                                    : '—'}
+                                </div>
                               </div>
-                            ))}
-                          </div>
+                              <span
+                                className={`text-xs text-white px-2 py-1 rounded ${getFightStatusColor(fight.status)}`}
+                              >
+                                {getFightStatusLabel(fight.status)}
+                              </span>
+                            </div>
+                          ))}
                         </div>
                       </div>
                     )}
@@ -304,4 +254,3 @@ export default function JudgeMatsPage() {
     </div>
   );
 }
-

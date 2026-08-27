@@ -1,0 +1,108 @@
+export type BracketParticipant = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  middleName?: string | null;
+  organization?: string | null;
+};
+
+export type BracketFight = {
+  id: string;
+  round: number;
+  position: number;
+  isFinal: boolean;
+  isBye: boolean;
+  scheduledTime: string | null;
+  status: string;
+  participant1: BracketParticipant | null;
+  participant2: BracketParticipant | null;
+  winner: BracketParticipant | null;
+  mat: { id: string; name: string; number: number } | null;
+  judge?: { id: string; firstName: string; lastName: string } | null;
+};
+
+export type WeightCategoryView = {
+  id?: string;
+  label: string;
+  weight?: number;
+  gender: "MALE" | "FEMALE" | string;
+  ageGroup: { id?: string; name: string; minAge?: number; maxAge?: number };
+  discipline: { id?: string; name?: string; displayName: string };
+};
+
+export type BracketDto = {
+  id: string;
+  bracketSize: number;
+  startTime?: string | null;
+  createdAt?: string;
+  weightCategory: WeightCategoryView;
+  fights: BracketFight[];
+};
+
+export type MatJudgeAssignment = {
+  id: string;
+  role?: string | null;
+  judge: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    middleName?: string | null;
+  };
+};
+
+export type MatDto = {
+  id: string;
+  name: string;
+  number: number;
+  eventId?: string;
+  judges: MatJudgeAssignment[];
+  createdAt?: string;
+  updatedAt?: string;
+};
+
+export type JudgeDto = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  middleName?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  isActive: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+};
+
+export type FightDto = {
+  id: string;
+  bracketId: string;
+  round: number;
+  position: number;
+  isFinal: boolean;
+  isBye: boolean;
+  status: string;
+  scheduledTime: string | null;
+  actualStartTime: string | null;
+  actualEndTime: string | null;
+  pausedAt: string | null;
+  totalPausedDuration: number;
+  participant1Score: number;
+  participant2Score: number;
+  participant1Penalty: number;
+  participant2Penalty: number;
+  participant1Submission: boolean;
+  participant2Submission: boolean;
+  participant1: BracketParticipant | null;
+  participant2: BracketParticipant | null;
+  winner: Pick<BracketParticipant, "id" | "firstName" | "lastName"> | null;
+  mat: {
+    id: string;
+    name: string;
+    number?: number;
+    judges?: unknown[];
+  } | null;
+  judge: { id: string; firstName: string; lastName: string } | null;
+  bracket?: {
+    id: string;
+    weightCategory?: WeightCategoryView;
+  };
+};

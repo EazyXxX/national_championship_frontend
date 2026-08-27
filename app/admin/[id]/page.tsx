@@ -1,63 +1,27 @@
 'use client';
 
-import { useQuery, useMutation } from '@apollo/client';
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/shared/ui/button';
-import { GET_BRACKETS_BY_EVENT } from '@/entities/bracket/model/queries';
-import { GENERATE_BRACKETS_FOR_EVENT, DELETE_BRACKET } from '@/entities/bracket/model/mutations';
 import { BracketVisualization } from '@/entities/bracket/ui/BracketVisualization';
-import { GET_EVENT_REGISTRATIONS_BY_EVENT, GET_EVENT } from '@/entities/event/model/queries';
-import { GET_COMPETITION_REGISTRATIONS_BY_EVENT } from '@/entities/participant/model/queries';
-import { END_EVENT } from '@/entities/event/model/mutations';
 import { Modal } from '@/shared/ui/modal';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { InfoIcon, Loader2, Trash2, Info } from 'lucide-react';
-
-type BracketItem = {
-  id: string;
-  bracketSize: number;
-  startTime?: string | null;
-  fights: Array<{
-    id: string;
-    round: number;
-    position: number;
-    isFinal: boolean;
-    participant1: {
-      id: string;
-      firstName: string;
-      lastName: string;
-      middleName?: string | null;
-    } | null;
-    participant2: {
-      id: string;
-      firstName: string;
-      lastName: string;
-      middleName?: string | null;
-    } | null;
-    winner: {
-      id: string;
-      firstName: string;
-      lastName: string;
-      middleName?: string | null;
-    } | null;
-    isBye: boolean;
-    scheduledTime: string | null;
-    status: string;
-    mat: {
-      id: string;
-      name: string;
-      number: number;
-    } | null;
-  }>;
-  weightCategory: {
-    discipline: { displayName: string };
-    ageGroup: { name: string };
-    gender: 'MALE' | 'FEMALE';
-    label: string;
-  };
-};
+import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
+import {
+  deleteBracket,
+  generateBrackets,
+  getBracketsByEvent,
+  type BracketDto,
+} from '@/entities/bracket/api/brackets';
+import {
+  endEvent,
+  getEvent,
+  getCompetitionRegistrationsByEvent,
+  getEventRegistrationsByEvent,
+} from '@/entities/event/api/events';
+import { ApiError } from '@/shared/api/http';
 
 export default function EventAdminPage() {
   const params = useParams();
@@ -67,83 +31,94 @@ export default function EventAdminPage() {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isEndEventDialogOpen, setIsEndEventDialogOpen] = useState(false);
   const [bracketToDelete, setBracketToDelete] = useState<string | null>(null);
+  const [generating, setGenerating] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [endingEvent, setEndingEvent] = useState(false);
 
-  const { data, loading, refetch } = useQuery(GET_BRACKETS_BY_EVENT, {
-    variables: { eventId },
+  const {
+    data: brackets,
+    loading,
+    refetch,
+  } = useAsyncResource(() => getBracketsByEvent(eventId), [eventId], {
+    enabled: Boolean(eventId),
   });
 
-  const { data: eventRegistrationsData } = useQuery(GET_EVENT_REGISTRATIONS_BY_EVENT, {
-    variables: { eventId },
-  });
+  const { data: eventData, refetch: refetchEvent } = useAsyncResource(
+    () => getEvent(eventId),
+    [eventId],
+    { enabled: Boolean(eventId) },
+  );
 
-  const { data: competitionRegistrationsData } = useQuery(GET_COMPETITION_REGISTRATIONS_BY_EVENT, {
-    variables: { eventId },
-  });
+  const { data: eventRegistrations } = useAsyncResource(
+    () => getEventRegistrationsByEvent(eventId),
+    [eventId],
+    { enabled: Boolean(eventId) },
+  );
 
-  const { data: eventData } = useQuery(GET_EVENT, {
-    variables: { eventId },
-  });
+  const { data: competitionRegistrations } = useAsyncResource(
+    () => getCompetitionRegistrationsByEvent(eventId),
+    [eventId],
+    { enabled: Boolean(eventId) },
+  );
 
-  const [generateBrackets, { loading: generating }] = useMutation(GENERATE_BRACKETS_FOR_EVENT, {
-    onCompleted: () => {
+  const handleGenerate = async () => {
+    setGenerating(true);
+    try {
+      await generateBrackets(eventId);
       toast.success('Сетки успешно сформированы!');
       setIsGenerateDialogOpen(false);
-      refetch();
-    },
-    onError: (error) => {
-      toast.error(error.message || 'Ошибка при формировании сеток');
-    },
-  });
-
-  const [deleteBracket, { loading: deleting }] = useMutation(DELETE_BRACKET, {
-    onCompleted: () => {
-      toast.success('Сетка удалена');
-      setIsDeleteDialogOpen(false);
-      setBracketToDelete(null);
-      refetch();
-    },
-    onError: (error) => {
-      toast.error(error.message || 'Ошибка при удалении сетки');
-    },
-  });
-
-  const [endEventMutation, { loading: endingEvent }] = useMutation(END_EVENT, {
-    onCompleted: () => {
-      toast.success('Соревнование успешно завершено');
-      setIsEndEventDialogOpen(false);
-    },
-    onError: (error) => {
-      toast.error(error.message || 'Ошибка при завершении соревнования');
-    },
-    refetchQueries: [{ query: GET_EVENT, variables: { eventId } }],
-  });
-
-  const handleGenerate = () => {
-    generateBrackets({
-      variables: { eventId },
-    });
-  };
-
-  const handleDelete = () => {
-    if (bracketToDelete) {
-      deleteBracket({
-        variables: { id: bracketToDelete },
-      });
+      await refetch();
+    } catch (error) {
+      toast.error(
+        error instanceof ApiError
+          ? error.message
+          : 'Ошибка при формировании сеток',
+      );
+    } finally {
+      setGenerating(false);
     }
   };
 
-  const brackets = data?.bracketsByEvent || [];
-  const isEventOver = eventData?.event?.isOver || false;
-
-  // Подсчет статистики взвешивания
-  const totalRegistrations = eventRegistrationsData?.eventRegistrationsByEvent?.length || 0;
-  const weighedCount = competitionRegistrationsData?.competitionRegistrationsByEvent?.length || 0;
-
-  const handleEndEvent = () => {
-    endEventMutation({
-      variables: { id: eventId },
-    });
+  const handleDelete = async () => {
+    if (!bracketToDelete) return;
+    setDeleting(true);
+    try {
+      await deleteBracket(eventId, bracketToDelete);
+      toast.success('Сетка удалена');
+      setIsDeleteDialogOpen(false);
+      setBracketToDelete(null);
+      await refetch();
+    } catch (error) {
+      toast.error(
+        error instanceof ApiError ? error.message : 'Ошибка при удалении сетки',
+      );
+    } finally {
+      setDeleting(false);
+    }
   };
+
+  const handleEndEvent = async () => {
+    setEndingEvent(true);
+    try {
+      await endEvent(eventId);
+      toast.success('Соревнование успешно завершено');
+      setIsEndEventDialogOpen(false);
+      await refetchEvent();
+    } catch (error) {
+      toast.error(
+        error instanceof ApiError
+          ? error.message
+          : 'Ошибка при завершении соревнования',
+      );
+    } finally {
+      setEndingEvent(false);
+    }
+  };
+
+  const list: BracketDto[] = brackets || [];
+  const isEventOver = eventData?.isOver || false;
+  const totalRegistrations = eventRegistrations?.length || 0;
+  const weighedCount = competitionRegistrations?.length || 0;
 
   return (
     <div className="p-8">
@@ -182,7 +157,7 @@ export default function EventAdminPage() {
             </div>
           </div>
         </div>
-        {/* Статистика взвешивания */}
+
         <div className="mb-6 bg-white dark:bg-gray-800 rounded-lg shadow-md p-4 border border-gray-200 dark:border-gray-700">
           <div className="flex items-center gap-2">
             <Info className="w-5 h-5 text-gray-600 dark:text-gray-400" />
@@ -195,7 +170,7 @@ export default function EventAdminPage() {
           <h1 className="text-3xl font-bold">Турнирные сетки</h1>
           <Button
             onClick={() => setIsGenerateDialogOpen(true)}
-            disabled={loading || generating || brackets.length > 0}
+            disabled={loading || generating || list.length > 0}
             className="bg-[var(--main-red)] hover:bg-[var(--secondary-red)]"
           >
             {generating ? (
@@ -209,7 +184,7 @@ export default function EventAdminPage() {
           </Button>
         </div>
 
-        {brackets.length === 0 && !loading && (
+        {list.length === 0 && !loading && (
           <Alert className="mb-6">
             <InfoIcon className="h-4 w-4" />
             <AlertDescription>
@@ -224,9 +199,9 @@ export default function EventAdminPage() {
           </div>
         )}
 
-        {!loading && brackets.length > 0 && (
+        {!loading && list.length > 0 && (
           <div className="space-y-8">
-            {brackets.map((bracket: BracketItem) => (
+            {list.map((bracket) => (
               <div
                 key={bracket.id}
                 className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6"
@@ -270,7 +245,6 @@ export default function EventAdminPage() {
           </div>
         )}
 
-        {/* Диалог подтверждения формирования сеток */}
         <Modal
           open={isGenerateDialogOpen}
           onOpenChange={setIsGenerateDialogOpen}
@@ -313,7 +287,6 @@ export default function EventAdminPage() {
           </div>
         </Modal>
 
-        {/* Диалог подтверждения удаления сетки */}
         <Modal
           open={isDeleteDialogOpen}
           onOpenChange={setIsDeleteDialogOpen}
@@ -351,7 +324,6 @@ export default function EventAdminPage() {
           <></>
         </Modal>
 
-        {/* Кнопка завершения соревнования */}
         <div className="mt-10 flex justify-center">
           <Button
             onClick={() => setIsEndEventDialogOpen(true)}
@@ -362,7 +334,6 @@ export default function EventAdminPage() {
           </Button>
         </div>
 
-        {/* Диалог подтверждения завершения соревнования */}
         <Modal
           open={isEndEventDialogOpen}
           onOpenChange={setIsEndEventDialogOpen}

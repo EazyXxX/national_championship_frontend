@@ -1,40 +1,10 @@
 'use client';
 
 import React from 'react';
-
-interface Participant {
-  id: string;
-  firstName: string;
-  lastName: string;
-  middleName?: string | null;
-}
-
-interface Fight {
-  id: string;
-  round: number;
-  position: number;
-  isFinal: boolean;
-  participant1: Participant | null;
-  participant2: Participant | null;
-  winner: Participant | null;
-  isBye: boolean;
-  scheduledTime: string | null;
-  status: string;
-  mat: {
-    id: string;
-    name: string;
-    number: number;
-  } | null;
-}
-
-interface Bracket {
-  id: string;
-  bracketSize: number;
-  fights: Fight[];
-}
+import type { BracketFight, BracketDto, BracketParticipant } from '@/entities/bracket/model/types';
 
 interface BracketVisualizationProps {
-  bracket: Bracket;
+  bracket: Pick<BracketDto, 'id' | 'bracketSize' | 'fights'>;
   onFightClick?: (fightId: string) => void;
 }
 
@@ -43,7 +13,7 @@ export function BracketVisualization({ bracket, onFightClick }: BracketVisualiza
   const totalRounds = Math.log2(bracketSize);
 
   // Группируем бои по раундам
-  const fightsByRound = new Map<number, Fight[]>();
+  const fightsByRound = new Map<number, BracketFight[]>();
   for (const fight of fights) {
     if (!fightsByRound.has(fight.round)) {
       fightsByRound.set(fight.round, []);
@@ -56,7 +26,7 @@ export function BracketVisualization({ bracket, onFightClick }: BracketVisualiza
     roundFights.sort((a, b) => a.position - b.position);
   }
 
-  const getParticipantName = (participant: Participant | null): string => {
+  const getParticipantName = (participant: BracketParticipant | null): string => {
     if (!participant) return '—';
     const parts = [participant.lastName, participant.firstName];
     if (participant.middleName) parts.push(participant.middleName);
