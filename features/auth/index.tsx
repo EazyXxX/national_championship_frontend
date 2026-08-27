@@ -1,3 +1,5 @@
+"use client";
+
 import { Button } from "@/shared/ui/button";
 import {
   Card,
@@ -11,10 +13,10 @@ import { Label } from "@/shared/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import UnderlinedLink from "@/shared/ui/underlinedLink";
 import { toast } from "sonner";
-import { useMutation } from "@apollo/client";
 import { useState } from "react";
 import { useAuthStore } from "@/features/auth/model/auth.store";
-import { SIGNUP_MUTATION, SIGNIN_MUTATION } from "./model/mutations";
+import { signIn, signUp } from "@/entities/user/api/auth";
+import { ApiError } from "@/shared/api/http";
 import { validateEmail } from "@/shared/lib/validation";
 
 enum AuthTabs {
@@ -55,13 +57,11 @@ const initialErrors: Record<Field, string> = {
 export function AuthForm({ onForgotPassword }: { onForgotPassword?: () => void }) {
   const [form, setForm] = useState<FormData>(initialForm);
   const [errors, setErrors] = useState(initialErrors);
-  const [signup, { loading: signupLoading }] = useMutation(SIGNUP_MUTATION);
-  const [signin, { loading: signinLoading }] = useMutation(SIGNIN_MUTATION);
+  const [loading, setLoading] = useState(false);
   const { setToken } = useAuthStore();
   const [tab, setTab] = useState<AuthTabs>(AuthTabs.signIn);
 
   const isSignUp = tab === AuthTabs.signUp;
-  const loading = isSignUp ? signupLoading : signinLoading;
   const { fields } = authTabsConfig[tab];
 
   const validators: Record<Field, (value: string) => string> = {
@@ -90,30 +90,19 @@ export function AuthForm({ onForgotPassword }: { onForgotPassword?: () => void }
     setErrors(newErrors);
     if (Object.values(newErrors).some((error) => error)) return;
 
+    setLoading(true);
     try {
-      const action = isSignUp ? signup : signin;
-      let variables;
+      let token: string;
       if (isSignUp) {
-        // Объединяем ФИО в одно имя через пробел
         const nameParts = [
           form.lastName.trim(),
           form.firstName.trim(),
-          form.middleName.trim()
-        ].filter(part => part.length > 0);
-        const fullName = nameParts.join(" ");
-        variables = {
-          name: fullName,
-          email: form.email,
-          password: form.password,
-        };
+          form.middleName.trim(),
+        ].filter((part) => part.length > 0);
+        token = await signUp(form.email, form.password, nameParts.join(" "));
       } else {
-        variables = { email: form.email, password: form.password };
+        token = await signIn(form.email, form.password);
       }
-      const result = await action({ variables });
-
-      const token = isSignUp
-        ? result.data.signup.token
-        : result.data.signin.token;
       setToken(token);
 
       toast.success(
@@ -123,16 +112,20 @@ export function AuthForm({ onForgotPassword }: { onForgotPassword?: () => void }
             ? "Проверьте свою эл. почту для подтверждения"
             : "Добро пожаловать!",
           position: "top-center",
-        }
+        },
       );
 
       setForm(initialForm);
       setErrors(initialErrors);
     } catch (err) {
+      const description =
+        err instanceof ApiError ? err.message : "Проверьте введённые данные и попробуйте снова";
       toast.error(isSignUp ? "Ошибка регистрации" : "Ошибка входа", {
-        description: "Проверьте введённые данные и попробуйте снова",
+        description,
       });
       console.error(err);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -165,7 +158,6 @@ export function AuthForm({ onForgotPassword }: { onForgotPassword?: () => void }
                 </CardHeader>
                 <CardContent className="space-y-2 flex-1">
                   {config.fields.map((field) => {
-                    // Для регистрации показываем отдельные поля для ФИО
                     if (isSignUp && (field === "lastName" || field === "firstName" || field === "middleName")) {
                       const labels: Record<string, string> = {
                         lastName: "Фамилия",
@@ -177,13 +169,11 @@ export function AuthForm({ onForgotPassword }: { onForgotPassword?: () => void }
                         firstName: "Введите имя",
                         middleName: "Введите отчество",
                       };
-                      const isRequired = true;
 
                       return (
                         <div key={field} className="space-y-1 mb-4">
                           <Label htmlFor={field} className="mb-2">
-                            {labels[field]}
-                            {isRequired && " *"}
+                            {labels[field]} *
                           </Label>
                           <Input
                             id={field}
@@ -205,13 +195,10 @@ export function AuthForm({ onForgotPassword }: { onForgotPassword?: () => void }
                       );
                     }
 
-                    // Для остальных полей (email, password)
                     return (
                       <div key={field} className="space-y-1 mb-4">
                         <Label htmlFor={field} className="mb-2">
-                          {field === "email"
-                            ? "Эл. почта"
-                            : "Пароль"}
+                          {field === "email" ? "Эл. почта" : "Пароль"}
                         </Label>
                         <Input
                           id={field}
