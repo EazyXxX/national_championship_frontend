@@ -12,9 +12,9 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/shared/ui/tooltip";
-import { useQuery } from "@apollo/client";
-import { useMe } from "@/shared/hooks/useMe";
-import { GET_EVENT } from "@/entities/event/model/queries";
+import { useMe } from "@/entities/user/model/useMe";
+import { useAsyncResource } from "@/shared/hooks/useAsyncResource";
+import { getEvent } from "@/entities/event/api/events";
 
 export default function AdminLayout({
   children,
@@ -26,15 +26,15 @@ export default function AdminLayout({
   const searchParams = useSearchParams();
   const isFullscreen = searchParams?.get("fullscreen") === "1";
   const { data: meData } = useMe();
-  const { data: eventData } = useQuery(GET_EVENT, {
-    variables: { eventId },
-    skip: !eventId,
-  });
+  const { data: event } = useAsyncResource(
+    () => getEvent(eventId),
+    [eventId],
+    { enabled: Boolean(eventId) },
+  );
 
   const user = meData?.me;
-  const event = eventData?.event;
   const isAdmin = user?.isAdmin || user?.isSuperAdmin;
-  const isCreator = event?.createdBy?.id === user?.id;
+  const isCreator = event?.createdBy?.id === user?.id || event?.userId === user?.id;
   const showManagementLink = isAdmin || isCreator;
 
   if (isFullscreen) {
@@ -109,6 +109,12 @@ export default function AdminLayout({
               className="text-white hover:text-[var(--common-white-80)] transition-colors duration-200 font-medium"
             >
               Ковры
+            </Link>
+            <Link
+              href={`/admin/${eventId}/awards`}
+              className="text-white hover:text-[var(--common-white-80)] transition-colors duration-200 font-medium"
+            >
+              Награждение
             </Link>
             {showManagementLink && (
               <Link
