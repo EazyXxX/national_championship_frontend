@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import type { BracketFight, BracketDto, BracketParticipant } from '@/entities/bracket/model/types';
+import type { BracketFight, BracketDto, BracketParticipant } from "../model/types";
 
 interface BracketVisualizationProps {
   bracket: Pick<BracketDto, 'id' | 'bracketSize' | 'fights'>;

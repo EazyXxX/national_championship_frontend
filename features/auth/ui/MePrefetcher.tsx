@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { useMe } from "@/entities/user/model/useMe";
-import { usePermissionsStore } from "@/entities/user/permissions/store/permissionsStore";
+import { useMe, usePermissionsStore } from "@/entities/user";
 
 export const MePrefetcher = () => {
  const { me } = useMe();

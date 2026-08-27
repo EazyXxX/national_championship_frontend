@@ -1,4 +1,5 @@
 import { withApiBase } from "@/shared/config/api";
+import { getToken } from "@/shared/lib/auth";
 
 export class ApiError extends Error {
   status: number;
@@ -10,11 +11,6 @@ export class ApiError extends Error {
     this.status = status;
     this.body = body;
   }
-}
-
-function getToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return localStorage.getItem("token");
 }
 
 function extractMessage(body: unknown, fallback: string): string {

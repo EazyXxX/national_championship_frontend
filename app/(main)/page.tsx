@@ -1,9 +1,9 @@
-import CardGroup from "@/entities/event/ui/CardGroup";
+import { EventCatalog } from "@/widgets/EventCatalog";
 
 export default function Home() {
   return (
-    <main className="p-10" suppressHydrationWarning>
-      <CardGroup />
+    <main className="p-10">
+      <EventCatalog />
     </main>
   );
 }

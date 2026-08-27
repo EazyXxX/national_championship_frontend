@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 export type EventCardProps = {
   event: {
     id: string;
@@ -9,6 +11,8 @@ export type EventCardProps = {
     location: string;
     description?: string;
   };
+  priority?: boolean;
+  actions?: ReactNode;
 };
 
 export interface EventParticipant {

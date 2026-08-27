@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { useAuthStore } from "@/features/auth/model/auth.store";
+import { useAuthStore } from "@/shared/lib/auth";
 
 interface PermissionsState {
   isAuth: boolean;

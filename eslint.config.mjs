@@ -9,8 +9,78 @@ const compat = new FlatCompat({
   baseDirectory: __dirname,
 });
 
+const fsdPublicApi = {
+  patterns: [
+    {
+      group: ["@/entities/*/**", "@/features/*/**", "@/widgets/*/**"],
+      message: "Import the slice public API (index.ts), not internals.",
+    },
+  ],
+};
+
 const eslintConfig = [
   ...compat.extends("next/core-web-vitals", "next/typescript"),
+  {
+    files: ["app/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": ["error", fsdPublicApi],
+    },
+  },
+  {
+    files: ["entities/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": ["error", {
+        patterns: [
+          ...fsdPublicApi.patterns,
+          {
+            group: ["@/features/*", "@/widgets/*", "@/app/*"],
+            message: "entities cannot import upper FSD layers.",
+          },
+        ],
+      }],
+    },
+  },
+  {
+    files: ["shared/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": ["error", {
+        patterns: [
+          {
+            group: ["@/entities/*", "@/features/*", "@/widgets/*", "@/app/*"],
+            message: "shared cannot import upper FSD layers.",
+          },
+        ],
+      }],
+    },
+  },
+  {
+    files: ["features/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": ["error", {
+        patterns: [
+          ...fsdPublicApi.patterns,
+          {
+            group: ["@/widgets/*", "@/app/*"],
+            message: "features cannot import widgets or app.",
+          },
+        ],
+      }],
+    },
+  },
+  {
+    files: ["widgets/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": ["error", {
+        patterns: [
+          ...fsdPublicApi.patterns,
+          {
+            group: ["@/app/*"],
+            message: "widgets cannot import app.",
+          },
+        ],
+      }],
+    },
+  },
   {
     rules: {
       "no-tabs": "error",

@@ -18,7 +18,7 @@ import {
   uploadEventImage,
   removeEventImage,
   type EventImageDto,
-} from "../api/events";
+} from "@/entities/event";
 
 type ImageFile = {
   id?: string;

@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { getMe } from "@/entities/user/api/auth";
-import type { UserProfile } from "@/entities/user/model/types";
-import { useAuthStore } from "@/features/auth/model/auth.store";
+import { getMe } from "../api/auth";
+import type { UserProfile } from "./types";
+import { useAuthStore } from "@/shared/lib/auth";
 
 type MeQueryResult = {
   me: UserProfile | null;

@@ -1,4 +1,5 @@
 import { apiFetch } from "@/shared/api/http";
+import { endpoints } from "@/shared/api/endpoints";
 import { mapGender } from "@/shared/lib/mapGender";
 import type { CompetitionRegistrationDto } from "../model/types";
 
@@ -33,7 +34,7 @@ export async function getCompetitionRegistrationsByEvent(
   eventId: string,
 ): Promise<CompetitionRegistrationDto[]> {
   const list = await apiFetch<CompetitionRegistrationDto[]>(
-    `/competition-registrations/event/${eventId}`,
+    endpoints.competitionRegistrations.byEvent(eventId),
   );
   return (list ?? []).map(mapRegistration);
 }
@@ -43,10 +44,13 @@ export async function registerForCompetition(input: {
   eventId: string;
   weightCategoryId: string;
 }): Promise<CompetitionRegistrationDto> {
-  return apiFetch<CompetitionRegistrationDto>("/competition-registrations", {
-    method: "POST",
-    body: input,
-  });
+  return apiFetch<CompetitionRegistrationDto>(
+    endpoints.competitionRegistrations.list,
+    {
+      method: "POST",
+      body: input,
+    },
+  );
 }
 
 export async function updateCompetitionRegistration(
@@ -54,7 +58,7 @@ export async function updateCompetitionRegistration(
   input: { weightCategoryId?: string; isPaid?: boolean },
 ): Promise<CompetitionRegistrationDto> {
   return apiFetch<CompetitionRegistrationDto>(
-    `/competition-registrations/${id}`,
+    endpoints.competitionRegistrations.byId(id),
     {
       method: "PATCH",
       body: input,
@@ -67,7 +71,7 @@ export async function updateCompetitionRegistrationStatus(
   status: "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED",
 ): Promise<CompetitionRegistrationDto> {
   return apiFetch<CompetitionRegistrationDto>(
-    `/competition-registrations/${id}/status`,
+    endpoints.competitionRegistrations.status(id),
     {
       method: "PATCH",
       body: { status },
@@ -76,7 +80,7 @@ export async function updateCompetitionRegistrationStatus(
 }
 
 export async function unregisterFromCompetition(id: string): Promise<void> {
-  await apiFetch<void>(`/competition-registrations/${id}`, {
+  await apiFetch<void>(endpoints.competitionRegistrations.byId(id), {
     method: "DELETE",
   });
 }

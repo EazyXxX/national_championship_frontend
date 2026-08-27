@@ -5,7 +5,7 @@ import { Modal } from "@/shared/ui/modal";
 import { Button } from "@/shared/ui/button";
 import { toast } from "sonner";
 import { ApiError } from "@/shared/api/http";
-import { deleteEvent } from "../api/events";
+import { deleteEvent } from "@/entities/event";
 
 type DeleteEventModalProps = {
   isOpen: boolean;

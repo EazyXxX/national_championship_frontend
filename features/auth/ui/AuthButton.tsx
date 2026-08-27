@@ -1,13 +1,13 @@
 "use client";
 
-import { useAuthStore } from "@/features/auth/model/auth.store";
-import { usePermissionsStore } from "@/entities/user/permissions/store/permissionsStore";
+import { useAuthStore } from "@/shared/lib/auth";
+import { usePermissionsStore } from "@/entities/user";
 import { Button } from "@/shared/ui/button";
 import { Modal } from "@/shared/ui/modal";
 import { useEffect, useState } from "react";
-import AuthForm from "@/features/auth";
+import AuthForm from "./AuthForm";
 import Link from "next/link";
-import ForgotPasswordDialog from "@/features/auth/ForgotPasswordDialog";
+import ForgotPasswordDialog from "./ForgotPasswordDialog";
 
 const AuthButton = () => {
   const [isOpen, setIsOpen] = useState(false);

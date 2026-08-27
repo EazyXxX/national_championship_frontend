@@ -5,7 +5,7 @@ import { Button } from "@/shared/ui/button";
 import { Modal } from "@/shared/ui/modal";
 import { Upload, FileText } from "lucide-react";
 import { toast } from "sonner";
-import { uploadIdDoc } from "@/entities/user/api/profile";
+import { uploadIdDoc } from "../api/profile";
 import { normalizeMediaUrl } from "@/shared/config/api";
 
 type Props = {

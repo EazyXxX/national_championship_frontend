@@ -1,7 +1,7 @@
 import Image from "next/image";
-import { ThemeToggle } from "@/features/theme/ThemeToggle";
+import { ThemeToggle } from "@/features/theme";
 import Link from "next/link";
-import AuthButton from "@/entities/event/ui/AuthButton";
+import { AuthButton } from "@/features/auth";
 
 const Header = () => {
   return (

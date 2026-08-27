@@ -15,7 +15,7 @@ import {
   createEvent,
   updateEvent,
   uploadEventImage,
-} from "../api/events";
+} from "@/entities/event";
 
 type CreateEventModalProps = {
   isOpen: boolean;

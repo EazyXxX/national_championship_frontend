@@ -14,8 +14,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import UnderlinedLink from "@/shared/ui/underlinedLink";
 import { toast } from "sonner";
 import { useState } from "react";
-import { useAuthStore } from "@/features/auth/model/auth.store";
-import { signIn, signUp } from "@/entities/user/api/auth";
+import { useAuthStore } from "@/shared/lib/auth";
+import { signIn, signUp } from "@/entities/user";
 import { ApiError } from "@/shared/api/http";
 import { validateEmail, validatePassword, validateRequiredNamePart } from "@/shared/lib/validation";
 

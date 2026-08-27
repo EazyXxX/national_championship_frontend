@@ -1,0 +1,507 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
+import { Label } from "@/shared/ui/label";
+import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
+import { toast } from "sonner";
+import { Plus, Edit, Trash2, Users, Settings } from "lucide-react";
+import { Loader } from "@/shared/ui/loader";
+import { Modal } from "@/shared/ui/modal";
+import { Checkbox } from "@/shared/ui/checkbox";
+import { useMe } from "@/entities/user";
+import { useAsyncResource } from "@/shared/hooks/useAsyncResource";
+import { getEvent } from "@/entities/event";
+import {
+  assignJudgeToMat,
+  createMat,
+  deleteMat,
+  getMatsByEvent,
+  removeJudgeFromMat,
+  updateMat,
+  assignJudgeToEvent,
+  getJudges,
+  getJudgesByEvent,
+  removeJudgeFromEvent,
+  type MatDto,
+  type JudgeDto,
+} from "@/entities/bracket";
+import { ApiError } from "@/shared/api/http";
+
+type Mat = MatDto;
+type Judge = JudgeDto;
+
+export default function ManagementPage() {
+  const params = useParams();
+  const router = useRouter();
+  const eventId = params?.id as string;
+
+  const { me, loading: meLoading } = useMe();
+  const { data: eventData, loading: eventLoading } = useAsyncResource(
+    () => getEvent(eventId),
+    [eventId],
+    { enabled: Boolean(eventId) },
+  );
+  const {
+    data: matsData,
+    loading: matsLoading,
+    refetch: refetchMats,
+  } = useAsyncResource(() => getMatsByEvent(eventId), [eventId], {
+    enabled: Boolean(eventId),
+  });
+  const { data: judgesData, loading: judgesLoading } = useAsyncResource(
+    () => getJudges(),
+    [eventId],
+    { enabled: Boolean(eventId) },
+  );
+  const {
+    data: eventJudgesData,
+    loading: eventJudgesLoading,
+    refetch: refetchEventJudges,
+  } = useAsyncResource(() => getJudgesByEvent(eventId), [eventId], {
+    enabled: Boolean(eventId),
+  });
+
+  const getErrorMessage = (error: unknown) =>
+    error instanceof ApiError
+      ? error.message
+      : error instanceof Error
+        ? error.message
+        : "Неизвестная ошибка";
+
+  const [matDialogOpen, setMatDialogOpen] = useState(false);
+  const [editingMat, setEditingMat] = useState<Mat | null>(null);
+  const [matFormData, setMatFormData] = useState({ name: "", number: 1 });
+
+  const [judgesEventDialogOpen, setJudgesEventDialogOpen] = useState(false);
+  const [selectedEventJudges, setSelectedEventJudges] = useState<string[]>([]);
+
+  const [judgesMatDialogOpen, setJudgesMatDialogOpen] = useState(false);
+  const [selectedMat, setSelectedMat] = useState<Mat | null>(null);
+  const [selectedMatJudges, setSelectedMatJudges] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!meLoading && !eventLoading && me && eventData) {
+      const user = me;
+      const isAdmin = user.isAdmin || user.isSuperAdmin;
+      const isCreator =
+        eventData.createdBy?.id === user.id || eventData.userId === user.id;
+
+      if (!isAdmin && !isCreator) {
+        toast.error(
+          "Доступ запрещен. Требуются права администратора или создателя события.",
+        );
+        router.push(`/events/${eventId}`);
+      }
+    }
+  }, [me, meLoading, eventData, eventLoading, router, eventId]);
+
+  useEffect(() => {
+    if (judgesEventDialogOpen && eventJudgesData) {
+      setSelectedEventJudges(eventJudgesData.map((j) => j.id));
+    }
+  }, [judgesEventDialogOpen, eventJudgesData]);
+
+  useEffect(() => {
+    if (judgesMatDialogOpen && selectedMat) {
+      setSelectedMatJudges(
+        (selectedMat.judges ?? []).map((j) => j.judge.id),
+      );
+    }
+  }, [judgesMatDialogOpen, selectedMat]);
+
+  const handleCreateMat = async () => {
+    try {
+      await createMat(eventId, {
+        name: matFormData.name,
+        number: matFormData.number,
+      });
+      toast.success("Ковёр успешно создан");
+      setMatDialogOpen(false);
+      setMatFormData({ name: "", number: 1 });
+      await refetchMats();
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error) || "Ошибка при создании ковра");
+    }
+  };
+
+  const handleUpdateMat = async () => {
+    if (!editingMat) return;
+    try {
+      await updateMat(editingMat.id, {
+        name: matFormData.name,
+        number: matFormData.number,
+      });
+      toast.success("Ковёр успешно обновлён");
+      setMatDialogOpen(false);
+      setEditingMat(null);
+      setMatFormData({ name: "", number: 1 });
+      await refetchMats();
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error) || "Ошибка при обновлении ковра");
+    }
+  };
+
+  const handleDeleteMat = async (matId: string) => {
+    if (!confirm("Вы уверены, что хотите удалить этот ковёр?")) return;
+    try {
+      await deleteMat(matId);
+      toast.success("Ковёр успешно удалён");
+      await refetchMats();
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error) || "Ошибка при удалении ковра");
+    }
+  };
+
+  const handleEditMat = (mat: Mat) => {
+    setEditingMat(mat);
+    setMatFormData({ name: mat.name, number: mat.number });
+    setMatDialogOpen(true);
+  };
+
+  const handleAssignJudgesToEvent = async () => {
+    try {
+      const currentEventJudges = eventJudgesData?.map((j) => j.id) || [];
+
+      for (const judgeId of selectedEventJudges) {
+        if (!currentEventJudges.includes(judgeId)) {
+          await assignJudgeToEvent(eventId, judgeId);
+        }
+      }
+
+      for (const judgeId of currentEventJudges) {
+        if (!selectedEventJudges.includes(judgeId)) {
+          await removeJudgeFromEvent(eventId, judgeId);
+        }
+      }
+
+      toast.success("Судьи успешно назначены на событие");
+      setJudgesEventDialogOpen(false);
+      await refetchEventJudges();
+      await refetchMats();
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error) || "Ошибка при назначении судей");
+    }
+  };
+
+  const handleAssignJudgesToMat = async () => {
+    if (!selectedMat) return;
+    try {
+      const currentMatJudges = (selectedMat.judges ?? []).map((j) => j.judge.id);
+
+      for (const judgeId of selectedMatJudges) {
+        if (!currentMatJudges.includes(judgeId)) {
+          await assignJudgeToMat(selectedMat.id, judgeId);
+        }
+      }
+
+      for (const judgeId of currentMatJudges) {
+        if (!selectedMatJudges.includes(judgeId)) {
+          await removeJudgeFromMat(selectedMat.id, judgeId);
+        }
+      }
+
+      toast.success("Судьи успешно назначены на ковёр");
+      setJudgesMatDialogOpen(false);
+      setSelectedMat(null);
+      await refetchMats();
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error) || "Ошибка при назначении судей");
+    }
+  };
+
+  const openMatJudgesDialog = (mat: Mat) => {
+    setSelectedMat(mat);
+    setSelectedMatJudges((mat.judges ?? []).map((j) => j.judge.id));
+    setJudgesMatDialogOpen(true);
+  };
+
+  if (meLoading || matsLoading || judgesLoading || eventJudgesLoading) {
+    return (
+      <div className="p-8 flex justify-center items-center min-h-[40vh]">
+        <Loader size="lg" label="Загрузка..." />
+      </div>
+    );
+  }
+
+  const mats: Mat[] = matsData || [];
+  const allJudges: Judge[] = (judgesData || []).filter((j) => j.isActive);
+  const eventJudges: Judge[] = eventJudgesData || [];
+
+  return (
+    <div className="p-8">
+      <div className="mb-6">
+        <h1 className="text-3xl font-bold mb-2">Управление соревнованием</h1>
+        <p className="text-gray-600 dark:text-gray-400">
+          Назначение судей на соревнование, управление коврами и назначение судей на ковры
+        </p>
+      </div>
+
+      <Card className="mb-6">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle className="flex items-center gap-2">
+              <Users className="h-5 w-5" />
+              Судьи на соревновании
+            </CardTitle>
+            <Button variant="headerButtonBoth" onClick={() => setJudgesEventDialogOpen(true)}>
+              <Plus className="h-4 w-4 mr-2" />
+              Назначить судей
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {eventJudges.length === 0 ? (
+            <p className="text-gray-500 dark:text-gray-400">
+              Судьи не назначены на это соревнование
+            </p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {eventJudges.map((judge) => (
+                <div
+                  key={judge.id}
+                  className="px-3 py-1 bg-blue-100 dark:bg-blue-900 rounded-full text-sm"
+                >
+                  {judge.lastName} {judge.firstName} {judge.middleName || ""}
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle className="flex items-center gap-2">
+              <Settings className="h-5 w-5" />
+              Ковры
+            </CardTitle>
+            <Button
+              variant="headerButtonBoth"
+              onClick={() => {
+                setEditingMat(null);
+                setMatFormData({ name: "", number: mats.length + 1 });
+                setMatDialogOpen(true);
+              }}
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Добавить ковёр
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {mats.length === 0 ? (
+            <p className="text-gray-500 dark:text-gray-400">
+              Ковры не созданы. Создайте хотя бы один ковёр перед формированием сеток.
+            </p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Номер</TableHead>
+                  <TableHead>Название</TableHead>
+                  <TableHead>Судьи</TableHead>
+                  <TableHead>Действия</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {mats.map((mat) => (
+                  <TableRow key={mat.id}>
+                    <TableCell>{mat.number}</TableCell>
+                    <TableCell>{mat.name}</TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm text-gray-600 dark:text-gray-400">
+                          {(mat.judges ?? []).length} судей
+                        </span>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => openMatJudgesDialog(mat)}
+                        >
+                          <Users className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex gap-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleEditMat(mat)}
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleDeleteMat(mat.id)}
+                        >
+                          <Trash2 className="h-4 w-4 text-red-500" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      <Modal
+        open={matDialogOpen}
+        onOpenChange={setMatDialogOpen}
+        title={editingMat ? "Редактировать ковёр" : "Создать ковёр"}
+        description={
+          editingMat
+            ? "Измените данные ковра"
+            : "Создайте новый ковёр для соревнования"
+        }
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setMatDialogOpen(false)}>
+              Отмена
+            </Button>
+            <Button onClick={editingMat ? handleUpdateMat : handleCreateMat}>
+              {editingMat ? "Сохранить" : "Создать"}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4 py-4">
+          <div>
+            <Label htmlFor="mat-name">Название ковра</Label>
+            <Input
+              id="mat-name"
+              value={matFormData.name}
+              onChange={(e) =>
+                setMatFormData({ ...matFormData, name: e.target.value })
+              }
+              placeholder="Например: Ковёр 1"
+            />
+          </div>
+          <div>
+            <Label htmlFor="mat-number">Номер ковра</Label>
+            <Input
+              id="mat-number"
+              type="number"
+              min="1"
+              value={matFormData.number}
+              onChange={(e) =>
+                setMatFormData({
+                  ...matFormData,
+                  number: parseInt(e.target.value) || 1,
+                })
+              }
+            />
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
+        open={judgesEventDialogOpen}
+        onOpenChange={setJudgesEventDialogOpen}
+        title="Назначить судей на соревнование"
+        description="Выберите судей, которые будут судить это соревнование"
+        contentClassName="max-w-2xl"
+        footer={
+          <>
+            <Button
+              variant="outline"
+              onClick={() => setJudgesEventDialogOpen(false)}
+            >
+              Отмена
+            </Button>
+            <Button onClick={handleAssignJudgesToEvent}>Сохранить</Button>
+          </>
+        }
+      >
+        <div className="space-y-2 py-4 max-h-[400px] overflow-y-auto">
+          {allJudges.length === 0 ? (
+            <p className="text-gray-500">Нет доступных судей</p>
+          ) : (
+            allJudges.map((judge) => (
+              <div key={judge.id} className="flex items-center space-x-2">
+                <Checkbox
+                  id={`judge-${judge.id}`}
+                  checked={selectedEventJudges.includes(judge.id)}
+                  onCheckedChange={(checked) => {
+                    if (checked) {
+                      setSelectedEventJudges([...selectedEventJudges, judge.id]);
+                    } else {
+                      setSelectedEventJudges(
+                        selectedEventJudges.filter((id) => id !== judge.id),
+                      );
+                    }
+                  }}
+                />
+                <Label
+                  htmlFor={`judge-${judge.id}`}
+                  className="flex-1 cursor-pointer"
+                >
+                  {judge.lastName} {judge.firstName} {judge.middleName || ""}
+                </Label>
+              </div>
+            ))
+          )}
+        </div>
+      </Modal>
+
+      <Modal
+        open={judgesMatDialogOpen}
+        onOpenChange={setJudgesMatDialogOpen}
+        title={`Назначить судей на ковёр "${selectedMat?.name}"`}
+        description="Выберите судей из числа назначенных на соревнование"
+        contentClassName="max-w-2xl"
+        footer={
+          <>
+            <Button
+              variant="outline"
+              onClick={() => setJudgesMatDialogOpen(false)}
+            >
+              Отмена
+            </Button>
+            <Button onClick={handleAssignJudgesToMat}>Сохранить</Button>
+          </>
+        }
+      >
+        <div className="space-y-2 py-4 max-h-[400px] overflow-y-auto">
+          {eventJudges.length === 0 ? (
+            <p className="text-gray-500">
+              Сначала назначьте судей на соревнование
+            </p>
+          ) : (
+            eventJudges.map((judge) => (
+              <div key={judge.id} className="flex items-center space-x-2">
+                <Checkbox
+                  id={`mat-judge-${judge.id}`}
+                  checked={selectedMatJudges.includes(judge.id)}
+                  onCheckedChange={(checked) => {
+                    if (checked) {
+                      setSelectedMatJudges([...selectedMatJudges, judge.id]);
+                    } else {
+                      setSelectedMatJudges(
+                        selectedMatJudges.filter((id) => id !== judge.id),
+                      );
+                    }
+                  }}
+                />
+                <Label
+                  htmlFor={`mat-judge-${judge.id}`}
+                  className="flex-1 cursor-pointer"
+                >
+                  {judge.lastName} {judge.firstName} {judge.middleName || ""}
+                </Label>
+              </div>
+            ))
+          )}
+        </div>
+      </Modal>
+    </div>
+  );
+}

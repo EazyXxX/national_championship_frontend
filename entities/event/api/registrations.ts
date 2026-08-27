@@ -1,0 +1,87 @@
+import { apiFetch } from "@/shared/api/http";
+import { endpoints } from "@/shared/api/endpoints";
+import type { EventImageDto } from "./events";
+import type { EventParticipant } from "../model/types";
+
+export type EventRegistrationDto = {
+  id: string;
+  createdAt: string;
+  isPaid: boolean;
+  eventId?: string;
+  userId?: string;
+  user?: {
+    id: string;
+    name: string | null;
+    email: string;
+    avatar: string | null;
+    organization: string | null;
+    gender: string | null;
+    dateOfBirth: string | null;
+  };
+  event?: {
+    id: string;
+    title: string;
+    date?: string;
+    location?: string;
+    imageUrl?: string | null;
+    images?: EventImageDto[];
+  };
+};
+
+export type EventRegistrationWithUser = EventRegistrationDto & {
+  user: NonNullable<EventRegistrationDto["user"]>;
+};
+
+export async function registerForEvent(
+  eventId: string,
+): Promise<EventRegistrationDto> {
+  return apiFetch<EventRegistrationDto>(
+    endpoints.eventRegistrations.register(eventId),
+    { method: "POST" },
+  );
+}
+
+export async function unregisterFromEvent(eventId: string): Promise<void> {
+  await apiFetch<void>(endpoints.eventRegistrations.unregisterMe(eventId), {
+    method: "DELETE",
+  });
+}
+
+export async function getMyEventRegistration(
+  eventId: string,
+): Promise<EventRegistrationDto | null> {
+  return apiFetch<EventRegistrationDto | null>(
+    endpoints.eventRegistrations.myByEvent(eventId),
+  );
+}
+
+export async function getMyEventRegistrations(
+  page = 1,
+  limit = 50,
+): Promise<EventRegistrationDto[]> {
+  return apiFetch<EventRegistrationDto[]>(
+    endpoints.eventRegistrations.my({ page, limit }),
+  );
+}
+
+export async function listPublicEventParticipants(
+  eventId: string,
+): Promise<EventParticipant[]> {
+  const list = await apiFetch<EventParticipant[]>(
+    endpoints.eventRegistrations.publicParticipants(eventId),
+    { auth: false },
+  );
+  return list ?? [];
+}
+
+export async function getEventRegistrationsByEvent(
+  eventId: string,
+): Promise<EventRegistrationWithUser[]> {
+  const list = await apiFetch<EventRegistrationDto[]>(
+    endpoints.eventRegistrations.byEvent(eventId, { page: 1, limit: 500 }),
+  );
+  return (list ?? []).filter(
+    (registration): registration is EventRegistrationWithUser =>
+      Boolean(registration.user),
+  );
+}

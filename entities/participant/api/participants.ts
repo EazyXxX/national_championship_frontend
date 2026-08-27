@@ -1,4 +1,5 @@
 import { apiFetch } from "@/shared/api/http";
+import { endpoints } from "@/shared/api/endpoints";
 import { mapGender, toApiGender } from "@/shared/lib/mapGender";
 import type {
   CreateParticipantInput,
@@ -24,7 +25,7 @@ function toApiBody(input: CreateParticipantInput | UpdateParticipantInput) {
 export async function createParticipant(
   input: CreateParticipantInput,
 ): Promise<ParticipantDto> {
-  const created = await apiFetch<ParticipantDto>("/participants", {
+  const created = await apiFetch<ParticipantDto>(endpoints.participants.list, {
     method: "POST",
     body: toApiBody(input),
   });
@@ -35,9 +36,12 @@ export async function updateParticipant(
   id: string,
   input: UpdateParticipantInput,
 ): Promise<ParticipantDto> {
-  const updated = await apiFetch<ParticipantDto>(`/participants/${id}`, {
-    method: "PATCH",
-    body: toApiBody(input),
-  });
+  const updated = await apiFetch<ParticipantDto>(
+    endpoints.participants.byId(id),
+    {
+      method: "PATCH",
+      body: toApiBody(input),
+    },
+  );
   return mapParticipant(updated);
 }

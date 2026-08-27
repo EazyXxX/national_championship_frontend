@@ -1,4 +1,5 @@
 import { apiFetch } from "@/shared/api/http";
+import { endpoints } from "@/shared/api/endpoints";
 import { mapGender, toApiGender } from "@/shared/lib/mapGender";
 import type { WeightCategoryDto } from "../model/types";
 
@@ -27,14 +28,13 @@ export async function findWeightCategory(params: {
   gender: string;
   disciplineName: string;
 }): Promise<WeightCategoryDto | null> {
-  const query = new URLSearchParams({
-    age: String(params.age),
-    weight: String(params.weight),
-    gender: toApiGender(params.gender),
-    disciplineName: params.disciplineName,
-  });
   const found = await apiFetch<WeightCategoryDto | null>(
-    `/categories/weight-categories/find?${query.toString()}`,
+    endpoints.categories.findWeightCategory({
+      age: params.age,
+      weight: params.weight,
+      gender: toApiGender(params.gender),
+      disciplineName: params.disciplineName,
+    }),
     { auth: false },
   );
   return mapCategory(found);
