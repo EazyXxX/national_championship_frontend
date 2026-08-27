@@ -6,18 +6,23 @@ import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { Textarea } from "@/shared/ui/textarea";
-import { useMutation, useApolloClient } from "@apollo/client";
-import { UPDATE_EVENT } from "../model/mutations";
 import { Upload, X, ChevronLeft, ChevronRight, GripVertical } from "lucide-react";
 import { toast } from "sonner";
 import { Loader } from "@/shared/ui/loader";
-import { GET_ALL_EVENTS, GET_EVENT } from "../model/queries";
 import { DateTimePicker } from "@/shared/ui/date-time-picker";
-import { normalizeMediaUrl, withApiBase } from "@/shared/config/api";
+import { normalizeMediaUrl } from "@/shared/config/api";
+import { ApiError } from "@/shared/api/http";
+import {
+  listEventImages,
+  updateEvent,
+  uploadEventImage,
+  removeEventImage,
+  type EventImageDto,
+} from "../api/events";
 
-// Тип для файла изображения (локальный или уже загруженный)
 type ImageFile = {
-  file?: File; // только для новых
+  id?: string;
+  file?: File;
   url: string;
   name: string;
   size: number;
@@ -38,10 +43,17 @@ type EditEventModalProps = {
     imageUrl: string;
     imageUrls?: string[];
   };
+  onSuccess?: () => void;
 };
 
-export const EditEventModal = ({ isOpen, onClose, eventId, eventName, initialData }: EditEventModalProps) => {
-  // Инициализация формы
+export const EditEventModal = ({
+  isOpen,
+  onClose,
+  eventId,
+  eventName,
+  initialData,
+  onSuccess,
+}: EditEventModalProps) => {
   const [formData, setFormData] = useState<{
     title: string;
     date: Date | undefined;
@@ -51,95 +63,87 @@ export const EditEventModal = ({ isOpen, onClose, eventId, eventName, initialDat
     title: initialData.title,
     date: initialData.date ? new Date(initialData.date) : undefined,
     location: initialData.location,
-    description: initialData.description
+    description: initialData.description,
   });
 
-  // Инициализация изображений из imageUrl + imageUrls
   const [selectedFiles, setSelectedFiles] = useState<ImageFile[]>([]);
-  const [isUploading, setIsUploading] = useState(false);
+  const [initialImageIds, setInitialImageIds] = useState<string[]>([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isLoadingGallery, setIsLoadingGallery] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const client = useApolloClient();
 
-  const validateImageUrl = (url: string): Promise<boolean> => {
-    return new Promise((resolve) => {
-      const img = new Image();
-      img.onload = () => resolve(true);
-      img.onerror = () => resolve(false);
-      img.src = url;
-    });
-  };
-
-  // Сброс и инициализация при открытии/смене initialData
   useEffect(() => {
+    if (!isOpen) return;
+
     setFormData({
       title: initialData.title,
       date: initialData.date ? new Date(initialData.date) : undefined,
       location: initialData.location,
-      description: initialData.description
+      description: initialData.description,
     });
-    // Собираем уникальные URL (imageUrl + imageUrls)
-    const urls = [initialData.imageUrl, ...(initialData.imageUrls || [])]
-      .map((url) => normalizeMediaUrl(url))
-      .filter((url): url is string => Boolean(url));
-    const uniqueUrls = Array.from(new Set(urls));
-    setSelectedFiles(
-      uniqueUrls.map((url, idx) => ({
-        url,
-        name: `image${idx + 1}`,
-        size: 0, // неизвестно, но не используется
-        hasError: false,
-      }))
-    );
     setCurrentImageIndex(0);
-  }, [isOpen, initialData]);
 
-  const [updateEvent, { loading }] = useMutation(UPDATE_EVENT, {
-    onCompleted: () => {
-      onClose();
-      toast.success("Событие обновлено!");
-    },
-    update: (cache, { data: { updateEvent } }) => {
+    let cancelled = false;
+
+    const loadGallery = async () => {
+      setIsLoadingGallery(true);
       try {
-        // Обновляем список всех событий
-        const existingEvents = cache.readQuery<{ events: any[] }>({ query: GET_ALL_EVENTS });
-        if (existingEvents) {
-          cache.writeQuery({
-            query: GET_ALL_EVENTS,
-            data: {
-              events: existingEvents.events.map((event) =>
-                String(event.id) === String(updateEvent.id) ? updateEvent : event
-              )
-            }
-          });
-        }
+        const images = await listEventImages(eventId);
+        if (cancelled) return;
 
-        // Обновляем конкретное событие, если оно загружено
-        try {
-          cache.writeQuery({
-            query: GET_EVENT,
-            variables: { eventId: String(eventId) },
-            data: { event: updateEvent }
-          });
-        } catch (e) {
-          // Игнорируем, если событие не было загружено в cache
-        }
+        const mapped: ImageFile[] = images.map(
+          (img: EventImageDto, idx: number) => ({
+            id: img.id,
+            url: normalizeMediaUrl(img.imageUrl) || img.imageUrl,
+            name: `image${idx + 1}`,
+            size: 0,
+            hasError: false,
+          }),
+        );
+        setSelectedFiles(mapped);
+        setInitialImageIds(mapped.map((m) => m.id!).filter(Boolean));
       } catch (error) {
-        console.error("Error updating cache after updating event:", error);
+        if (cancelled) return;
+        console.error("Error loading event images:", error);
+        // Fallback to initialData URLs without ids
+        const urls = [initialData.imageUrl, ...(initialData.imageUrls || [])]
+          .map((url) => normalizeMediaUrl(url))
+          .filter((url): url is string => Boolean(url));
+        const uniqueUrls = Array.from(new Set(urls));
+        setSelectedFiles(
+          uniqueUrls.map((url, idx) => ({
+            url,
+            name: `image${idx + 1}`,
+            size: 0,
+            hasError: false,
+          })),
+        );
+        setInitialImageIds([]);
+      } finally {
+        if (!cancelled) setIsLoadingGallery(false);
       }
-    }
-  });
+    };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    void loadGallery();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, eventId, initialData]);
+
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+  ) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [name]: value
+      [name]: value,
     }));
   };
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
     if (selectedFiles.length + files.length > 5) {
@@ -147,7 +151,7 @@ export const EditEventModal = ({ isOpen, onClose, eventId, eventName, initialDat
       return;
     }
     for (const file of files) {
-      if (!file.type.startsWith('image/')) {
+      if (!file.type.startsWith("image/")) {
         toast.error(`Файл "${file.name}" не является изображением`);
         return;
       }
@@ -156,62 +160,35 @@ export const EditEventModal = ({ isOpen, onClose, eventId, eventName, initialDat
         return;
       }
     }
-    setIsUploading(true);
-    try {
-      const newImageFiles: ImageFile[] = [];
-      for (const file of files) {
-        const formData = new FormData();
-        formData.append("images", file);
-        const uploadRes = await fetch(withApiBase("/upload/images/event"), {
-          method: "POST",
-          body: formData,
-        });
-        if (!uploadRes.ok) {
-          throw new Error(`Ошибка загрузки файла "${file.name}"`);
-        }
-        const { urls } = await uploadRes.json();
-        const uploadedUrl = normalizeMediaUrl(urls[0]) || urls[0];
-        const isValid = await validateImageUrl(uploadedUrl);
-        if (!isValid) {
-          toast.error(`Изображение "${file.name}" не удалось отобразить`);
-        }
-        newImageFiles.push({
-          file,
-          url: uploadedUrl,
-          name: file.name,
-          size: file.size,
-          hasError: !isValid,
-          errorMessage: !isValid ? "Ошибка загрузки изображения" : undefined
-        });
-      }
-      setSelectedFiles(prev => [...prev, ...newImageFiles]);
-      const errorsCount = newImageFiles.filter(f => f.hasError).length;
-      const successCount = newImageFiles.length - errorsCount;
-      if (successCount > 0) toast.success(`Загружено ${successCount} изображений!`);
-      if (errorsCount > 0) toast.error(`Не удалось отобразить ${errorsCount} изображений`);
-    } catch (err) {
-      toast.error("Ошибка при загрузке изображений");
-      console.error(err);
-    } finally {
-      setIsUploading(false);
-    }
+
+    const newImageFiles: ImageFile[] = files.map((file) => ({
+      file,
+      url: URL.createObjectURL(file),
+      name: file.name,
+      size: file.size,
+    }));
+    setSelectedFiles((prev) => [...prev, ...newImageFiles]);
+    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const handleRemoveImage = (index: number) => {
-    setSelectedFiles(prev => prev.filter((_, i) => i !== index));
+    setSelectedFiles((prev) => {
+      const removed = prev[index];
+      if (removed?.file) URL.revokeObjectURL(removed.url);
+      return prev.filter((_, i) => i !== index);
+    });
     if (currentImageIndex >= selectedFiles.length - 1) {
       setCurrentImageIndex(Math.max(0, selectedFiles.length - 2));
     }
   };
 
-  // Drag and Drop функции
   const handleDragStart = (e: React.DragEvent, index: number) => {
     setDraggedIndex(index);
-    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.effectAllowed = "move";
   };
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
+    e.dataTransfer.dropEffect = "move";
   };
   const handleDrop = (e: React.DragEvent, dropIndex: number) => {
     e.preventDefault();
@@ -219,13 +196,12 @@ export const EditEventModal = ({ isOpen, onClose, eventId, eventName, initialDat
       setDraggedIndex(null);
       return;
     }
-    setSelectedFiles(prev => {
+    setSelectedFiles((prev) => {
       const newFiles = [...prev];
       const draggedFile = newFiles[draggedIndex];
       newFiles.splice(draggedIndex, 1);
       newFiles.splice(dropIndex, 0, draggedFile);
-      // После перестановки ищем draggedFile по url и выставляем currentImageIndex на новое место
-      const newIdx = newFiles.findIndex(f => f.url === draggedFile.url);
+      const newIdx = newFiles.findIndex((f) => f.url === draggedFile.url);
       setCurrentImageIndex(newIdx);
       return newFiles;
     });
@@ -234,45 +210,80 @@ export const EditEventModal = ({ isOpen, onClose, eventId, eventName, initialDat
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsUploading(true);
+    if (!formData.date) {
+      toast.error("Пожалуйста, выберите дату события");
+      return;
+    }
+
+    setIsSubmitting(true);
     try {
-      const imageUrls = selectedFiles.filter(f => !f.hasError).map(img => img.url);
-      const mainImageUrl = imageUrls.length > 0 ? imageUrls[0] : null;
-      if (!formData.date) {
-        toast.error("Пожалуйста, выберите дату события");
-        setIsUploading(false);
-        return;
-      }
-      const formattedDate = formData.date.toISOString();
-      await updateEvent({
-        variables: {
-          id: eventId,
-          title: formData.title,
-          description: formData.description,
-          date: formattedDate,
-          location: formData.location,
-          imageUrl: mainImageUrl,
-          imageUrls: imageUrls.length > 0 ? imageUrls : null
-        }
+      await updateEvent(eventId, {
+        title: formData.title,
+        description: formData.description || null,
+        date: formData.date.toISOString(),
+        location: formData.location,
       });
+
+      const remainingIds = new Set(
+        selectedFiles.filter((f) => f.id).map((f) => f.id!),
+      );
+      const removedIds = initialImageIds.filter((id) => !remainingIds.has(id));
+      for (const imageId of removedIds) {
+        await removeEventImage(eventId, imageId);
+      }
+
+      const newFiles = selectedFiles.filter((f) => f.file && !f.hasError);
+      const uploaded: EventImageDto[] = [];
+      for (const imageFile of newFiles) {
+        const result = await uploadEventImage(eventId, imageFile.file!);
+        uploaded.push(result);
+      }
+
+      // Build final gallery order for cover: remaining existing (in UI order) + newly uploaded
+      const remainingExisting = selectedFiles.filter((f) => f.id && remainingIds.has(f.id));
+      const firstCoverUrl =
+        remainingExisting[0]?.url ||
+        uploaded[0]?.imageUrl ||
+        null;
+
+      const galleryChanged =
+        removedIds.length > 0 || uploaded.length > 0 || selectedFiles.length !== initialImageIds.length;
+
+      if (galleryChanged) {
+        await updateEvent(eventId, {
+          imageUrl: firstCoverUrl
+            ? normalizeMediaUrl(firstCoverUrl) || firstCoverUrl
+            : null,
+        });
+      }
+
+      onClose();
+      onSuccess?.();
+      toast.success("Событие обновлено!");
     } catch (error) {
-      console.error('Error updating event:', error);
-      toast.error("Ошибка при обновлении события");
+      const message =
+        error instanceof ApiError
+          ? error.message
+          : "Ошибка при обновлении события";
+      toast.error(message);
+      console.error("Error updating event:", error);
     } finally {
-      setIsUploading(false);
+      setIsSubmitting(false);
     }
   };
 
   const nextImage = () => {
-    setCurrentImageIndex(prev =>
-      prev === selectedFiles.length - 1 ? 0 : prev + 1
+    setCurrentImageIndex((prev) =>
+      prev === selectedFiles.length - 1 ? 0 : prev + 1,
     );
   };
   const prevImage = () => {
-    setCurrentImageIndex(prev =>
-      prev === 0 ? selectedFiles.length - 1 : prev - 1
+    setCurrentImageIndex((prev) =>
+      prev === 0 ? selectedFiles.length - 1 : prev - 1,
     );
   };
+
+  const busy = isSubmitting || isLoadingGallery;
 
   return (
     <Modal
@@ -286,8 +297,13 @@ export const EditEventModal = ({ isOpen, onClose, eventId, eventName, initialDat
           <Button type="button" variant="outline" onClick={onClose}>
             Отмена
           </Button>
-          <Button className="dark:text-black" type="submit" disabled={loading || isUploading} onClick={handleSubmit}>
-            {loading || isUploading ? "Сохранение..." : "Сохранить"}
+          <Button
+            className="dark:text-black"
+            type="submit"
+            disabled={busy}
+            onClick={handleSubmit}
+          >
+            {isSubmitting ? "Сохранение..." : "Сохранить"}
           </Button>
         </>
       }
@@ -331,20 +347,18 @@ export const EditEventModal = ({ isOpen, onClose, eventId, eventName, initialDat
             onChange={handleFileChange}
             className="hidden"
           />
-          {selectedFiles.length === 0 ? (
+          {isLoadingGallery ? (
+            <div className="flex justify-center py-8">
+              <Loader size="sm" label="Загрузка изображений..." />
+            </div>
+          ) : selectedFiles.length === 0 ? (
             <div
               className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-6 text-center cursor-pointer hover:border-gray-400 dark:hover:border-gray-500 transition-colors"
               onClick={() => fileInputRef.current?.click()}
             >
               <Upload className="w-8 h-8 mx-auto text-gray-400 mb-2" />
               <p className="text-sm text-gray-500 dark:text-gray-400">
-                {isUploading ? (
-                  <span className="inline-flex items-center gap-2">
-                    <Loader size="sm" label="Загрузка..." />
-                  </span>
-                ) : (
-                  "Нажмите для выбора изображений"
-                )}
+                Нажмите для выбора изображений
               </p>
               <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
                 JPG, PNG до 5MB (максимум 5 файлов)
@@ -352,7 +366,6 @@ export const EditEventModal = ({ isOpen, onClose, eventId, eventName, initialDat
             </div>
           ) : (
             <div className="space-y-4">
-              {/* Карусель изображений */}
               <div className="relative">
                 <div className="relative h-48 w-full rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-800">
                   {selectedFiles[currentImageIndex] && (
@@ -361,18 +374,29 @@ export const EditEventModal = ({ isOpen, onClose, eventId, eventName, initialDat
                       alt={selectedFiles[currentImageIndex].name}
                       className="w-full h-full object-cover"
                       onError={() => {
-                        setSelectedFiles(prev => prev.map((f, i) => i === currentImageIndex ? { ...f, hasError: true, errorMessage: "Ошибка загрузки изображения" } : f));
+                        setSelectedFiles((prev) =>
+                          prev.map((f, i) =>
+                            i === currentImageIndex
+                              ? {
+                                  ...f,
+                                  hasError: true,
+                                  errorMessage: "Ошибка загрузки изображения",
+                                }
+                              : f,
+                          ),
+                        );
                         toast.error("Ошибка загрузки изображения");
                       }}
                     />
                   )}
-                  {/* Overlay ошибки */}
                   {selectedFiles[currentImageIndex]?.hasError && (
                     <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                      <span className="text-white text-sm font-medium">{selectedFiles[currentImageIndex].errorMessage || "Ошибка загрузки изображения"}</span>
+                      <span className="text-white text-sm font-medium">
+                        {selectedFiles[currentImageIndex].errorMessage ||
+                          "Ошибка загрузки изображения"}
+                      </span>
                     </div>
                   )}
-                  {/* Навигационные кнопки */}
                   {selectedFiles.length > 1 && (
                     <>
                       <button
@@ -392,7 +416,6 @@ export const EditEventModal = ({ isOpen, onClose, eventId, eventName, initialDat
                     </>
                   )}
                 </div>
-                {/* Индикаторы */}
                 {selectedFiles.length > 1 && (
                   <div className="flex justify-center mt-2 space-x-1">
                     {selectedFiles.map((_, index) => (
@@ -400,26 +423,31 @@ export const EditEventModal = ({ isOpen, onClose, eventId, eventName, initialDat
                         key={index}
                         type="button"
                         onClick={() => setCurrentImageIndex(index)}
-                        className={`w-2 h-2 rounded-full transition-colors ${index === currentImageIndex
-                          ? 'bg-blue-500'
-                          : 'bg-gray-300 dark:bg-gray-600'
-                          }`}
+                        className={`w-2 h-2 rounded-full transition-colors ${
+                          index === currentImageIndex
+                            ? "bg-blue-500"
+                            : "bg-gray-300 dark:bg-gray-600"
+                        }`}
                       />
                     ))}
                   </div>
                 )}
               </div>
-              {/* Список файлов с drag & drop */}
               <div className="space-y-2">
                 {selectedFiles.map((imageFile, index) => (
                   <div
-                    key={index}
+                    key={imageFile.id ?? `${imageFile.url}-${index}`}
                     draggable
                     onDragStart={(e) => handleDragStart(e, index)}
                     onDragOver={handleDragOver}
                     onDrop={(e) => handleDrop(e, index)}
-                    className={`flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg cursor-move transition-all ${draggedIndex === index ? 'opacity-50 scale-95' : ''
-                      } ${draggedIndex !== null && draggedIndex !== index ? 'hover:bg-gray-100 dark:hover:bg-gray-700' : ''}`}
+                    className={`flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg cursor-move transition-all ${
+                      draggedIndex === index ? "opacity-50 scale-95" : ""
+                    } ${
+                      draggedIndex !== null && draggedIndex !== index
+                        ? "hover:bg-gray-100 dark:hover:bg-gray-700"
+                        : ""
+                    }`}
                   >
                     <div className="flex items-center space-x-3">
                       <GripVertical className="w-4 h-4 text-gray-400" />
@@ -431,10 +459,15 @@ export const EditEventModal = ({ isOpen, onClose, eventId, eventName, initialDat
                           {imageFile.name}
                         </p>
                         <p className="text-xs text-gray-500 dark:text-gray-400">
-                          {imageFile.size ? (imageFile.size / 1024 / 1024).toFixed(2) + ' MB' : ''}
+                          {imageFile.size
+                            ? (imageFile.size / 1024 / 1024).toFixed(2) + " MB"
+                            : ""}
                         </p>
                         {imageFile.hasError && (
-                          <p className="text-xs text-red-500">{imageFile.errorMessage || "Ошибка загрузки изображения"}</p>
+                          <p className="text-xs text-red-500">
+                            {imageFile.errorMessage ||
+                              "Ошибка загрузки изображения"}
+                          </p>
                         )}
                       </div>
                     </div>
@@ -450,13 +483,12 @@ export const EditEventModal = ({ isOpen, onClose, eventId, eventName, initialDat
                   </div>
                 ))}
               </div>
-              {/* Кнопка добавления еще файлов */}
               {selectedFiles.length < 5 && (
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => fileInputRef.current?.click()}
-                  disabled={isUploading}
+                  disabled={busy}
                   className="w-full"
                 >
                   <Upload className="w-4 h-4 mr-2" />
@@ -479,4 +511,4 @@ export const EditEventModal = ({ isOpen, onClose, eventId, eventName, initialDat
       </form>
     </Modal>
   );
-}; 
+};

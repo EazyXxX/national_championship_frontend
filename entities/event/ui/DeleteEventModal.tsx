@@ -1,66 +1,44 @@
 "use client";
 
+import { useState } from "react";
 import { Modal } from "@/shared/ui/modal";
 import { Button } from "@/shared/ui/button";
-import { useMutation } from "@apollo/client";
-import { DELETE_EVENT } from "../model/mutations";
-import { GET_ALL_EVENTS } from "../model/queries";
-
-type Event = {
-  id: string;
-  title: string;
-  date: string;
-  imageUrl: string | null;
-  imageUrls?: string[] | null;
-  location: string;
-  description?: string;
-};
-
-type EventsData = {
-  events: Event[];
-};
+import { toast } from "sonner";
+import { ApiError } from "@/shared/api/http";
+import { deleteEvent } from "../api/events";
 
 type DeleteEventModalProps = {
   isOpen: boolean;
   onClose: () => void;
   eventId: string;
   eventName: string;
+  onSuccess?: () => void;
 };
 
-export const DeleteEventModal = ({ isOpen, onClose, eventId, eventName }: DeleteEventModalProps) => {
-  const [deleteEvent, { loading }] = useMutation(DELETE_EVENT, {
-    onCompleted: () => {
-      onClose();
-    },
-    update: (cache, { data: { deleteEvent } }) => {
-      try {
-        const existingEvents = cache.readQuery<EventsData>({ query: GET_ALL_EVENTS });
-        if (existingEvents) {
-          // Удаляем событие из списка по ID
-          cache.writeQuery<EventsData>({
-            query: GET_ALL_EVENTS,
-            data: {
-              events: existingEvents.events.filter(
-                (event) => String(event.id) !== String(deleteEvent.id)
-              )
-            }
-          });
-        }
-      } catch (error) {
-        console.error("Error updating cache after deleting event:", error);
-      }
-    }
-  });
+export const DeleteEventModal = ({
+  isOpen,
+  onClose,
+  eventId,
+  eventName,
+  onSuccess,
+}: DeleteEventModalProps) => {
+  const [loading, setLoading] = useState(false);
 
   const handleDelete = async () => {
+    setLoading(true);
     try {
-      await deleteEvent({
-        variables: {
-          id: eventId
-        }
-      });
+      await deleteEvent(eventId);
+      onClose();
+      onSuccess?.();
     } catch (error) {
-      console.error('Error deleting event:', error);
+      const message =
+        error instanceof ApiError
+          ? error.message
+          : "Ошибка при удалении события";
+      toast.error(message);
+      console.error("Error deleting event:", error);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -90,4 +68,4 @@ export const DeleteEventModal = ({ isOpen, onClose, eventId, eventName }: Delete
       <></>
     </Modal>
   );
-}; 
+};

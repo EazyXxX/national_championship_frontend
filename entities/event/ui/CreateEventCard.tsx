@@ -5,7 +5,11 @@ import { Card, CardContent, CardHeader } from "@/shared/ui/card";
 import { Plus } from "lucide-react";
 import { CreateEventModal } from "./CreateEventModal";
 
-export function CreateEventCard() {
+type CreateEventCardProps = {
+  onCreated?: () => void;
+};
+
+export function CreateEventCard({ onCreated }: CreateEventCardProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   return (
@@ -28,7 +32,8 @@ export function CreateEventCard() {
       <CreateEventModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
+        onSuccess={onCreated}
       />
     </>
   );
-} 
+}

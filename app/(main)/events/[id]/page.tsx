@@ -1,21 +1,28 @@
 'use client'
-import { GET_EVENT, GET_EVENT_PARTICIPANTS, GET_EVENT_REGISTRATIONS_BY_EVENT } from "@/entities/event/model/queries";
-import { REGISTER_FOR_EVENT, UNREGISTER_FROM_EVENT } from "@/entities/event/model/mutations";
-import { EventParticipant } from "@/entities/event/model/types";
-import { useQuery, useMutation } from "@apollo/client";
-import React, { useState, useEffect, useRef } from "react";
-import { useParams } from "next/navigation";
-import Image from "next/image";
-import Link from "next/link";
+
+import {
+   getEvent,
+   getMyEventRegistration,
+   listPublicEventParticipants,
+   registerForEvent,
+   unregisterFromEvent,
+} from "@/entities/event/api/events";
+import type { EventParticipant } from "@/entities/event/model/types";
+import { useMe } from "@/entities/user/model/useMe";
+import { usePermissionsStore } from "@/entities/user/permissions/store/permissionsStore";
+import { EditEventModal } from "@/entities/event/ui/EditEventModal";
+import { ApiError } from "@/shared/api/http";
+import { normalizeMediaUrl } from "@/shared/config/api";
+import { useAsyncResource } from "@/shared/hooks/useAsyncResource";
 import { formatDate } from "@/shared/lib/date/formatDate";
 import { Button } from "@/shared/ui/button";
 import { Modal } from "@/shared/ui/modal";
-import { toast } from "sonner";
-import { usePermissionsStore } from "@/entities/user/permissions/store/permissionsStore";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
-import { EditEventModal } from "@/entities/event/ui/EditEventModal";
-import { useMe } from "@/shared/hooks/useMe";
-import { normalizeMediaUrl } from "@/shared/config/api";
+import Image from "next/image";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import React, { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 
 const DEFAULT_IMAGE = "/pankr_mock.png";
 
@@ -44,35 +51,52 @@ const Event = () => {
    const [currentImageIndex, setCurrentImageIndex] = useState(0);
    const [modalImageIndex, setModalImageIndex] = useState<number | null>(null);
    const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+   const [isRegistering, setIsRegistering] = useState(false);
+   const [isUnregistering, setIsUnregistering] = useState(false);
    const paymentToastShownRef = useRef<string | null>(null);
 
-   const { data: eventData, loading: eventLoading, error: eventError } = useQuery(GET_EVENT, {
-      variables: { eventId: id }
-   });
-
-   const { data: participantsData, loading: participantsLoading, refetch: refetchParticipants } = useQuery(GET_EVENT_PARTICIPANTS, {
-      variables: { eventId: id }
-   });
-
-   const { data: eventRegistrationsData, loading: eventRegistrationsLoading } = useQuery(GET_EVENT_REGISTRATIONS_BY_EVENT, {
-      variables: { eventId: id },
-      skip: !id,
-   });
-
+   const { isAuth } = usePermissionsStore();
    const { data: meData } = useMe();
 
-   type EventRegistration = {
-      user: { id: string };
-      isPaid: boolean;
-   };
+   const {
+      data: event,
+      loading: eventLoading,
+      error: eventError,
+      refetch: refetchEvent,
+   } = useAsyncResource(() => getEvent(id), [id], {
+      enabled: Boolean(id),
+   });
 
-   const { isAuth } = usePermissionsStore();
+   const {
+      data: participantsData,
+      loading: participantsLoading,
+      refetch: refetchParticipants,
+   } = useAsyncResource(() => listPublicEventParticipants(id), [id], {
+      enabled: Boolean(id),
+   });
+
+   const {
+      data: myRegistration,
+      loading: myRegistrationLoading,
+      refetch: refetchMyRegistration,
+   } = useAsyncResource(() => getMyEventRegistration(id), [id, isAuth], {
+      enabled: Boolean(id) && isAuth,
+   });
+
+   const currentUserId = meData?.me?.id;
    const isAdmin = Boolean(meData?.me?.isAdmin);
    const isSuperAdmin = Boolean(meData?.me?.isSuperAdmin);
-   const canAdmin = isAdmin || isSuperAdmin;
+   const canAdmin =
+      isAdmin ||
+      isSuperAdmin ||
+      Boolean(
+         currentUserId &&
+            event &&
+            (event.userId === currentUserId || event.createdBy?.id === currentUserId),
+      );
 
-   // Получаем все изображения события (нужно для hasMultipleImages)
-   const event = eventData?.event;
+   const participants = participantsData ?? [];
+
    const getEventImages = () => {
       const imgs = (event?.imageUrls || [])
          .map((url: string) => normalizeMediaUrl(url))
@@ -102,31 +126,48 @@ const Event = () => {
       );
    };
 
-   const [registerForEvent] = useMutation(REGISTER_FOR_EVENT, {
-      onCompleted: () => {
+   const refetchRegistrationState = async () => {
+      await Promise.all([refetchParticipants(), refetchMyRegistration()]);
+   };
+
+   const handleRegister = async () => {
+      setIsRegistering(true);
+      try {
+         await registerForEvent(id);
          setIsModalOpen(false);
-         refetchParticipants();
+         await refetchRegistrationState();
          toast("Успешно! ✅", { description: "Вы зарегистрированы на событие." });
-      },
-      onError: (error) => {
-         toast("Ошибка", { description: error.message || "Не удалось зарегистрироваться на событие." });
-         console.error('Registration error:', error);
+      } catch (error) {
+         const message =
+            error instanceof ApiError
+               ? error.message
+               : "Не удалось зарегистрироваться на событие.";
+         toast("Ошибка", { description: message });
+         console.error("Registration error:", error);
+      } finally {
+         setIsRegistering(false);
       }
-   });
+   };
 
-   const [unregisterFromEvent] = useMutation(UNREGISTER_FROM_EVENT, {
-      onCompleted: () => {
+   const handleUnregister = async () => {
+      setIsUnregistering(true);
+      try {
+         await unregisterFromEvent(id);
          setIsUnregisterModalOpen(false);
-         refetchParticipants();
+         await refetchRegistrationState();
          toast("Успешно! ✅", { description: "Регистрация на событие отменена." });
-      },
-      onError: (error) => {
-         toast("Ошибка", { description: error.message || "Не удалось отменить регистрацию на событие." });
-         console.error('Unregistration error:', error);
+      } catch (error) {
+         const message =
+            error instanceof ApiError
+               ? error.message
+               : "Не удалось отменить регистрацию на событие.";
+         toast("Ошибка", { description: message });
+         console.error("Unregistration error:", error);
+      } finally {
+         setIsUnregistering(false);
       }
-   });
+   };
 
-   // useEffect должен быть до любого return!
    useEffect(() => {
       const handleKeyDown = (e: KeyboardEvent) => {
          if (e.key === 'Escape') {
@@ -149,33 +190,18 @@ const Event = () => {
       }
    }, [isImageModalOpen, hasMultipleImages, modalImageIndex, eventImages.length]);
 
-   // Вычисляем значения для проверки оплаты (до return'ов)
-   const currentUserId = meData?.me?.id;
-   const participants = participantsData?.eventParticipants || [];
-   const isRegistered = participants.some((participant: EventParticipant) => participant.id === currentUserId);
+   const isRegistered =
+      Boolean(myRegistration) ||
+      participants.some((participant: EventParticipant) => participant.id === currentUserId);
 
-   // Находим EventRegistration текущего пользователя
-   const userEventRegistration = eventRegistrationsData?.eventRegistrationsByEvent?.find(
-      (reg: EventRegistration) => reg.user.id === currentUserId
-   );
+   const needsPayment = myRegistration?.isPaid === false;
 
-   // Показываем кнопку оплаты, если пользователь зарегистрирован и регистрация не оплачена
-   const needsPayment = Boolean(
-      isRegistered &&
-      userEventRegistration &&
-      !userEventRegistration.isPaid &&
-      !eventRegistrationsLoading
-   );
-
-   // Показываем тоаст при загрузке, если нужна оплата (только один раз)
    useEffect(() => {
-      // Проверяем, что данные загружены и не показывали тоаст для этого события
       const shouldShowToast =
-         !eventRegistrationsLoading &&
+         !myRegistrationLoading &&
          !participantsLoading &&
          isRegistered &&
          needsPayment &&
-         userEventRegistration &&
          paymentToastShownRef.current !== id;
 
       if (shouldShowToast) {
@@ -185,7 +211,7 @@ const Event = () => {
          });
          paymentToastShownRef.current = id;
       }
-   }, [id, eventRegistrationsLoading, participantsLoading, isRegistered, needsPayment, userEventRegistration]);
+   }, [id, myRegistrationLoading, participantsLoading, isRegistered, needsPayment]);
 
    if (eventLoading || participantsLoading) {
       return (
@@ -275,14 +301,12 @@ const Event = () => {
                         className={`object-cover transition-opacity ${currentImageUrl !== DEFAULT_IMAGE ? 'group-hover:opacity-90' : ''}`}
                         priority
                         onError={() => {
-                           // подменяем текущую картинку на мок
                            if (currentImageUrl !== DEFAULT_IMAGE) {
                               setCurrentImageIndex(0);
                            }
                         }}
                      />
 
-                     {/* Навигационные кнопки для карусели */}
                      {hasMultipleImages && (
                         <>
                            <button
@@ -315,7 +339,6 @@ const Event = () => {
                      )}
                   </div>
 
-                  {/* Индикаторы карусели */}
                   {hasMultipleImages && (
                      <div className="flex justify-center py-4 space-x-2">
                         {eventImages.map((_: string, index: number) => (
@@ -416,27 +439,30 @@ const Event = () => {
                   </h2>
                )}
                <div className="space-y-4">
-                  {participants.map((participant: EventParticipant) => (
-                     <Link
-                        key={participant.id}
-                        href={`/profile/${participant.id}`}
-                        className="flex items-center gap-4 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors cursor-pointer"
-                     >
-                        <div className="relative w-12 h-12 rounded-full overflow-hidden">
-                           <Image
-                              src={normalizeMediaUrl(participant.avatar) || '/pankr_mock.png'}
-                              alt={participant.name}
-                              fill
-                              className="object-cover"
-                           />
-                        </div>
-                        <div className="flex-1">
-                           <h3 className="font-medium text-gray-900 dark:text-white">
-                              {participant.name}
-                           </h3>
-                        </div>
-                     </Link>
-                  ))}
+                  {participants.map((participant: EventParticipant) => {
+                     const displayName = participant.name || "Без имени";
+                     return (
+                        <Link
+                           key={participant.id}
+                           href={`/profile/${participant.id}`}
+                           className="flex items-center gap-4 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors cursor-pointer"
+                        >
+                           <div className="relative w-12 h-12 rounded-full overflow-hidden">
+                              <Image
+                                 src={normalizeMediaUrl(participant.avatar) || '/pankr_mock.png'}
+                                 alt={displayName}
+                                 fill
+                                 className="object-cover"
+                              />
+                           </div>
+                           <div className="flex-1">
+                              <h3 className="font-medium text-gray-900 dark:text-white">
+                                 {displayName}
+                              </h3>
+                           </div>
+                        </Link>
+                     );
+                  })}
                   {participants.length === 0 && (
                      <p className="text-gray-500 dark:text-gray-400 text-center py-4">
                         Пока нет зарегистрированных участников
@@ -457,18 +483,16 @@ const Event = () => {
                   <Button
                      onClick={() => setIsModalOpen(false)}
                      variant="outline"
+                     disabled={isRegistering}
                   >
                      Отмена
                   </Button>
                   <Button
                      onClick={() => {
-                        registerForEvent({
-                           variables: {
-                              eventId: id
-                           }
-                        });
+                        void handleRegister();
                      }}
                      variant="default"
+                     disabled={isRegistering}
                   >
                      Подтвердить
                   </Button>
@@ -489,18 +513,16 @@ const Event = () => {
                   <Button
                      onClick={() => setIsUnregisterModalOpen(false)}
                      variant="outline"
+                     disabled={isUnregistering}
                   >
                      Отмена
                   </Button>
                   <Button
                      onClick={() => {
-                        unregisterFromEvent({
-                           variables: {
-                              eventId: id
-                           }
-                        });
+                        void handleUnregister();
                      }}
                      variant="destructive"
+                     disabled={isUnregistering}
                   >
                      Подтвердить
                   </Button>
@@ -527,7 +549,6 @@ const Event = () => {
                      <X className="h-5 w-5" />
                   </button>
 
-                  {/* Навигационные кнопки для полноэкранного просмотра */}
                   {hasMultipleImages && (
                      <>
                         <button
@@ -565,7 +586,6 @@ const Event = () => {
                      onClick={(e) => e.stopPropagation()}
                   />
 
-                  {/* Индикаторы для полноэкранного просмотра */}
                   {hasMultipleImages && (
                      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex space-x-2">
                         {eventImages.map((_: string, index: number) => (
@@ -596,8 +616,11 @@ const Event = () => {
                description: event.description || "",
                date: new Date(event.date).toISOString().slice(0, 16),
                location: event.location,
-               imageUrl: event.imageUrl,
+               imageUrl: event.imageUrl ?? "",
                imageUrls: event.imageUrls || []
+            }}
+            onSuccess={() => {
+               void refetchEvent();
             }}
          />
       </div>

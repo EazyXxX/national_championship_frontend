@@ -33,7 +33,11 @@ const isValidImageUrl = (url: string): boolean => {
   }
 };
 
-export const EventCard = ({ event, priority }: EventCardProps & { priority?: boolean }) => {
+export const EventCard = ({
+  event,
+  priority,
+  onEventsChanged,
+}: EventCardProps & { priority?: boolean; onEventsChanged?: () => void }) => {
   const { isAuth } = usePermissionsStore();
   const { data: meData } = useMe();
   const isAdmin = Boolean(meData?.me?.isAdmin);
@@ -129,6 +133,7 @@ export const EventCard = ({ event, priority }: EventCardProps & { priority?: boo
         onClose={() => setIsDeleteModalOpen(false)}
         eventId={event.id}
         eventName={event.title}
+        onSuccess={onEventsChanged}
       />
 
       <EditEventModal
@@ -141,8 +146,10 @@ export const EventCard = ({ event, priority }: EventCardProps & { priority?: boo
           description: event.description || "",
           date: new Date(event.date).toISOString().slice(0, 16),
           location: event.location,
-          imageUrl: event.imageUrl
+          imageUrl: event.imageUrl,
+          imageUrls: event.imageUrls,
         }}
+        onSuccess={onEventsChanged}
       />
     </>
   );

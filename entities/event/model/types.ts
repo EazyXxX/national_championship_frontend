@@ -13,9 +13,9 @@ export type EventCardProps = {
 
 export interface EventParticipant {
   id: string;
-  name: string;
+  name: string | null;
   isAdmin: boolean;
-  avatar?: string;
+  avatar?: string | null;
 }
 
 /** Nest `Event` (+ optional `createdBy` / gallery). */

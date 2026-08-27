@@ -24,7 +24,7 @@ import {
 } from "@/entities/participant/api/competitionRegistrations";
 import {
   getEventRegistrationsByEvent,
-  type EventRegistrationDto as EventRegistration,
+  type EventRegistrationWithUser as EventRegistration,
 } from "@/entities/event/api/events";
 import { useAsyncResource } from "@/shared/hooks/useAsyncResource";
 import { ApiError } from "@/shared/api/http";
@@ -40,12 +40,15 @@ function isSamePersonAsCompetitionReg(
   eventReg: EventRegistration,
   compReg: CompetitionRegistration,
 ): boolean {
-  const userEmail = eventReg.user.email?.toLowerCase();
-  const userName = eventReg.user.name || "";
+  const user = eventReg.user;
+  if (!user) return false;
+
+  const userEmail = user.email?.toLowerCase();
+  const userName = user.name || "";
   const nameParts = userName.trim().split(/\s+/);
   const userLastName = nameParts[0] || "";
   const userFirstName = nameParts[1] || "";
-  const userDateOfBirth = eventReg.user.dateOfBirth;
+  const userDateOfBirth = user.dateOfBirth;
   const participant = compReg.participant;
 
   if (userEmail && participant.email && participant.email.toLowerCase() === userEmail) {
@@ -487,7 +490,10 @@ export default function WeighingPage() {
   };
 
   const handleSelectRegisteredUser = (registration: EventRegistration) => {
-    const userName = registration.user.name || "";
+    const user = registration.user;
+    if (!user) return;
+
+    const userName = user.name || "";
     const nameParts = userName.trim().split(/\s+/);
 
     let lastName = "";
@@ -503,8 +509,8 @@ export default function WeighingPage() {
     }
 
     let dateOfBirthDate: Date | undefined = undefined;
-    if (registration.user.dateOfBirth) {
-      dateOfBirthDate = new Date(registration.user.dateOfBirth);
+    if (user.dateOfBirth) {
+      dateOfBirthDate = new Date(user.dateOfBirth);
     }
 
     setFormData({
@@ -513,8 +519,8 @@ export default function WeighingPage() {
       firstName,
       middleName,
       dateOfBirth: dateOfBirthDate,
-      organization: registration.user.organization || "",
-      gender: registration.user.gender || "",
+      organization: user.organization || "",
+      gender: user.gender || "",
     });
 
     toast.success("Данные пользователя перенесены в форму");
