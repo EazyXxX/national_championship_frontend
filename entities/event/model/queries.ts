@@ -69,6 +69,7 @@ export const GET_EVENT_REGISTRATIONS_BY_EVENT = gql`
   }
 `;
 
+/** @deprecated use Nest REST `getMyJudgeEvents` */
 export const GET_MY_JUDGE_EVENTS = gql`
   query MyJudgeEvents {
     myJudgeEvents {

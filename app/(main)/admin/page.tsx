@@ -1,9 +1,9 @@
 'use client'
 
-import { GET_MY_JUDGE_EVENTS } from "@/entities/event/model/queries";
-import { useQuery } from "@apollo/client";
 import { EventCard } from "@/entities/event/ui/EventCard";
-import { useMe } from "@/shared/hooks/useMe";
+import { getMyJudgeEvents } from "@/entities/bracket/api/judges";
+import { useMe } from "@/entities/user/model/useMe";
+import { useAsyncResource } from "@/shared/hooks/useAsyncResource";
 import { normalizeMediaUrl } from "@/shared/config/api";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -26,21 +26,20 @@ const AdminPage = () => {
  const isJudge = Boolean(meData?.me?.isJudge);
  const isAuth = Boolean(meData?.me);
 
- // Проверяем доступ только для судей (после загрузки данных)
  useEffect(() => {
   if (!meLoading && (!isAuth || !isJudge)) {
    router.push('/');
   }
  }, [meLoading, isAuth, isJudge, router]);
 
- const { data, loading, error } = useQuery(GET_MY_JUDGE_EVENTS, {
-  fetchPolicy: "cache-and-network",
-  nextFetchPolicy: "cache-first",
-  ssr: false,
-  skip: meLoading || !isAuth || !isJudge, // Пропускаем запрос, пока загружаются данные или пользователь не судья
+ const {
+  data: eventsData,
+  loading,
+  error,
+ } = useAsyncResource(() => getMyJudgeEvents(), [isAuth, isJudge], {
+  enabled: !meLoading && isAuth && isJudge,
  });
 
- // Показываем загрузку, пока проверяются права
  if (meLoading) {
   return (
    <div className="min-h-screen flex items-center justify-center">
@@ -49,7 +48,6 @@ const AdminPage = () => {
   );
  }
 
- // Если данные загрузились и пользователь не судья, показываем сообщение (редирект произойдет через useEffect)
  if (!isAuth || !isJudge) {
   return (
    <div className="min-h-screen flex items-center justify-center">
@@ -78,9 +76,17 @@ const AdminPage = () => {
   );
  }
 
- const events: Event[] = data?.myJudgeEvents || [];
+ const events: Event[] = (eventsData ?? []).map((event) => ({
+  id: event.id,
+  title: event.title,
+  date: event.date,
+  imageUrl: event.imageUrl ?? null,
+  imageUrls: event.imageUrls ?? [],
+  location: event.location,
+  description: event.description ?? undefined,
+  isOver: event.isOver,
+ }));
 
- // Разделяем события на активные и завершённые
  const activeEvents = events.filter((event: Event) => !event.isOver);
  const completedEvents = events.filter((event: Event) => event.isOver);
 
@@ -114,7 +120,6 @@ const AdminPage = () => {
     </div>
    ) : (
     <>
-     {/* Активные соревнования */}
      {activeEvents.length > 0 ? (
       <div className="mb-12">
        <h2 className="text-2xl font-semibold mb-4">Активные соревнования</h2>
@@ -133,7 +138,6 @@ const AdminPage = () => {
       </div>
      )}
 
-     {/* Завершённые соревнования */}
      {completedEvents.length > 0 && (
       <div>
        <h2 className="text-2xl font-semibold mb-4">Завершённые соревнования</h2>
@@ -152,4 +156,3 @@ const AdminPage = () => {
 };
 
 export default AdminPage;
-

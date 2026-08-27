@@ -18,7 +18,7 @@ export interface EventParticipant {
   avatar?: string;
 }
 
-/** Nest `Event` (+ optional `createdBy` relation). */
+/** Nest `Event` (+ optional `createdBy` / gallery). */
 export type EventDto = {
   id: string;
   title: string;
@@ -26,6 +26,7 @@ export type EventDto = {
   date: string;
   location: string;
   imageUrl?: string | null;
+  imageUrls?: string[];
   isOver: boolean;
   userId: string;
   createdBy?: { id: string; email?: string; name?: string | null } | null;
