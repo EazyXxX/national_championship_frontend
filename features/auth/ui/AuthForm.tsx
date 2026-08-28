@@ -54,7 +54,15 @@ const initialErrors: Record<Field, string> = {
   password: "",
 };
 
-export function AuthForm({ onForgotPassword }: { onForgotPassword?: () => void }) {
+export function AuthForm({
+  onForgotPassword,
+  onSignUp,
+  onSignIn,
+}: {
+  onForgotPassword?: () => void;
+  onSignUp?: () => void;
+  onSignIn?: () => void;
+}) {
   const [form, setForm] = useState<FormData>(initialForm);
   const [errors, setErrors] = useState(initialErrors);
   const [loading, setLoading] = useState(false);
@@ -115,9 +123,12 @@ export function AuthForm({ onForgotPassword }: { onForgotPassword?: () => void }
       }
       setToken(token);
 
-      notify.success(
-        isSignUp ? "Проверьте эл. почту для подтверждения" : "Добро пожаловать!",
-      );
+      if (isSignUp) {
+        notify.success("Аккаунт создан");
+        onSignUp?.();
+      } else {
+        onSignIn?.();
+      }
 
       setForm(initialForm);
       setErrors(initialErrors);
@@ -136,29 +147,29 @@ export function AuthForm({ onForgotPassword }: { onForgotPassword?: () => void }
       defaultValue={AuthTabs.signIn}
       value={tab}
       onValueChange={(val) => setTab(val as AuthTabs)}
-      className="w-full block h-[calc(100%-60px)]"
+      className="w-full min-w-0"
     >
       <TabsList className="grid w-full grid-cols-2">
         <TabsTrigger value={AuthTabs.signIn}>Вход</TabsTrigger>
         <TabsTrigger value={AuthTabs.signUp}>Регистрация</TabsTrigger>
       </TabsList>
 
-      <div className="h-full">
+      <div className="w-full min-w-0">
         {Object.entries(authTabsConfig).map(([key, config]) => (
-          <TabsContent key={key} value={key} className="h-full">
+          <TabsContent key={key} value={key} className="w-full">
             <form
               onSubmit={handleSubmit}
               noValidate
-              className="h-full flex flex-col justify-between"
+              className="flex w-full flex-col"
             >
               <Card
                 variant="transparent"
-                className="h-full flex-col justify-between"
+                className="w-full gap-4 py-4"
               >
-                <CardHeader>
+                <CardHeader className="px-0">
                   <CardDescription>{config.description}</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-2 flex-1">
+                <CardContent className="flex-1 space-y-2 px-0">
                   {config.fields.map((field) => {
                     if (isSignUp && (field === "lastName" || field === "firstName" || field === "middleName")) {
                       const labels: Record<string, string> = {
@@ -230,7 +241,7 @@ export function AuthForm({ onForgotPassword }: { onForgotPassword?: () => void }
                   })}
                 </CardContent>
 
-                <CardFooter className="mt-4 flex justify-between">
+                <CardFooter className="mt-4 flex justify-between px-0">
                   <Button type="submit" disabled={loading}>
                     {isSignUp
                       ? loading

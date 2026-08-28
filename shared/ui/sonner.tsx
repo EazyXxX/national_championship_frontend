@@ -8,14 +8,24 @@ import {
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
+import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
 
 const Toaster = ({ ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme();
+  const isHandheld = useMediaQuery("(max-width: 1024px)");
 
   return (
     <Sonner
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
+      position={isHandheld ? "top-center" : "bottom-right"}
+      offset={24}
+      mobileOffset={{
+        top: "calc(env(safe-area-inset-top, 0px) + 0.75rem)",
+        right: 12,
+        left: 12,
+      }}
+      swipeDirections={isHandheld ? ["top"] : ["right"]}
       icons={{
         success: <CircleCheck className="size-5 text-emerald-500" />,
         info: <Info className="size-5 text-sky-500" />,

@@ -1,5 +1,10 @@
+import { Suspense } from "react";
 import { AccountProfile } from "@/widgets/AccountProfile";
 
 export default function AccountPage() {
-  return <AccountProfile />;
+  return (
+    <Suspense>
+      <AccountProfile />
+    </Suspense>
+  );
 }

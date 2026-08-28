@@ -4,15 +4,16 @@ import { useRef, useState, useEffect, useMemo, startTransition } from "react";
 import { IdDocumentUploader, useMe, removeAvatar, updateProfile, uploadAvatar } from "@/entities/user";
 import { notify } from "@/shared/ui/notify";
 import Image from "next/image";
+import Link from "next/link";
 import { Pencil, User, Upload, Trash2, Calendar, MapPin } from "lucide-react";
 import { Loader } from "@/shared/ui/loader";
 import { DatePicker } from "@/shared/ui/date-picker";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
-import { AuthForm, ForgotPasswordDialog, useAuthStore } from "@/features/auth";
+import { AuthForm, ForgotPasswordDialog, resolveNextPath, useAuthStore } from "@/features/auth";
 import { ConfirmModal } from "@/shared/ui/confirm-modal";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { formatDate, formatDateTimeRu } from "@/shared/lib/date/formatDate";
@@ -29,6 +30,7 @@ export default function Account() {
   const [isHovering, setIsHovering] = useState(false);
   const [isAvatarPopoverOpen, setIsAvatarPopoverOpen] = useState(false);
   const router = useRouter();
+  const returnTo = resolveNextPath(useSearchParams().get("next"));
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const logout = useAuthStore((s) => s.logout);
   const [isForgotOpen, setIsForgotOpen] = useState(false);
@@ -197,6 +199,20 @@ export default function Account() {
     <main className="p-10 flex justify-center">
       <div>
         <div className="bg-white dark:bg-zinc-900 shadow-lg rounded-2xl p-8 w-full max-w-3xl">
+          {returnTo && (
+            <div className="mb-6 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700 dark:border-gray-700 dark:bg-zinc-800 dark:text-gray-300">
+              <p>
+                Заполните данные профиля. Когда всё будет верно, вернитесь к
+                событию.
+              </p>
+              <Link
+                href={returnTo}
+                className="mt-2 inline-block text-blue-700 hover:underline dark:text-blue-300"
+              >
+                Вернуться к событию
+              </Link>
+            </div>
+          )}
           <div className="flex items-center gap-6 mb-8 relative">
             <input
               type="file"

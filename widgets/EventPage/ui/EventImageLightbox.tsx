@@ -64,12 +64,12 @@ export function EventImageLightbox({
           event.stopPropagation();
           onClose();
         }}
-        className={`absolute top-4 right-4 z-[100] cursor-pointer p-2 ${MEDIA_CONTROL_CLASS}`}
+        className={`absolute top-[max(1rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] z-[100] cursor-pointer p-3 ${MEDIA_CONTROL_CLASS}`}
       >
         <X className="h-5 w-5" />
       </button>
 
-      <div className="relative flex h-full w-full items-center justify-center p-4 sm:p-10">
+      <div className="relative flex h-dvh w-full items-center justify-center px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(3.5rem,calc(env(safe-area-inset-top)+2.75rem))] sm:p-10">
         {hasMultiple ? (
           <>
             <button
@@ -78,7 +78,7 @@ export function EventImageLightbox({
                 event.stopPropagation();
                 onIndexChange(index === 0 ? images.length - 1 : index - 1);
               }}
-              className={`absolute top-1/2 left-3 z-10 -translate-y-1/2 cursor-pointer p-3 sm:left-6 ${MEDIA_CONTROL_CLASS}`}
+              className={`absolute top-1/2 left-[max(0.5rem,env(safe-area-inset-left))] z-10 -translate-y-1/2 cursor-pointer p-3 sm:left-6 ${MEDIA_CONTROL_CLASS}`}
             >
               <ChevronLeft className="h-6 w-6" />
             </button>
@@ -88,20 +88,20 @@ export function EventImageLightbox({
                 event.stopPropagation();
                 onIndexChange(index === images.length - 1 ? 0 : index + 1);
               }}
-              className={`absolute top-1/2 right-3 z-10 -translate-y-1/2 cursor-pointer p-3 sm:right-6 ${MEDIA_CONTROL_CLASS}`}
+              className={`absolute top-1/2 right-[max(0.5rem,env(safe-area-inset-right))] z-10 -translate-y-1/2 cursor-pointer p-3 sm:right-6 ${MEDIA_CONTROL_CLASS}`}
             >
               <ChevronRight className="h-6 w-6" />
             </button>
           </>
         ) : null}
 
-        <div className="relative h-[90vh] w-[90vw]">
+        <div className="relative h-full w-full">
           <Image
             src={images[index]}
             alt={alt}
             fill
             quality={90}
-            sizes="90vw"
+            sizes="100vw"
             className="object-contain"
             priority
             onClick={(event) => event.stopPropagation()}
@@ -109,7 +109,7 @@ export function EventImageLightbox({
         </div>
 
         {hasMultiple ? (
-          <div className="absolute bottom-5 left-1/2 z-10 flex -translate-x-1/2 space-x-2">
+          <div className="absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 z-10 flex -translate-x-1/2 space-x-2">
             {images.map((_, imageIndex) => (
               <button
                 type="button"

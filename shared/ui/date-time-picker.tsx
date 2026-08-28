@@ -109,7 +109,10 @@ export function DateTimePicker({
             {selectedDate ? format(selectedDate, "PPP", { locale: ru }) : <span>{placeholder}</span>}
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-auto min-w-[330px] overflow-visible p-0" align="start">
+        <PopoverContent
+          className="w-auto min-w-0 max-w-[min(330px,calc(100vw-2rem))] overflow-visible p-0"
+          align="start"
+        >
           <Calendar
             mode="single"
             selected={selectedDate}

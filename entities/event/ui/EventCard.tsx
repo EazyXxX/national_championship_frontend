@@ -26,7 +26,7 @@ export const EventCard = ({ event, priority, actions }: EventCardProps) => {
     <div className={`group relative ${EVENT_CARD_SIZE_CLASS}`}>
       {actions}
       <Card className={EVENT_CARD_SHELL_CLASS}>
-        <Link href={event.link} className="flex h-full flex-col p-2.5">
+        <Link href={event.link} className="flex min-h-0 flex-1 flex-col p-2.5">
           <EventCardCover
             src={imgSrc}
             alt=""
@@ -46,7 +46,7 @@ export const EventCard = ({ event, priority, actions }: EventCardProps) => {
                   {formatDate(event.date, { weekday: "short" })}
                 </time>
               </p>
-              <p className="flex min-h-[2.5rem] items-start gap-2">
+              <p className="flex items-start gap-2">
                 <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <span className="line-clamp-2 leading-snug">
                   {event.location}

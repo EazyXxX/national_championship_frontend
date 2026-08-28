@@ -223,15 +223,15 @@ export function EventImagePicker({
                     : ""
                 }`}
               >
-                <div className="flex items-center space-x-3">
+                <div className="flex min-w-0 items-center space-x-3">
                   {canReorder ? (
-                    <GripVertical className="h-4 w-4 text-muted-foreground" />
+                    <GripVertical className="h-4 w-4 shrink-0 text-muted-foreground" />
                   ) : null}
-                  <div className="flex h-10 w-10 items-center justify-center rounded bg-primary/10">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-primary/10">
                     <Upload className="h-5 w-5 text-primary" />
                   </div>
-                  <div>
-                    <p className="text-sm font-medium text-foreground">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-foreground">
                       {imageFile.name}
                     </p>
                     {imageFile.size ? (

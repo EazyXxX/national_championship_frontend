@@ -3,28 +3,20 @@
 import { useAuthStore } from "@/shared/lib/auth";
 import { usePermissionsStore } from "@/entities/user";
 import { Button } from "@/shared/ui/button";
-import { Modal } from "@/shared/ui/modal";
 import { useEffect, useState } from "react";
-import AuthForm from "./AuthForm";
 import Link from "next/link";
-import ForgotPasswordDialog from "./ForgotPasswordDialog";
+import { AuthModal } from "./AuthModal";
+import { useAuthModalStore } from "../model/authModal.store";
 
 const AuthButton = () => {
-  const [isOpen, setIsOpen] = useState(false);
-  const [isForgotOpen, setIsForgotOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const { isAuthorized } = useAuthStore();
   const { isJudge } = usePermissionsStore();
+  const openAuth = useAuthModalStore((s) => s.open);
 
   useEffect(() => {
     setMounted(true);
   }, []);
-
-  useEffect(() => {
-    if (isAuthorized) {
-      setIsOpen(false);
-    }
-  }, [isAuthorized]);
 
   // На сервере показываем кнопку "Войти" для одинакового SSR и SEO
   // После гидратации состояние обновится автоматически
@@ -49,22 +41,11 @@ const AuthButton = () => {
           </Link>
         </div>
       ) : (
-        <Modal
-          open={isOpen}
-          onOpenChange={setIsOpen}
-          title="Авторизация"
-          contentClassName="sm:max-w-[550px] h-auto justify-items-start block"
-          headerClassName="mb-6"
-          trigger={
-            <Button variant="headerButton">
-              Войти
-            </Button>
-          }
-        >
-          <AuthForm onForgotPassword={() => { setIsOpen(false); setIsForgotOpen(true); }} />
-        </Modal>
+        <Button variant="headerButton" onClick={() => openAuth()}>
+          Войти
+        </Button>
       )}
-      <ForgotPasswordDialog open={isForgotOpen} onOpenChange={setIsForgotOpen} />
+      <AuthModal />
     </>
   );
 };

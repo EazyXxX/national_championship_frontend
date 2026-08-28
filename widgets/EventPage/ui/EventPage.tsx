@@ -12,6 +12,7 @@ import {
   type EventParticipant,
 } from "@/entities/event";
 import { useMe, usePermissionsStore } from "@/entities/user";
+import { accountHref, useAuthModalStore } from "@/features/auth";
 import { EditEventModal, toEventEditInitialData } from "@/features/manage-event";
 import { ApiError } from "@/shared/api/http";
 import { useAsyncResource } from "@/shared/hooks/useAsyncResource";
@@ -32,7 +33,7 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { notify } from "@/shared/ui/notify";
 import {
   MEDIA_CONTROL_CLASS,
@@ -71,6 +72,7 @@ const Event = () => {
 
   const { isAuth } = usePermissionsStore();
   const { me } = useMe();
+  const openAuth = useAuthModalStore((s) => s.open);
 
   const {
     data: event,
@@ -144,6 +146,9 @@ const Event = () => {
     }
   };
 
+  const handleRegisterRef = useRef(handleRegister);
+  handleRegisterRef.current = handleRegister;
+
   const handleUnregister = async () => {
     setIsUnregistering(true);
     try {
@@ -177,6 +182,9 @@ const Event = () => {
 
   const needsPayment =
     optimisticNeedsPayment ?? myRegistration?.isPaid === false;
+
+  const profileIncomplete =
+    Boolean(me) && (!me?.gender?.trim() || !me?.dateOfBirth?.trim());
 
   if ((eventLoading && !event) || (participantsLoading && participantsData === null)) {
     return (
@@ -215,13 +223,25 @@ const Event = () => {
   const eventOver = event.isOver;
 
   const actionBtnClass =
-    "!border-0 shadow-none outline-none ring-0 bg-[var(--main-red)] text-white hover:bg-[var(--secondary-red)] dark:text-white";
+    "h-11 w-full !border-0 shadow-none outline-none ring-0 bg-[var(--main-red)] text-white hover:bg-[var(--secondary-red)] dark:text-white sm:h-9 sm:w-auto";
 
   const registrationActions = eventOver ? null : (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
       {!isAuth ? (
-        <Button asChild className={actionBtnClass}>
-          <Link href="/account">Войти, чтобы записаться</Link>
+        <Button
+          type="button"
+          className={actionBtnClass}
+          onClick={() =>
+            openAuth({
+              title: "Войдите, чтобы записаться",
+              next: `/events/${id}`,
+              onSignIn: () => {
+                void handleRegisterRef.current();
+              },
+            })
+          }
+        >
+          Записаться
         </Button>
       ) : isRegistered ? (
         <>
@@ -229,7 +249,7 @@ const Event = () => {
             <Button
               type="button"
               onClick={handlePayRegistration}
-              className="!border-0 shadow-none outline-none ring-0 bg-emerald-600 text-white hover:bg-emerald-700 dark:text-white"
+              className="h-11 w-full !border-0 bg-emerald-600 text-white shadow-none outline-none ring-0 hover:bg-emerald-700 dark:text-white sm:h-9 sm:w-auto"
             >
               Оплатить регистрацию
             </Button>
@@ -256,7 +276,7 @@ const Event = () => {
   );
 
   return (
-    <div className="py-8 sm:py-12">
+    <div className="py-6 sm:py-12">
       <div className="mx-auto max-w-4xl px-4 sm:px-6">
         <div className={`overflow-hidden rounded-lg ${EVENT_PAGE_SURFACE_CLASS}`}>
           <div
@@ -289,7 +309,7 @@ const Event = () => {
                     e.stopPropagation();
                     prevImage();
                   }}
-                  className={`absolute top-1/2 left-2 z-10 -translate-y-1/2 cursor-pointer p-2 ${MEDIA_CONTROL_CLASS}`}
+                  className={`absolute top-1/2 left-2 z-10 -translate-y-1/2 cursor-pointer p-3 ${MEDIA_CONTROL_CLASS}`}
                 >
                   <ChevronLeft className="h-5 w-5" />
                 </button>
@@ -299,7 +319,7 @@ const Event = () => {
                     e.stopPropagation();
                     nextImage();
                   }}
-                  className={`absolute top-1/2 right-2 z-10 -translate-y-1/2 cursor-pointer p-2 ${MEDIA_CONTROL_CLASS}`}
+                  className={`absolute top-1/2 right-2 z-10 -translate-y-1/2 cursor-pointer p-3 ${MEDIA_CONTROL_CLASS}`}
                 >
                   <ChevronRight className="h-5 w-5" />
                 </button>
@@ -324,7 +344,7 @@ const Event = () => {
             )}
 
             {currentImageUrl !== DEFAULT_IMAGE && (
-              <div className="absolute inset-0 z-[3] flex items-center justify-center bg-black/0 transition-colors duration-200 group-hover:bg-black/20">
+              <div className="absolute inset-0 z-[3] hidden items-center justify-center bg-black/0 transition-colors duration-200 group-hover:bg-black/20 sm:flex">
                 <div className="rounded-md bg-black/50 px-3 py-1 text-sm font-medium text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100">
                   Нажмите для увеличения
                 </div>
@@ -333,13 +353,12 @@ const Event = () => {
             </EventHeroMedia>
           </div>
 
-          <div className="flex w-full flex-col justify-center p-6 sm:p-8">
+          <div className="flex w-full flex-col justify-center p-4 sm:p-6 lg:p-8">
             {isAuth && canManageEvent && (
-              <div className="mb-5 flex flex-wrap gap-2">
+              <div className="mb-5 flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap">
                 <Button
                   asChild
-                  size="sm"
-                  className="bg-[var(--main-blue)] text-white hover:bg-[var(--secondary-blue)] dark:text-white"
+                  className="h-11 w-full bg-[var(--main-blue)] text-white hover:bg-[var(--secondary-blue)] dark:text-white sm:h-8 sm:w-auto"
                 >
                   <Link href={`/admin/${id}`}>
                     <Scale className="h-4 w-4" />
@@ -348,30 +367,29 @@ const Event = () => {
                 </Button>
                 <Button
                   type="button"
-                  size="sm"
                   onClick={() => setIsEditModalOpen(true)}
-                  className="border-0 bg-black/10 text-foreground shadow-none hover:bg-black/16 dark:bg-white/14 dark:text-white dark:hover:bg-white/22"
+                  className="h-11 w-full border-0 bg-black/10 text-foreground shadow-none hover:bg-black/16 dark:bg-white/14 dark:text-white dark:hover:bg-white/22 sm:h-8 sm:w-auto"
                 >
                   <Pencil className="h-4 w-4" />
                   Редактировать
                 </Button>
               </div>
             )}
-            <h1 className="mb-4 text-3xl font-bold text-foreground sm:text-4xl">
+            <h1 className="mb-4 text-2xl font-bold break-words text-foreground sm:text-3xl lg:text-4xl">
               {event.title}
             </h1>
 
             <div className="mb-6 space-y-3 text-foreground/80">
-              <p className="flex items-center gap-2">
-                <Calendar className="h-4 w-4 shrink-0" />
+              <p className="flex items-start gap-2">
+                <Calendar className="mt-0.5 h-4 w-4 shrink-0" />
                 {formatDate(event.date)}
               </p>
-              <p className="flex items-center gap-2">
-                <MapPin className="h-4 w-4 shrink-0" />
-                {event.location}
+              <p className="flex items-start gap-2">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0" />
+                <span className="min-w-0 break-words">{event.location}</span>
               </p>
-              <p className="flex items-center gap-2">
-                <Users className="h-4 w-4 shrink-0" />
+              <p className="flex items-start gap-2">
+                <Users className="mt-0.5 h-4 w-4 shrink-0" />
                 {participants.length === 0
                   ? "Пока никто не записался"
                   : participantsLabel(participants.length)}
@@ -383,13 +401,26 @@ const Event = () => {
                 Завершено
               </span>
             ) : (
-              registrationActions
+              <>
+                {registrationActions}
+                {isRegistered && profileIncomplete && (
+                  <div className="mt-3 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700 dark:border-gray-700 dark:bg-zinc-800 dark:text-gray-300">
+                    <p>Заполните данные в личном кабинете.</p>
+                    <Link
+                      href={accountHref(`/events/${id}`)}
+                      className="mt-2 inline-block text-blue-700 hover:underline dark:text-blue-300"
+                    >
+                      Перейти в личный кабинет
+                    </Link>
+                  </div>
+                )}
+              </>
             )}
           </div>
           </div>
 
-        <div className={`mt-8 rounded-lg p-6 sm:p-8 ${EVENT_PAGE_SURFACE_CLASS}`}>
-          <h2 className="mb-4 text-2xl font-semibold text-foreground">
+        <div className={`mt-6 rounded-lg p-4 sm:mt-8 sm:p-6 lg:p-8 ${EVENT_PAGE_SURFACE_CLASS}`}>
+          <h2 className="mb-4 text-xl font-semibold text-foreground sm:text-2xl">
             Описание
           </h2>
           {event.description ? (
@@ -404,11 +435,11 @@ const Event = () => {
         </div>
 
         {canManageEvent && (
-          <div className={`mt-8 rounded-lg p-6 sm:p-8 ${EVENT_PAGE_SURFACE_CLASS}`}>
-            <h2 className="mb-6 flex items-center justify-between text-2xl font-semibold text-foreground">
-              <span>Зарегистрированные участники</span>
-              <span className="text-lg font-normal text-muted-foreground">
-                {participants.length}
+          <div className={`mt-6 rounded-lg p-4 sm:mt-8 sm:p-6 lg:p-8 ${EVENT_PAGE_SURFACE_CLASS}`}>
+            <h2 className="mb-4 text-xl font-semibold text-foreground sm:mb-6 sm:text-2xl">
+              Зарегистрированные участники
+              <span className="ml-2 font-normal text-muted-foreground">
+                ({participants.length})
               </span>
             </h2>
             {participants.length === 0 ? (
@@ -423,9 +454,9 @@ const Event = () => {
                     <Link
                       key={participant.id}
                       href={`/profile/${participant.id}`}
-                      className={`flex cursor-pointer items-center gap-4 p-4 ${EVENT_PAGE_ROW_CLASS}`}
+                      className={`flex min-w-0 cursor-pointer items-center gap-3 p-3 sm:gap-4 sm:p-4 ${EVENT_PAGE_ROW_CLASS}`}
                     >
-                      <div className="relative h-12 w-12 overflow-hidden rounded-full ring-1 ring-black/15 dark:ring-white/20">
+                      <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full ring-1 ring-black/15 dark:ring-white/20">
                         <Image
                           src={resolveMediaSrc(participant.avatar)}
                           alt={displayName}
@@ -433,7 +464,7 @@ const Event = () => {
                           className="object-cover"
                         />
                       </div>
-                      <h3 className="font-medium text-foreground">
+                      <h3 className="min-w-0 font-medium break-words text-foreground">
                         {displayName}
                       </h3>
                     </Link>

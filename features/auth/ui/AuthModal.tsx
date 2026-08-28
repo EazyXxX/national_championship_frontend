@@ -1,0 +1,51 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useAuthStore } from "@/shared/lib/auth";
+import { Modal } from "@/shared/ui/modal";
+import AuthForm from "./AuthForm";
+import ForgotPasswordDialog from "./ForgotPasswordDialog";
+import { useAuthModalStore } from "../model/authModal.store";
+import { accountHref } from "../model/safeNextPath";
+
+export function AuthModal() {
+  const router = useRouter();
+  const isOpen = useAuthModalStore((s) => s.isOpen);
+  const title = useAuthModalStore((s) => s.title);
+  const close = useAuthModalStore((s) => s.close);
+  const isAuthorized = useAuthStore((s) => s.isAuthorized);
+  const [isForgotOpen, setIsForgotOpen] = useState(false);
+
+  useEffect(() => {
+    if (isAuthorized) close();
+  }, [isAuthorized, close]);
+
+  return (
+    <>
+      <Modal
+        open={isOpen}
+        onOpenChange={(open) => {
+          if (!open) close();
+        }}
+        title={title}
+        contentClassName="w-full sm:max-w-lg"
+      >
+        <AuthForm
+          onForgotPassword={() => {
+            close();
+            setIsForgotOpen(true);
+          }}
+          onSignUp={() => {
+            const next = useAuthModalStore.getState().next;
+            router.push(accountHref(next));
+          }}
+          onSignIn={() => {
+            useAuthModalStore.getState().onSignIn?.();
+          }}
+        />
+      </Modal>
+      <ForgotPasswordDialog open={isForgotOpen} onOpenChange={setIsForgotOpen} />
+    </>
+  );
+}

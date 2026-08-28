@@ -43,9 +43,9 @@ export function EventCatalog() {
   return (
     <>
       {events.length === 0 ? (
-        <h3 className="mb-10">Зарегистрированных событий нет</h3>
+        <h3 className="mb-6 sm:mb-10">Зарегистрированных событий нет</h3>
       ) : null}
-      <div className="w-full items-stretch justify-items-center grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-8">
+      <div className="grid w-full grid-cols-1 items-stretch gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 lg:gap-8 xl:grid-cols-4 2xl:grid-cols-5">
         {events.map((event, index) => {
           const cardEvent = toCardEvent(event);
           return (

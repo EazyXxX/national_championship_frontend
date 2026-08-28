@@ -58,7 +58,7 @@ export function ModalActions({
       <Button
         type="button"
         variant="ghost"
-        className="!border-0 shadow-none outline-none ring-0 text-muted-foreground hover:bg-white/10 hover:text-foreground"
+        className="h-11 w-full !border-0 text-muted-foreground shadow-none outline-none ring-0 hover:bg-white/10 hover:text-foreground sm:h-9 sm:w-auto"
         onClick={onCancel}
         disabled={pending}
       >
@@ -68,7 +68,7 @@ export function ModalActions({
         type={confirmType}
         form={confirmForm}
         variant={variant === "destructive" ? "destructive" : "default"}
-        className="!border-0 shadow-none outline-none ring-0"
+        className="h-11 w-full !border-0 shadow-none outline-none ring-0 sm:h-9 sm:w-auto"
         onClick={confirmType === "submit" ? undefined : onConfirm}
         disabled={disabled || pending}
       >
@@ -97,7 +97,18 @@ export const Modal = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange} defaultOpen={defaultOpen}>
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
-      <DialogContent className={cn("max-h-[90vh] overflow-hidden", contentClassName)}>
+      <DialogContent
+        className={cn(
+          "overflow-hidden",
+          "max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:max-h-[min(92dvh,calc(100dvh-env(safe-area-inset-top)))] max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none max-sm:rounded-t-2xl max-sm:border-x-0 max-sm:border-b-0 max-sm:p-4 max-sm:pt-2 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] max-sm:duration-300 max-sm:data-[state=closed]:slide-out-to-bottom max-sm:data-[state=closed]:zoom-out-100 max-sm:data-[state=open]:slide-in-from-bottom max-sm:data-[state=open]:zoom-in-100",
+          "sm:max-h-[min(90dvh,90vh)] sm:p-6",
+          contentClassName,
+        )}
+      >
+        <div
+          className="mx-auto mb-2 h-1 w-10 shrink-0 rounded-full bg-muted-foreground/35 sm:hidden"
+          aria-hidden
+        />
         <DialogHeader
           className={cn(
             "shrink-0 pr-10 text-left",
@@ -109,8 +120,8 @@ export const Modal = ({
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
         {hasBody && (
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pr-4 [scrollbar-width:thin] [scrollbar-color:rgba(0,0,0,0.35)_transparent] dark:[scrollbar-color:rgba(255,255,255,0.35)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-black/35 dark:[&::-webkit-scrollbar-thumb]:bg-white/35 [&::-webkit-scrollbar-track]:bg-transparent">
-            {children}
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:rgba(0,0,0,0.35)_transparent] dark:[scrollbar-color:rgba(255,255,255,0.35)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-black/35 dark:[&::-webkit-scrollbar-thumb]:bg-white/35 [&::-webkit-scrollbar-track]:bg-transparent">
+            <div className="w-full min-w-0 pr-5">{children}</div>
           </div>
         )}
         {footer && (
