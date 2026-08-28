@@ -11,6 +11,7 @@ export {
   pauseFight,
   resumeFight,
   completeFight,
+  submitFightDecision,
   updateFightScores,
   assignFightJudge,
   adjustFightPausedDuration,

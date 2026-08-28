@@ -74,6 +74,18 @@ export async function completeFight(id: string): Promise<FightDto> {
   );
 }
 
+export async function submitFightDecision(
+  id: string,
+  body: { winnerId: string; reason?: string },
+): Promise<FightDto> {
+  return mutateFight(
+    await apiFetch<FightDto>(endpoints.fights.decision(id), {
+      method: "POST",
+      body,
+    }),
+  );
+}
+
 export async function updateFightScores(
   id: string,
   body: {

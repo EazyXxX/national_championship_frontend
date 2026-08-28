@@ -91,6 +91,8 @@ export type FightDto = {
   participant2Penalty: number;
   participant1Submission: boolean;
   participant2Submission: boolean;
+  judgeDecision: boolean;
+  judgeDecisionReason: string | null;
   participant1: BracketParticipant | null;
   participant2: BracketParticipant | null;
   winner: Pick<BracketParticipant, "id" | "firstName" | "lastName"> | null;

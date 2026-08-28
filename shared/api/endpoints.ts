@@ -114,6 +114,7 @@ export const endpoints = {
     pause: (id: string) => `/fights/${id}/pause`,
     resume: (id: string) => `/fights/${id}/resume`,
     complete: (id: string) => `/fights/${id}/complete`,
+    decision: (id: string) => `/fights/${id}/decision`,
     scores: (id: string) => `/fights/${id}/scores`,
     judge: (id: string) => `/fights/${id}/judge`,
     pausedDuration: (id: string) => `/fights/${id}/paused-duration`,

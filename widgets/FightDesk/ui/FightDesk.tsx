@@ -9,11 +9,15 @@ import {
   pauseFight as pauseFightApi,
   resumeFight as resumeFightApi,
   startFight as startFightApi,
+  submitFightDecision as submitFightDecisionApi,
   updateFightScores as updateFightScoresApi,
   useEventFights,
   useFight,
+  type BracketParticipant,
 } from '@/entities/bracket';
 import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
+import { Modal } from '@/shared/ui/modal';
 import {
   Loader2,
   ArrowLeft,
@@ -28,6 +32,26 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ApiError } from '@/shared/api/http';
+
+function fighterName(p: Pick<BracketParticipant, 'firstName' | 'lastName' | 'middleName'> | null) {
+  if (!p) return 'Участник';
+  return `${p.lastName} ${p.firstName}${p.middleName ? ` ${p.middleName}` : ''}`;
+}
+
+const INJURY_REASON = 'Травма';
+const DQ_REASON = 'Дисквалификация';
+
+function isInjuryOutcome(reason: string | null | undefined) {
+  return reason === INJURY_REASON;
+}
+
+function isDisqualificationOutcome(reason: string | null | undefined) {
+  return reason === DQ_REASON;
+}
+
+function isJudgePickOutcome(reason: string | null | undefined) {
+  return !isInjuryOutcome(reason) && !isDisqualificationOutcome(reason);
+}
 
 function FightTimer({
   startTime,
@@ -115,6 +139,9 @@ export default function JudgeFightPage() {
   const isAuth = Boolean(user);
 
   const [updatingScores, setUpdatingScores] = useState(false);
+  const [decisionOpen, setDecisionOpen] = useState(false);
+  const [decisionReason, setDecisionReason] = useState('');
+  const [submittingDecision, setSubmittingDecision] = useState(false);
 
   const canLoadFight = !meLoading && isAuth && canOperate;
   const {
@@ -184,9 +211,35 @@ export default function JudgeFightPage() {
       await completeFightApi(fightId);
       toast.success('Бой завершен');
     } catch (err: unknown) {
+      const message = getErrorMessage(err);
+      if (message.includes('Ничья')) {
+        setDecisionReason('');
+        setDecisionOpen(true);
+        return;
+      }
       toast.error('Ошибка при завершении боя', {
+        description: message,
+      });
+    }
+  };
+
+  const handleSubmitDecision = async (winnerId: string) => {
+    setSubmittingDecision(true);
+    try {
+      const reason = decisionReason.trim();
+      await submitFightDecisionApi(fightId, {
+        winnerId,
+        ...(reason ? { reason } : {}),
+      });
+      setDecisionOpen(false);
+      setDecisionReason('');
+      toast.success('Бой завершен: решение судьи');
+    } catch (err: unknown) {
+      toast.error('Не удалось вынести решение', {
         description: getErrorMessage(err),
       });
+    } finally {
+      setSubmittingDecision(false);
     }
   };
 
@@ -251,6 +304,68 @@ export default function JudgeFightPage() {
       setUpdatingScores(false);
     }
   };
+
+  const handleSurrender = async (participant: 'P1' | 'P2') => {
+    if (!fight) return;
+    setUpdatingScores(true);
+    try {
+      await updateFightScoresApi(fightId, {
+        participant1Score: fight.participant1Score ?? 0,
+        participant2Score: fight.participant2Score ?? 0,
+        participant1Penalty: fight.participant1Penalty ?? 0,
+        participant2Penalty: fight.participant2Penalty ?? 0,
+        // API: флаг стоит на победителе. Сдался P1 → победа P2.
+        participant1Submission: participant === 'P2',
+        participant2Submission: participant === 'P1',
+      });
+      await completeFightApi(fightId);
+      toast.success('Бой завершен: сдача');
+    } catch (err: unknown) {
+      toast.error('Не удалось зафиксировать сдачу', {
+        description: getErrorMessage(err),
+      });
+    } finally {
+      setUpdatingScores(false);
+    }
+  };
+
+  const handleAwardOpponent = async (
+    loser: 'P1' | 'P2',
+    reason: string,
+    successMessage: string,
+    errorTitle: string,
+  ) => {
+    if (!fight?.participant1 || !fight.participant2) return;
+    const winnerId =
+      loser === 'P1' ? fight.participant2.id : fight.participant1.id;
+    setUpdatingScores(true);
+    try {
+      await submitFightDecisionApi(fightId, { winnerId, reason });
+      toast.success(successMessage);
+    } catch (err: unknown) {
+      toast.error(errorTitle, {
+        description: getErrorMessage(err),
+      });
+    } finally {
+      setUpdatingScores(false);
+    }
+  };
+
+  const handleInjury = (injured: 'P1' | 'P2') =>
+    handleAwardOpponent(
+      injured,
+      INJURY_REASON,
+      'Бой завершен: травма',
+      'Не удалось зафиксировать травму',
+    );
+
+  const handleDisqualification = (offender: 'P1' | 'P2') =>
+    handleAwardOpponent(
+      offender,
+      DQ_REASON,
+      'Бой завершен: дисквалификация',
+      'Не удалось зафиксировать дисквалификацию',
+    );
 
   const handleAdjustPenalty = async (
     participant: 'P1' | 'P2',
@@ -331,10 +446,12 @@ export default function JudgeFightPage() {
   const isFightRunning = fight.status === 'IN_PROGRESS';
   const isFightPaused = fight.status === 'PAUSED';
   const canStart = fight.status === 'SCHEDULED';
-  const canStop = isFightRunning;
+  const canStop = isFightRunning || isFightPaused;
   const canPause = isFightRunning;
   const canResume = isFightPaused;
   const canEditScores = isFightRunning || isFightPaused;
+  const injuryOutcome = isInjuryOutcome(fight.judgeDecisionReason);
+  const dqOutcome = isDisqualificationOutcome(fight.judgeDecisionReason);
   const addingTime = false;
 
   return (
@@ -513,12 +630,32 @@ export default function JudgeFightPage() {
                     <div className="flex items-center gap-2 text-green-600 dark:text-green-400 mt-3">
                       <Trophy className="w-6 h-6" />
                       <span className="text-lg font-semibold">Победитель</span>
+                      {fight.judgeDecision &&
+                        isJudgePickOutcome(fight.judgeDecisionReason) && (
+                        <span className="text-sm font-medium">
+                          · решение судьи
+                        </span>
+                      )}
                     </div>
                   )}
-                  {fight.participant1Submission && (
+                  {fight.participant2Submission && (
                     <div className="mt-3">
                       <span className="px-4 py-2 bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 rounded-full text-base font-semibold">
-                        Сдача
+                        Сдался
+                      </span>
+                    </div>
+                  )}
+                  {injuryOutcome && fight.winner?.id === fight.participant2?.id && (
+                    <div className="mt-3">
+                      <span className="px-4 py-2 bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 rounded-full text-base font-semibold">
+                        Травма
+                      </span>
+                    </div>
+                  )}
+                  {dqOutcome && fight.winner?.id === fight.participant2?.id && (
+                    <div className="mt-3">
+                      <span className="px-4 py-2 bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 rounded-full text-base font-semibold">
+                        Дисквалификация
                       </span>
                     </div>
                   )}
@@ -587,6 +724,35 @@ export default function JudgeFightPage() {
                       </Button>
                     ))}
                   </div>
+                  <div className="flex flex-wrap justify-end gap-1">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-8 border-red-400 text-red-800 hover:bg-red-100 dark:border-red-500 dark:text-red-200 dark:hover:bg-red-900/50"
+                      disabled={updatingScores || !canEditScores}
+                      onClick={() => handleSurrender('P1')}
+                    >
+                      Сдался
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-8 border-red-400 text-red-800 hover:bg-red-100 dark:border-red-500 dark:text-red-200 dark:hover:bg-red-900/50"
+                      disabled={updatingScores || !canEditScores || !fight.participant2}
+                      onClick={() => handleInjury('P1')}
+                    >
+                      Травма
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-8 border-red-400 text-red-800 hover:bg-red-100 dark:border-red-500 dark:text-red-200 dark:hover:bg-red-900/50"
+                      disabled={updatingScores || !canEditScores || !fight.participant2}
+                      onClick={() => handleDisqualification('P1')}
+                    >
+                      Дисквалификация
+                    </Button>
+                  </div>
                 </div>
               </div>
             ) : (
@@ -623,12 +789,32 @@ export default function JudgeFightPage() {
                     <div className="flex items-center gap-2 text-green-600 dark:text-green-400 mt-3">
                       <Trophy className="w-6 h-6" />
                       <span className="text-lg font-semibold">Победитель</span>
+                      {fight.judgeDecision &&
+                        isJudgePickOutcome(fight.judgeDecisionReason) && (
+                        <span className="text-sm font-medium">
+                          · решение судьи
+                        </span>
+                      )}
                     </div>
                   )}
-                  {fight.participant2Submission && (
+                  {fight.participant1Submission && (
                     <div className="mt-3">
                       <span className="px-4 py-2 bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 rounded-full text-base font-semibold">
-                        Сдача
+                        Сдался
+                      </span>
+                    </div>
+                  )}
+                  {injuryOutcome && fight.winner?.id === fight.participant1?.id && (
+                    <div className="mt-3">
+                      <span className="px-4 py-2 bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 rounded-full text-base font-semibold">
+                        Травма
+                      </span>
+                    </div>
+                  )}
+                  {dqOutcome && fight.winner?.id === fight.participant1?.id && (
+                    <div className="mt-3">
+                      <span className="px-4 py-2 bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 rounded-full text-base font-semibold">
+                        Дисквалификация
                       </span>
                     </div>
                   )}
@@ -697,6 +883,35 @@ export default function JudgeFightPage() {
                       </Button>
                     ))}
                   </div>
+                  <div className="flex flex-wrap justify-end gap-1">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-8 border-blue-400 text-blue-800 hover:bg-blue-100 dark:border-blue-500 dark:text-blue-200 dark:hover:bg-blue-900/50"
+                      disabled={updatingScores || !canEditScores}
+                      onClick={() => handleSurrender('P2')}
+                    >
+                      Сдался
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-8 border-blue-400 text-blue-800 hover:bg-blue-100 dark:border-blue-500 dark:text-blue-200 dark:hover:bg-blue-900/50"
+                      disabled={updatingScores || !canEditScores || !fight.participant1}
+                      onClick={() => handleInjury('P2')}
+                    >
+                      Травма
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-8 border-blue-400 text-blue-800 hover:bg-blue-100 dark:border-blue-500 dark:text-blue-200 dark:hover:bg-blue-900/50"
+                      disabled={updatingScores || !canEditScores || !fight.participant1}
+                      onClick={() => handleDisqualification('P2')}
+                    >
+                      Дисквалификация
+                    </Button>
+                  </div>
                 </div>
               </div>
             ) : (
@@ -707,6 +922,60 @@ export default function JudgeFightPage() {
           </div>
         </div>
       </div>
+
+      <Modal
+        open={decisionOpen}
+        onOpenChange={(open) => {
+          setDecisionOpen(open);
+          if (!open) setDecisionReason('');
+        }}
+        title="Решение судьи"
+        description="Выберите победителя. Бой будет сразу завершён."
+        footer={
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setDecisionOpen(false)}
+            disabled={submittingDecision}
+          >
+            Отмена
+          </Button>
+        }
+      >
+        <div className="space-y-4 py-2">
+          <div className="grid gap-2">
+            <Button
+              type="button"
+              size="lg"
+              className="h-auto justify-start whitespace-normal bg-red-600 py-3 text-left text-white hover:bg-red-700"
+              disabled={submittingDecision || !fight.participant1}
+              onClick={() =>
+                fight.participant1 && handleSubmitDecision(fight.participant1.id)
+              }
+            >
+              {fighterName(fight.participant1)}
+            </Button>
+            <Button
+              type="button"
+              size="lg"
+              className="h-auto justify-start whitespace-normal bg-blue-600 py-3 text-left text-white hover:bg-blue-700"
+              disabled={submittingDecision || !fight.participant2}
+              onClick={() =>
+                fight.participant2 && handleSubmitDecision(fight.participant2.id)
+              }
+            >
+              {fighterName(fight.participant2)}
+            </Button>
+          </div>
+          <Input
+            value={decisionReason}
+            onChange={(e) => setDecisionReason(e.target.value)}
+            placeholder="Причина (необязательно)"
+            maxLength={255}
+            disabled={submittingDecision}
+          />
+        </div>
+      </Modal>
     </div>
   );
 }
