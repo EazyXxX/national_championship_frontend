@@ -2,6 +2,7 @@ import { apiFetch } from "@/shared/api/http";
 import { endpoints } from "@/shared/api/endpoints";
 import { getQueryClient, queryKeys } from "@/shared/lib/query";
 import type { EventDto, EventParticipant } from "../model/types";
+import { withCoverFirst } from "../lib/orderEventGallery";
 
 export type { EventDto, EventParticipant };
 
@@ -37,19 +38,22 @@ export function mapEvent(
     ];
   });
   const fromField = (raw.imageUrls ?? []).filter(Boolean);
-  const imageUrls =
+  const unorderedUrls =
     fromField.length > 0 ? fromField : images.map((image) => image.imageUrl);
+  const cover = raw.imageUrl || unorderedUrls[0] || null;
+  const orderedImages = withCoverFirst(images, cover, (image) => image.imageUrl);
+  const imageUrls = withCoverFirst(unorderedUrls, cover, (url) => url);
   return {
     ...raw,
     title: raw.title?.trim() || "Без названия",
-    images,
+    images: orderedImages,
     imageUrls,
-    imageUrl: raw.imageUrl || imageUrls[0] || null,
+    imageUrl: cover,
   };
 }
 
-function invalidateEventQueries() {
-  void getQueryClient().invalidateQueries({ queryKey: queryKeys.events.all });
+async function invalidateEventQueries() {
+  await getQueryClient().invalidateQueries({ queryKey: queryKeys.events.all });
 }
 
 export async function getEvents(): Promise<EventDto[]> {
@@ -69,7 +73,7 @@ export async function createEvent(input: CreateEventInput): Promise<EventDto> {
     method: "POST",
     body: input,
   });
-  invalidateEventQueries();
+  await invalidateEventQueries();
   return mapEvent(created);
 }
 
@@ -81,20 +85,20 @@ export async function updateEvent(
     method: "PATCH",
     body: input,
   });
-  invalidateEventQueries();
+  await invalidateEventQueries();
   return mapEvent(updated);
 }
 
 export async function deleteEvent(eventId: string): Promise<void> {
   await apiFetch<void>(endpoints.events.byId(eventId), { method: "DELETE" });
-  invalidateEventQueries();
+  await invalidateEventQueries();
 }
 
 export async function endEvent(eventId: string): Promise<EventDto> {
   const ended = await apiFetch<EventDto>(endpoints.events.end(eventId), {
     method: "POST",
   });
-  invalidateEventQueries();
+  await invalidateEventQueries();
   return ended;
 }
 
@@ -119,7 +123,7 @@ export async function uploadEventImage(
       body: formData,
     },
   );
-  invalidateEventQueries();
+  await invalidateEventQueries();
   return image;
 }
 
@@ -130,5 +134,5 @@ export async function removeEventImage(
   await apiFetch<void>(endpoints.events.image(eventId, imageId), {
     method: "DELETE",
   });
-  invalidateEventQueries();
+  await invalidateEventQueries();
 }

@@ -1,3 +1,5 @@
+import { toBrowserMediaUrl } from "@/shared/config/api";
+
 const DEFAULT_IMAGE = "/pankr_mock.png";
 
 const hasValidImageExtension = (path: string): boolean => {
@@ -18,6 +20,20 @@ export const isValidImageUrl = (url: string): boolean => {
 
 export const withFallbackImage = (url?: string | null): string => {
   if (url && isValidImageUrl(url)) return url;
+  return DEFAULT_IMAGE;
+};
+
+export const resolveMediaSrc = (url?: string | null): string => {
+  const browser = toBrowserMediaUrl(url);
+  if (!browser) return DEFAULT_IMAGE;
+  if (
+    browser.startsWith("blob:") ||
+    browser.startsWith("data:") ||
+    browser === DEFAULT_IMAGE ||
+    isValidImageUrl(browser)
+  ) {
+    return browser;
+  }
   return DEFAULT_IMAGE;
 };
 

@@ -32,4 +32,13 @@ export { useEvent } from "./model/useEvent";
 export { useEvents } from "./model/useEvents";
 export { useEventRegistrations } from "./model/useEventRegistrations";
 export { EventCard } from "./ui/EventCard";
+export {
+  EVENT_CARD_BODY_CLASS,
+  EVENT_CARD_MEDIA_FRAME_CLASS,
+  EVENT_CARD_META_CLASS,
+  EVENT_CARD_SHELL_CLASS,
+  EVENT_CARD_SIZE_CLASS,
+  EVENT_CARD_TITLE_CLASS,
+} from "./ui/eventCardStyles";
 export { formatEventTitle } from "./lib/formatEventTitle";
+export { withCoverFirst, eventImageSrcs, eventCoverSrc } from "./lib/orderEventGallery";

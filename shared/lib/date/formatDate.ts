@@ -1,7 +1,8 @@
 type DateFormatOptions = {
-  year?: 'numeric' | '2-digit';
-  month?: 'long' | 'short' | 'numeric' | '2-digit';
-  day?: 'numeric' | '2-digit';
+  weekday?: "long" | "short" | "narrow";
+  year?: "numeric" | "2-digit";
+  month?: "long" | "short" | "numeric" | "2-digit";
+  day?: "numeric" | "2-digit";
 };
 
 export const formatDate = (dateString: string, options: DateFormatOptions = {}) => {

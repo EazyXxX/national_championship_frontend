@@ -1,8 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { Card, CardContent, CardHeader } from "@/shared/ui/card";
+import { Card } from "@/shared/ui/card";
 import { Plus } from "lucide-react";
+import {
+  EVENT_CARD_BODY_CLASS,
+  EVENT_CARD_MEDIA_FRAME_CLASS,
+  EVENT_CARD_META_CLASS,
+  EVENT_CARD_SHELL_CLASS,
+  EVENT_CARD_SIZE_CLASS,
+  EVENT_CARD_TITLE_CLASS,
+} from "@/entities/event";
 import { CreateEventModal } from "./CreateEventModal";
 
 type CreateEventCardProps = {
@@ -14,20 +22,26 @@ export function CreateEventCard({ onCreated }: CreateEventCardProps) {
 
   return (
     <>
-      <Card
-        className="w-full sm:max-w-80 h-100 border border-[var(--card-border)] dark:border-border bg-gradient-to-b from-[var(--card-background)] to-[var(--gradient-card-background)] transition-shadow duration-200 shadow-[0px_2px_6px_rgba(0,0,0,0.08)] dark:shadow-[0px_2px_6px_rgba(255,255,255,0.06)] hover:shadow-[0px_4px_10px_rgba(0,0,0,0.15),_0px_8px_20px_rgba(0,0,0,0.1)] dark:hover:shadow-[0px_4px_10px_rgba(255,255,255,0.08),_0px_8px_20px_rgba(255,255,255,0.05)] cursor-pointer"
-        onClick={() => setIsModalOpen(true)}
-      >
-        <CardHeader>
-          <div className="relative w-full h-48 flex items-center justify-center bg-gray-50 dark:bg-gray-800 rounded-t-lg">
-            <Plus className="w-16 h-16 text-gray-400 dark:text-gray-500" />
+      <div className={EVENT_CARD_SIZE_CLASS}>
+        <Card
+          className={`${EVENT_CARD_SHELL_CLASS} cursor-pointer`}
+          onClick={() => setIsModalOpen(true)}
+        >
+          <div className="flex h-full flex-col p-2.5">
+            <div
+              className={`${EVENT_CARD_MEDIA_FRAME_CLASS} flex items-center justify-center bg-black/30`}
+            >
+              <Plus className="h-16 w-16 text-gray-400 dark:text-gray-500" />
+            </div>
+            <div className={EVENT_CARD_BODY_CLASS}>
+              <h3 className={EVENT_CARD_TITLE_CLASS}>Создать событие</h3>
+              <p className={EVENT_CARD_META_CLASS}>
+                Добавьте новое событие к остальным
+              </p>
+            </div>
           </div>
-        </CardHeader>
-        <CardContent>
-          <h3 className="text-xl font-semibold">Создать событие</h3>
-          <p className="text-sm text-gray-500 mt-1">Добавьте новое событие к остальным</p>
-        </CardContent>
-      </Card>
+        </Card>
+      </div>
 
       <CreateEventModal
         isOpen={isModalOpen}

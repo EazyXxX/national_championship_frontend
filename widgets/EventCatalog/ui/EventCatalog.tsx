@@ -3,17 +3,13 @@
 import { EventCard, formatEventTitle, useEvents, type EventDto } from "@/entities/event";
 import { useMe, usePermissionsStore } from "@/entities/user";
 import { CreateEventCard, EventCardActions } from "@/features/manage-event";
-import { normalizeMediaUrl } from "@/shared/config/api";
 import { Loader } from "@/shared/ui/loader";
 import { useEffect, useState } from "react";
 
 const toCardEvent = (event: EventDto) => ({
   ...event,
   imageUrls: event.imageUrls || [],
-  imageUrl:
-    normalizeMediaUrl(event.imageUrl) ||
-    normalizeMediaUrl(event.imageUrls?.[0]) ||
-    "/pankr_mock.png",
+  imageUrl: event.imageUrl || event.imageUrls?.[0] || "",
   link: `/events/${event.id}`,
   title: formatEventTitle(event.title),
   description: event.description ?? undefined,
@@ -49,22 +45,25 @@ export function EventCatalog() {
       {events.length === 0 ? (
         <h3 className="mb-10">Зарегистрированных событий нет</h3>
       ) : null}
-      <div className="w-full place-items-center grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-8">
-        {events.map((event, index) => (
-          <EventCard
-            key={event.id}
-            event={toCardEvent(event)}
-            priority={index === 0}
-            actions={
-              showCreateButton ? (
-                <EventCardActions
-                  event={toCardEvent(event)}
-                  onChanged={() => void refetch()}
-                />
-              ) : null
-            }
-          />
-        ))}
+      <div className="w-full items-stretch justify-items-center grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-8">
+        {events.map((event, index) => {
+          const cardEvent = toCardEvent(event);
+          return (
+            <EventCard
+              key={event.id}
+              event={cardEvent}
+              priority={index === 0}
+              actions={
+                showCreateButton ? (
+                  <EventCardActions
+                    event={cardEvent}
+                    onChanged={() => refetch()}
+                  />
+                ) : null
+              }
+            />
+          );
+        })}
         {showCreateButton ? (
           <CreateEventCard onCreated={() => void refetch()} />
         ) : null}

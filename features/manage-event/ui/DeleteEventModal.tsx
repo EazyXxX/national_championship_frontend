@@ -48,7 +48,12 @@ export const DeleteEventModal = ({
         if (!open) onClose();
       }}
       title="Удаление события"
-      description={`Вы действительно хотите удалить событие ${eventName}?`}
+      description={
+        <>
+          Вы действительно хотите удалить событие «
+          <span className="font-medium text-foreground">{eventName}</span>»?
+        </>
+      }
       confirmLabel="Удалить"
       confirmPendingLabel="Удаление..."
       pending={loading}

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
+import { toEventEditInitialData } from "../model/toEventEditInitialData";
 import { DeleteEventModal } from "./DeleteEventModal";
 import { EditEventModal } from "./EditEventModal";
 
@@ -17,8 +18,9 @@ type EventCardActionsProps = {
     imageUrl: string;
     imageUrls?: string[];
     images?: { id: string; imageUrl: string; eventId: string }[];
+    updatedAt?: string;
   };
-  onChanged?: () => void;
+  onChanged?: () => void | Promise<unknown>;
 };
 
 export function EventCardActions({ event, onChanged }: EventCardActionsProps) {
@@ -33,7 +35,7 @@ export function EventCardActions({ event, onChanged }: EventCardActionsProps) {
           <Button
             variant="ghost"
             size="icon"
-            className={`absolute top-0 right-0 p-1 cursor-pointer rounded-full ${isPopoverOpen ? "opacity-100" : "opacity-0 group-hover:opacity-100"} transition-opacity duration-200 hover:opacity-70 hover:bg-transparent dark:hover:bg-transparent`}
+            className={`absolute top-5 right-5 z-20 cursor-pointer rounded-full border-0 bg-black/55 p-1 text-white shadow-none ring-1 ring-white/50 backdrop-blur-sm hover:bg-black/75 hover:text-white dark:hover:bg-black/75 ${isPopoverOpen ? "opacity-100" : "opacity-0 group-hover:opacity-100"} transition-opacity duration-200`}
           >
             <MoreHorizontal className="w-4 h-4" />
           </Button>
@@ -75,19 +77,11 @@ export function EventCardActions({ event, onChanged }: EventCardActionsProps) {
       />
 
       <EditEventModal
+        key={`${event.id}-${event.imageUrl}-${event.updatedAt ?? ""}`}
         isOpen={isEditModalOpen}
         onClose={() => setIsEditModalOpen(false)}
         eventId={event.id}
-        eventName={event.title}
-        initialData={{
-          title: event.title,
-          description: event.description || "",
-          date: new Date(event.date).toISOString().slice(0, 16),
-          location: event.location,
-          imageUrl: event.imageUrl,
-          imageUrls: event.imageUrls,
-          images: event.images,
-        }}
+        initialData={toEventEditInitialData(event)}
         onSuccess={onChanged}
       />
     </>
