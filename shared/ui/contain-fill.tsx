@@ -3,6 +3,7 @@
 import Image from "next/image";
 import type { ReactNode, SyntheticEvent } from "react";
 import { cn } from "@/shared/lib/utils";
+import { MediaFrame } from "@/shared/ui/media-frame";
 
 type ContainFillProps = {
   src: string;
@@ -26,12 +27,12 @@ export function ContainFill({
   children,
 }: ContainFillProps) {
   return (
-    <div className={cn("relative overflow-hidden bg-neutral-900", className)}>
+    <MediaFrame className={className}>
       <img
         src={src}
         alt=""
         aria-hidden
-        className="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover blur-2xl brightness-50 select-none"
+        className="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover opacity-35 blur-2xl select-none"
       />
       <Image
         src={src}
@@ -45,6 +46,6 @@ export function ContainFill({
         onError={onError}
       />
       {children}
-    </div>
+    </MediaFrame>
   );
 }

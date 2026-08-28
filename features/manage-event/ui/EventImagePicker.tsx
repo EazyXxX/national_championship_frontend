@@ -4,6 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, GripVertical, Upload, X } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
+import {
+  MEDIA_CONTROL_CLASS,
+  MEDIA_DOT_THEME_ACTIVE_CLASS,
+  MEDIA_DOT_THEME_IDLE_CLASS,
+} from "@/shared/ui/media-frame";
 import { EventGalleryStage } from "./EventGalleryStage";
 import {
   EVENT_IMAGE_MAX_COUNT,
@@ -69,9 +74,11 @@ export function EventImagePicker({
     onChange(files.filter((_, i) => i !== index));
   };
 
+  const canReorder = files.length > 1 && !disabled;
+
   const handleDrop = (event: React.DragEvent, dropIndex: number) => {
     event.preventDefault();
-    if (draggedIndex === null || draggedIndex === dropIndex) {
+    if (!canReorder || draggedIndex === null || draggedIndex === dropIndex) {
       setDraggedIndex(null);
       return;
     }
@@ -80,6 +87,10 @@ export function EventImagePicker({
     next.splice(dropIndex, 0, dragged);
     onChange(next);
     setCurrentIndex(next.findIndex((file) => file.url === dragged.url));
+    setDraggedIndex(null);
+  };
+
+  const handleDragEnd = () => {
     setDraggedIndex(null);
   };
 
@@ -97,17 +108,17 @@ export function EventImagePicker({
       />
       {files.length === 0 ? (
         <div
-          className="cursor-pointer rounded-lg border-2 border-dashed border-gray-300 p-6 text-center transition-colors hover:border-gray-400 dark:border-gray-600 dark:hover:border-gray-500"
+          className="cursor-pointer rounded-lg border-2 border-dashed border-border p-6 text-center transition-colors hover:border-foreground/30"
           onClick={() => {
             if (disabled) return;
             fileInputRef.current?.click();
           }}
         >
-          <Upload className="mx-auto mb-2 h-8 w-8 text-gray-400" />
-          <p className="text-sm text-gray-500 dark:text-gray-400">
+          <Upload className="mx-auto mb-2 h-8 w-8 text-muted-foreground" />
+          <p className="text-sm text-muted-foreground">
             Нажмите для выбора изображений
           </p>
-          <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
+          <p className="mt-1 text-xs text-muted-foreground/80">
             JPG, PNG, WebP до 5MB (максимум {EVENT_IMAGE_MAX_COUNT} файлов). Для
             чёткости — от 1600px по ширине.
           </p>
@@ -145,7 +156,7 @@ export function EventImagePicker({
                           prev === 0 ? files.length - 1 : prev - 1,
                         )
                       }
-                      className="absolute top-1/2 left-2 z-10 -translate-y-1/2 rounded-full bg-black/50 p-1 text-white transition-colors hover:bg-black/70"
+                      className={`absolute top-1/2 left-2 z-10 -translate-y-1/2 p-1 ${MEDIA_CONTROL_CLASS}`}
                     >
                       <ChevronLeft className="h-4 w-4" />
                     </button>
@@ -156,7 +167,7 @@ export function EventImagePicker({
                           prev === files.length - 1 ? 0 : prev + 1,
                         )
                       }
-                      className="absolute top-1/2 right-2 z-10 -translate-y-1/2 rounded-full bg-black/50 p-1 text-white transition-colors hover:bg-black/70"
+                      className={`absolute top-1/2 right-2 z-10 -translate-y-1/2 p-1 ${MEDIA_CONTROL_CLASS}`}
                     >
                       <ChevronRight className="h-4 w-4" />
                     </button>
@@ -170,10 +181,10 @@ export function EventImagePicker({
                       key={index}
                       type="button"
                       onClick={() => setCurrentIndex(index)}
-                      className={`h-2 w-2 rounded-full transition-colors ${
+                      className={`h-2 w-2 ${
                         index === currentIndex
-                          ? "bg-blue-500"
-                          : "bg-gray-300 dark:bg-gray-600"
+                          ? MEDIA_DOT_THEME_ACTIVE_CLASS
+                          : MEDIA_DOT_THEME_IDLE_CLASS
                       }`}
                     />
                   ))}
@@ -185,35 +196,46 @@ export function EventImagePicker({
             {files.map((imageFile, index) => (
               <div
                 key={imageFile.id ?? `${imageFile.url}-${index}`}
-                draggable
-                onDragStart={(event) => {
-                  setDraggedIndex(index);
-                  event.dataTransfer.effectAllowed = "move";
-                }}
-                onDragOver={(event) => {
-                  event.preventDefault();
-                  event.dataTransfer.dropEffect = "move";
-                }}
-                onDrop={(event) => handleDrop(event, index)}
-                className={`flex cursor-move items-center justify-between rounded-lg bg-gray-50 p-3 transition-all dark:bg-gray-800 ${
-                  draggedIndex === index ? "scale-95 opacity-50" : ""
-                } ${
+                draggable={canReorder}
+                onDragStart={
+                  canReorder
+                    ? (event) => {
+                        setDraggedIndex(index);
+                        event.dataTransfer.effectAllowed = "move";
+                      }
+                    : undefined
+                }
+                onDragEnd={handleDragEnd}
+                onDragOver={
+                  canReorder
+                    ? (event) => {
+                        event.preventDefault();
+                        event.dataTransfer.dropEffect = "move";
+                      }
+                    : undefined
+                }
+                onDrop={canReorder ? (event) => handleDrop(event, index) : undefined}
+                className={`flex items-center justify-between rounded-lg border border-input bg-transparent p-3 shadow-xs transition-all hover:border-foreground/25 hover:bg-accent ${
+                  canReorder ? "cursor-move" : ""
+                } ${draggedIndex === index ? "scale-95 opacity-50" : ""} ${
                   draggedIndex !== null && draggedIndex !== index
-                    ? "hover:bg-gray-100 dark:hover:bg-gray-700"
+                    ? "hover:bg-muted"
                     : ""
                 }`}
               >
                 <div className="flex items-center space-x-3">
-                  <GripVertical className="h-4 w-4 text-gray-400" />
-                  <div className="flex h-10 w-10 items-center justify-center rounded bg-blue-100 dark:bg-blue-900">
-                    <Upload className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                  {canReorder ? (
+                    <GripVertical className="h-4 w-4 text-muted-foreground" />
+                  ) : null}
+                  <div className="flex h-10 w-10 items-center justify-center rounded bg-primary/10">
+                    <Upload className="h-5 w-5 text-primary" />
                   </div>
                   <div>
-                    <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                    <p className="text-sm font-medium text-foreground">
                       {imageFile.name}
                     </p>
                     {imageFile.size ? (
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                      <p className="text-xs text-muted-foreground">
                         {(imageFile.size / 1024 / 1024).toFixed(2)} MB
                       </p>
                     ) : null}
@@ -230,7 +252,7 @@ export function EventImagePicker({
                   size="sm"
                   disabled={disabled}
                   onClick={() => handleRemove(index)}
-                  className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                  className="text-muted-foreground hover:text-foreground"
                 >
                   <X className="h-4 w-4" />
                 </Button>

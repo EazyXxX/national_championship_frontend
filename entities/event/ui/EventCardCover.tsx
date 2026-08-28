@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { MediaFrame } from "@/shared/ui/media-frame";
 import { EVENT_CARD_MEDIA_FRAME_CLASS } from "./eventCardStyles";
 
 type EventCardCoverProps = {
@@ -17,7 +18,7 @@ export function EventCardCover({
   onError,
 }: EventCardCoverProps) {
   return (
-    <div className={EVENT_CARD_MEDIA_FRAME_CLASS}>
+    <MediaFrame className={EVENT_CARD_MEDIA_FRAME_CLASS}>
       <Image
         src={src}
         alt={alt}
@@ -28,6 +29,6 @@ export function EventCardCover({
         priority={priority}
         onError={onError}
       />
-    </div>
+    </MediaFrame>
   );
 }

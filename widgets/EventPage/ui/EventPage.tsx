@@ -7,6 +7,8 @@ import {
   unregisterFromEvent,
   useEvent,
   eventImageSrcs,
+  EVENT_PAGE_ROW_CLASS,
+  EVENT_PAGE_SURFACE_CLASS,
   type EventParticipant,
 } from "@/entities/event";
 import { useMe, usePermissionsStore } from "@/entities/user";
@@ -32,6 +34,11 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { notify } from "@/shared/ui/notify";
+import {
+  MEDIA_CONTROL_CLASS,
+  MEDIA_DOT_ACTIVE_CLASS,
+  MEDIA_DOT_IDLE_CLASS,
+} from "@/shared/ui/media-frame";
 import { EventHeroMedia } from "./EventHeroMedia";
 import { EventImageLightbox } from "./EventImageLightbox";
 
@@ -251,7 +258,7 @@ const Event = () => {
   return (
     <div className="py-8 sm:py-12">
       <div className="mx-auto max-w-4xl px-4 sm:px-6">
-        <div className="overflow-hidden rounded-lg bg-white shadow-lg dark:bg-gray-800">
+        <div className={`overflow-hidden rounded-lg ${EVENT_PAGE_SURFACE_CLASS}`}>
           <div
             className={`group relative w-full ${
               currentImageUrl !== DEFAULT_IMAGE ? "cursor-pointer" : ""
@@ -282,7 +289,7 @@ const Event = () => {
                     e.stopPropagation();
                     prevImage();
                   }}
-                  className="absolute top-1/2 left-2 z-10 -translate-y-1/2 cursor-pointer rounded-full bg-black/50 p-2 text-white ring-1 ring-white/40 transition-colors hover:bg-black/70"
+                  className={`absolute top-1/2 left-2 z-10 -translate-y-1/2 cursor-pointer p-2 ${MEDIA_CONTROL_CLASS}`}
                 >
                   <ChevronLeft className="h-5 w-5" />
                 </button>
@@ -292,7 +299,7 @@ const Event = () => {
                     e.stopPropagation();
                     nextImage();
                   }}
-                  className="absolute top-1/2 right-2 z-10 -translate-y-1/2 cursor-pointer rounded-full bg-black/50 p-2 text-white ring-1 ring-white/40 transition-colors hover:bg-black/70"
+                  className={`absolute top-1/2 right-2 z-10 -translate-y-1/2 cursor-pointer p-2 ${MEDIA_CONTROL_CLASS}`}
                 >
                   <ChevronRight className="h-5 w-5" />
                 </button>
@@ -305,10 +312,10 @@ const Event = () => {
                         e.stopPropagation();
                         setCurrentImageIndex(index);
                       }}
-                      className={`h-2.5 w-2.5 cursor-pointer rounded-full transition-colors ${
+                      className={`h-2.5 w-2.5 cursor-pointer transition-colors ${
                         index === currentImageIndex
-                          ? "bg-white"
-                          : "bg-white/40 hover:bg-white/70"
+                          ? MEDIA_DOT_ACTIVE_CLASS
+                          : MEDIA_DOT_IDLE_CLASS
                       }`}
                     />
                   ))}
@@ -317,8 +324,8 @@ const Event = () => {
             )}
 
             {currentImageUrl !== DEFAULT_IMAGE && (
-              <div className="absolute inset-0 z-[2] flex items-center justify-center bg-black/0 transition-all duration-200 group-hover:bg-black/20">
-                <div className="rounded bg-black/50 px-3 py-1 text-sm font-medium text-white opacity-0 ring-1 ring-white/30 transition-opacity duration-200 group-hover:opacity-100">
+              <div className="absolute inset-0 z-[3] flex items-center justify-center bg-black/0 transition-colors duration-200 group-hover:bg-black/20">
+                <div className="rounded-md bg-black/50 px-3 py-1 text-sm font-medium text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100">
                   Нажмите для увеличения
                 </div>
               </div>
@@ -343,18 +350,18 @@ const Event = () => {
                   type="button"
                   size="sm"
                   onClick={() => setIsEditModalOpen(true)}
-                  className="bg-neutral-200 text-neutral-900 hover:bg-neutral-300 dark:bg-white/12 dark:text-white dark:hover:bg-white/20"
+                  className="border-0 bg-black/10 text-foreground shadow-none hover:bg-black/16 dark:bg-white/14 dark:text-white dark:hover:bg-white/22"
                 >
                   <Pencil className="h-4 w-4" />
                   Редактировать
                 </Button>
               </div>
             )}
-            <h1 className="mb-4 text-3xl font-bold text-gray-900 sm:text-4xl dark:text-white">
+            <h1 className="mb-4 text-3xl font-bold text-foreground sm:text-4xl">
               {event.title}
             </h1>
 
-            <div className="mb-6 space-y-3 text-gray-600 dark:text-gray-300">
+            <div className="mb-6 space-y-3 text-foreground/80">
               <p className="flex items-center gap-2">
                 <Calendar className="h-4 w-4 shrink-0" />
                 {formatDate(event.date)}
@@ -381,31 +388,31 @@ const Event = () => {
           </div>
           </div>
 
-        <div className="mt-8 rounded-lg bg-white p-6 shadow-lg sm:p-8 dark:bg-gray-800">
-          <h2 className="mb-4 text-2xl font-semibold text-gray-900 dark:text-white">
+        <div className={`mt-8 rounded-lg p-6 sm:p-8 ${EVENT_PAGE_SURFACE_CLASS}`}>
+          <h2 className="mb-4 text-2xl font-semibold text-foreground">
             Описание
           </h2>
           {event.description ? (
-            <p className="leading-relaxed whitespace-pre-wrap text-gray-600 dark:text-gray-300">
+            <p className="leading-relaxed whitespace-pre-wrap text-foreground/80">
               {event.description}
             </p>
           ) : (
-            <p className="text-sm text-gray-500 dark:text-gray-400">
+            <p className="text-sm text-muted-foreground">
               Описание пока не добавлено
             </p>
           )}
         </div>
 
         {canManageEvent && (
-          <div className="mt-8 rounded-lg bg-white p-6 shadow-lg sm:p-8 dark:bg-gray-800">
-            <h2 className="mb-6 flex items-center justify-between text-2xl font-semibold text-gray-900 dark:text-white">
+          <div className={`mt-8 rounded-lg p-6 sm:p-8 ${EVENT_PAGE_SURFACE_CLASS}`}>
+            <h2 className="mb-6 flex items-center justify-between text-2xl font-semibold text-foreground">
               <span>Зарегистрированные участники</span>
-              <span className="text-lg font-normal text-gray-600 dark:text-gray-400">
+              <span className="text-lg font-normal text-muted-foreground">
                 {participants.length}
               </span>
             </h2>
             {participants.length === 0 ? (
-              <p className="py-2 text-gray-500 dark:text-gray-400">
+              <p className="py-2 text-muted-foreground">
                 Пока никто не записался
               </p>
             ) : (
@@ -416,9 +423,9 @@ const Event = () => {
                     <Link
                       key={participant.id}
                       href={`/profile/${participant.id}`}
-                      className="flex cursor-pointer items-center gap-4 rounded-lg bg-gray-50 p-4 transition-colors hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600"
+                      className={`flex cursor-pointer items-center gap-4 p-4 ${EVENT_PAGE_ROW_CLASS}`}
                     >
-                      <div className="relative h-12 w-12 overflow-hidden rounded-full">
+                      <div className="relative h-12 w-12 overflow-hidden rounded-full ring-1 ring-black/15 dark:ring-white/20">
                         <Image
                           src={resolveMediaSrc(participant.avatar)}
                           alt={displayName}
@@ -426,7 +433,7 @@ const Event = () => {
                           className="object-cover"
                         />
                       </div>
-                      <h3 className="font-medium text-gray-900 dark:text-white">
+                      <h3 className="font-medium text-foreground">
                         {displayName}
                       </h3>
                     </Link>

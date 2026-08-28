@@ -14,7 +14,7 @@ const buttonVariants = cva(
         destructive:
           "bg-[var(--main-red)] text-white shadow-xs hover:bg-[var(--secondary-red)] dark:text-white",
         outline:
-          "border border-input bg-background text-foreground shadow-xs hover:bg-accent hover:text-accent-foreground",
+          "border border-input bg-transparent text-foreground shadow-xs hover:border-foreground/25 hover:bg-accent hover:text-accent-foreground",
         sameOutline:
           "border bg-input/30 border-[#cccccc8c] hover:bg-[#cccccc23] bg-transparent",
         secondary:

@@ -3,6 +3,11 @@
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import Image from "next/image";
 import { useEffect } from "react";
+import {
+  MEDIA_CONTROL_CLASS,
+  MEDIA_DOT_ACTIVE_CLASS,
+  MEDIA_DOT_IDLE_CLASS,
+} from "@/shared/ui/media-frame";
 
 type EventImageLightboxProps = {
   images: string[];
@@ -59,7 +64,7 @@ export function EventImageLightbox({
           event.stopPropagation();
           onClose();
         }}
-        className="absolute top-4 right-4 z-[100] cursor-pointer rounded-full bg-white/15 p-2 text-white transition-colors hover:bg-white/25"
+        className={`absolute top-4 right-4 z-[100] cursor-pointer p-2 ${MEDIA_CONTROL_CLASS}`}
       >
         <X className="h-5 w-5" />
       </button>
@@ -73,7 +78,7 @@ export function EventImageLightbox({
                 event.stopPropagation();
                 onIndexChange(index === 0 ? images.length - 1 : index - 1);
               }}
-              className="absolute top-1/2 left-3 z-10 -translate-y-1/2 cursor-pointer rounded-full bg-white/15 p-3 text-white transition-colors hover:bg-white/25 sm:left-6"
+              className={`absolute top-1/2 left-3 z-10 -translate-y-1/2 cursor-pointer p-3 sm:left-6 ${MEDIA_CONTROL_CLASS}`}
             >
               <ChevronLeft className="h-6 w-6" />
             </button>
@@ -83,7 +88,7 @@ export function EventImageLightbox({
                 event.stopPropagation();
                 onIndexChange(index === images.length - 1 ? 0 : index + 1);
               }}
-              className="absolute top-1/2 right-3 z-10 -translate-y-1/2 cursor-pointer rounded-full bg-white/15 p-3 text-white transition-colors hover:bg-white/25 sm:right-6"
+              className={`absolute top-1/2 right-3 z-10 -translate-y-1/2 cursor-pointer p-3 sm:right-6 ${MEDIA_CONTROL_CLASS}`}
             >
               <ChevronRight className="h-6 w-6" />
             </button>
@@ -113,10 +118,10 @@ export function EventImageLightbox({
                   event.stopPropagation();
                   onIndexChange(imageIndex);
                 }}
-                className={`h-2.5 w-2.5 cursor-pointer rounded-full transition-colors ${
+                className={`h-2.5 w-2.5 cursor-pointer ${
                   imageIndex === index
-                    ? "bg-white"
-                    : "bg-white/40 hover:bg-white/70"
+                    ? MEDIA_DOT_ACTIVE_CLASS
+                    : MEDIA_DOT_IDLE_CLASS
                 }`}
               />
             ))}

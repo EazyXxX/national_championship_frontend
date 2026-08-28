@@ -11,6 +11,7 @@ import {
   EVENT_CARD_SIZE_CLASS,
   EVENT_CARD_TITLE_CLASS,
 } from "@/entities/event";
+import { MediaFrame } from "@/shared/ui/media-frame";
 import { CreateEventModal } from "./CreateEventModal";
 
 type CreateEventCardProps = {
@@ -28,11 +29,11 @@ export function CreateEventCard({ onCreated }: CreateEventCardProps) {
           onClick={() => setIsModalOpen(true)}
         >
           <div className="flex h-full flex-col p-2.5">
-            <div
-              className={`${EVENT_CARD_MEDIA_FRAME_CLASS} flex items-center justify-center bg-black/30`}
+            <MediaFrame
+              className={`${EVENT_CARD_MEDIA_FRAME_CLASS} flex items-center justify-center bg-black/5 dark:bg-white/5`}
             >
-              <Plus className="h-16 w-16 text-gray-400 dark:text-gray-500" />
-            </div>
+              <Plus className="h-16 w-16 text-muted-foreground" />
+            </MediaFrame>
             <div className={EVENT_CARD_BODY_CLASS}>
               <h3 className={EVENT_CARD_TITLE_CLASS}>Создать событие</h3>
               <p className={EVENT_CARD_META_CLASS}>

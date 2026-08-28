@@ -109,7 +109,7 @@ export const Modal = ({
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
         {hasBody && (
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pr-4 [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,0.28)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-black/20 dark:[&::-webkit-scrollbar-thumb]:bg-white/25 [&::-webkit-scrollbar-track]:bg-transparent">
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pr-4 [scrollbar-width:thin] [scrollbar-color:rgba(0,0,0,0.35)_transparent] dark:[scrollbar-color:rgba(255,255,255,0.35)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-black/35 dark:[&::-webkit-scrollbar-thumb]:bg-white/35 [&::-webkit-scrollbar-track]:bg-transparent">
             {children}
           </div>
         )}

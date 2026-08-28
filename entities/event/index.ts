@@ -39,6 +39,9 @@ export {
   EVENT_CARD_SHELL_CLASS,
   EVENT_CARD_SIZE_CLASS,
   EVENT_CARD_TITLE_CLASS,
+  EVENT_PAGE_ROW_CLASS,
+  EVENT_PAGE_SURFACE_CLASS,
+  EVENT_SURFACE_CLASS,
 } from "./ui/eventCardStyles";
 export { formatEventTitle } from "./lib/formatEventTitle";
 export { withCoverFirst, eventImageSrcs, eventCoverSrc } from "./lib/orderEventGallery";

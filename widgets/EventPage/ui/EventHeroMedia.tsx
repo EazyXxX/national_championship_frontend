@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { MediaFrame } from "@/shared/ui/media-frame";
 import { ContainFill } from "@/shared/ui/contain-fill";
 import { useIsPortrait } from "@/shared/lib/media/useIsPortrait";
 
@@ -23,7 +24,7 @@ export function EventHeroMedia({
 
   if (isPortrait === false) {
     return (
-      <div className="relative w-full overflow-hidden bg-neutral-900">
+      <MediaFrame className="w-full">
         <img
           src={src}
           alt={alt}
@@ -33,7 +34,7 @@ export function EventHeroMedia({
           onError={onError}
         />
         {children}
-      </div>
+      </MediaFrame>
     );
   }
 

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
+import { MEDIA_CONTROL_CLASS } from "@/shared/ui/media-frame";
 import { toEventEditInitialData } from "../model/toEventEditInitialData";
 import { DeleteEventModal } from "./DeleteEventModal";
 import { EditEventModal } from "./EditEventModal";
@@ -35,7 +36,7 @@ export function EventCardActions({ event, onChanged }: EventCardActionsProps) {
           <Button
             variant="ghost"
             size="icon"
-            className={`absolute top-5 right-5 z-20 cursor-pointer rounded-full border-0 bg-black/55 p-1 text-white shadow-none ring-1 ring-white/50 backdrop-blur-sm hover:bg-black/75 hover:text-white dark:hover:bg-black/75 ${isPopoverOpen ? "opacity-100" : "opacity-0 group-hover:opacity-100"} transition-opacity duration-200`}
+            className={`absolute top-5 right-5 z-20 cursor-pointer border-0 p-1 shadow-none ${MEDIA_CONTROL_CLASS} ${isPopoverOpen ? "opacity-100" : "opacity-0 group-hover:opacity-100"} transition-opacity duration-200`}
           >
             <MoreHorizontal className="w-4 h-4" />
           </Button>
@@ -55,7 +56,7 @@ export function EventCardActions({ event, onChanged }: EventCardActionsProps) {
             </Button>
             <Button
               variant="ghost"
-              className="justify-start gap-2 text-red-600 hover:text-red-700 hover:bg-red-50"
+              className="justify-start gap-2 text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/40 dark:hover:text-red-300"
               onClick={() => {
                 setIsDeleteModalOpen(true);
                 setIsPopoverOpen(false);
