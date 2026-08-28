@@ -30,7 +30,7 @@ import {
   Maximize2,
   Minimize2,
 } from 'lucide-react';
-import { toast } from 'sonner';
+import { notify } from '@/shared/ui/notify';
 import { ApiError } from '@/shared/api/http';
 
 function fighterName(p: Pick<BracketParticipant, 'firstName' | 'lastName' | 'middleName'> | null) {
@@ -200,16 +200,16 @@ export default function JudgeFightPage() {
   const handleStartFight = async () => {
     try {
       await startFightApi(fightId);
-      toast.success('Бой начат');
+      notify.success('Бой начат');
     } catch (err: unknown) {
-      toast.error('Ошибка при запуске боя', { description: getErrorMessage(err) });
+      notify.error('Ошибка при запуске боя', { description: getErrorMessage(err) });
     }
   };
 
   const handleStopFight = async () => {
     try {
       await completeFightApi(fightId);
-      toast.success('Бой завершен');
+      notify.success('Бой завершен');
     } catch (err: unknown) {
       const message = getErrorMessage(err);
       if (message.includes('Ничья')) {
@@ -217,7 +217,7 @@ export default function JudgeFightPage() {
         setDecisionOpen(true);
         return;
       }
-      toast.error('Ошибка при завершении боя', {
+      notify.error('Ошибка при завершении боя', {
         description: message,
       });
     }
@@ -233,9 +233,9 @@ export default function JudgeFightPage() {
       });
       setDecisionOpen(false);
       setDecisionReason('');
-      toast.success('Бой завершен: решение судьи');
+      notify.success('Бой завершен: решение судьи');
     } catch (err: unknown) {
-      toast.error('Не удалось вынести решение', {
+      notify.error('Не удалось вынести решение', {
         description: getErrorMessage(err),
       });
     } finally {
@@ -246,13 +246,13 @@ export default function JudgeFightPage() {
   const handleAddTime = async (seconds: number) => {
     try {
       await adjustFightPausedDuration(fightId, seconds);
-      toast.success(
+      notify.success(
         seconds >= 60
           ? `Добавлено ${Math.floor(seconds / 60)} мин`
           : `Добавлено ${seconds} с`,
       );
     } catch (err: unknown) {
-      toast.error('Ошибка при добавлении времени', {
+      notify.error('Ошибка при добавлении времени', {
         description: getErrorMessage(err),
       });
     }
@@ -261,9 +261,9 @@ export default function JudgeFightPage() {
   const handlePauseFight = async () => {
     try {
       await pauseFightApi(fightId);
-      toast.success('Бой поставлен на паузу');
+      notify.success('Бой поставлен на паузу');
     } catch (err: unknown) {
-      toast.error('Ошибка при постановке на паузу', {
+      notify.error('Ошибка при постановке на паузу', {
         description: getErrorMessage(err),
       });
     }
@@ -272,9 +272,9 @@ export default function JudgeFightPage() {
   const handleResumeFight = async () => {
     try {
       await resumeFightApi(fightId);
-      toast.success('Бой возобновлен');
+      notify.success('Бой возобновлен');
     } catch (err: unknown) {
-      toast.error('Ошибка при возобновлении боя', {
+      notify.error('Ошибка при возобновлении боя', {
         description: getErrorMessage(err),
       });
     }
@@ -297,7 +297,7 @@ export default function JudgeFightPage() {
           participant2Submission: fight.participant2Submission,
         });
     } catch (err: unknown) {
-      toast.error('Ошибка при обновлении очков', {
+      notify.error('Ошибка при обновлении очков', {
         description: getErrorMessage(err),
       });
     } finally {
@@ -319,9 +319,9 @@ export default function JudgeFightPage() {
         participant2Submission: participant === 'P1',
       });
       await completeFightApi(fightId);
-      toast.success('Бой завершен: сдача');
+      notify.success('Бой завершен: сдача');
     } catch (err: unknown) {
-      toast.error('Не удалось зафиксировать сдачу', {
+      notify.error('Не удалось зафиксировать сдачу', {
         description: getErrorMessage(err),
       });
     } finally {
@@ -341,9 +341,9 @@ export default function JudgeFightPage() {
     setUpdatingScores(true);
     try {
       await submitFightDecisionApi(fightId, { winnerId, reason });
-      toast.success(successMessage);
+      notify.success(successMessage);
     } catch (err: unknown) {
-      toast.error(errorTitle, {
+      notify.error(errorTitle, {
         description: getErrorMessage(err),
       });
     } finally {
@@ -389,7 +389,7 @@ export default function JudgeFightPage() {
           participant2Submission: fight.participant2Submission,
         });
     } catch (err: unknown) {
-      toast.error('Ошибка при обновлении пенальти', {
+      notify.error('Ошибка при обновлении пенальти', {
         description: getErrorMessage(err),
       });
     } finally {

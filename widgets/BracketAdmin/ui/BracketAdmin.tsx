@@ -2,7 +2,7 @@
 
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { toast } from 'sonner';
+import { notify } from '@/shared/ui/notify';
 import { Button } from '@/shared/ui/button';
 import { BracketVisualization } from '@/entities/bracket';
 import { ConfirmModal } from '@/shared/ui/confirm-modal';
@@ -53,11 +53,11 @@ export default function EventAdminPage() {
     setGenerating(true);
     try {
       await generateBrackets(eventId);
-      toast.success('Сетки успешно сформированы!');
+      notify.success('Сетки сформированы');
       setIsGenerateDialogOpen(false);
       await refetch();
     } catch (error) {
-      toast.error(
+      notify.error(
         error instanceof ApiError
           ? error.message
           : 'Ошибка при формировании сеток',
@@ -72,12 +72,12 @@ export default function EventAdminPage() {
     setDeleting(true);
     try {
       await deleteBracket(eventId, bracketToDelete);
-      toast.success('Сетка удалена');
+      notify.success('Сетка удалена');
       setIsDeleteDialogOpen(false);
       setBracketToDelete(null);
       await refetch();
     } catch (error) {
-      toast.error(
+      notify.error(
         error instanceof ApiError ? error.message : 'Ошибка при удалении сетки',
       );
     } finally {
@@ -89,11 +89,11 @@ export default function EventAdminPage() {
     setEndingEvent(true);
     try {
       await endEvent(eventId);
-      toast.success('Соревнование успешно завершено');
+      notify.success('Соревнование завершено');
       setIsEndEventDialogOpen(false);
       await refetchEvent();
     } catch (error) {
-      toast.error(
+      notify.error(
         error instanceof ApiError
           ? error.message
           : 'Ошибка при завершении соревнования',

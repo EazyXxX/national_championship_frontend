@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ConfirmModal } from "@/shared/ui/confirm-modal";
-import { toast } from "sonner";
+import { notify } from "@/shared/ui/notify";
 import { ApiError } from "@/shared/api/http";
 import { deleteEvent } from "@/entities/event";
 
@@ -34,7 +34,7 @@ export const DeleteEventModal = ({
         error instanceof ApiError
           ? error.message
           : "Ошибка при удалении события";
-      toast.error(message);
+      notify.error(message);
       console.error("Error deleting event:", error);
     } finally {
       setLoading(false);

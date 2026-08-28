@@ -12,7 +12,7 @@ import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import UnderlinedLink from "@/shared/ui/underlinedLink";
-import { toast } from "sonner";
+import { notify } from "@/shared/ui/notify";
 import { useState } from "react";
 import { useAuthStore } from "@/shared/lib/auth";
 import { signIn, signUp } from "@/entities/user";
@@ -115,14 +115,8 @@ export function AuthForm({ onForgotPassword }: { onForgotPassword?: () => void }
       }
       setToken(token);
 
-      toast.success(
-        isSignUp ? "Вы успешно зарегистрировались ✅" : "Вы успешно вошли ✅",
-        {
-          description: isSignUp
-            ? "Проверьте свою эл. почту для подтверждения"
-            : "Добро пожаловать!",
-          position: "top-center",
-        },
+      notify.success(
+        isSignUp ? "Проверьте эл. почту для подтверждения" : "Добро пожаловать!",
       );
 
       setForm(initialForm);
@@ -130,9 +124,7 @@ export function AuthForm({ onForgotPassword }: { onForgotPassword?: () => void }
     } catch (err) {
       const description =
         err instanceof ApiError ? err.message : "Проверьте введённые данные и попробуйте снова";
-      toast.error(isSignUp ? "Ошибка регистрации" : "Ошибка входа", {
-        description,
-      });
+      notify.error(description);
       console.error(err);
     } finally {
       setLoading(false);

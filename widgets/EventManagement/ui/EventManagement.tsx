@@ -7,7 +7,7 @@ import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
-import { toast } from "sonner";
+import { notify } from "@/shared/ui/notify";
 import { Plus, Edit, Trash2, Users, Settings } from "lucide-react";
 import { Loader } from "@/shared/ui/loader";
 import { Modal, ModalActions } from "@/shared/ui/modal";
@@ -85,7 +85,7 @@ export default function ManagementPage() {
         eventData.createdBy?.id === user.id || eventData.userId === user.id;
 
       if (!isAdmin && !isCreator) {
-        toast.error(
+        notify.error(
           "Доступ запрещен. Требуются права администратора или создателя события.",
         );
         router.push(`/events/${eventId}`);
@@ -113,12 +113,12 @@ export default function ManagementPage() {
         name: matFormData.name,
         number: matFormData.number,
       });
-      toast.success("Ковёр успешно создан");
+      notify.success("Ковёр создан");
       setMatDialogOpen(false);
       setMatFormData({ name: "", number: 1 });
       await refetchMats();
     } catch (error: unknown) {
-      toast.error(getErrorMessage(error) || "Ошибка при создании ковра");
+      notify.error(getErrorMessage(error) || "Ошибка при создании ковра");
     }
   };
 
@@ -129,13 +129,13 @@ export default function ManagementPage() {
         name: matFormData.name,
         number: matFormData.number,
       });
-      toast.success("Ковёр успешно обновлён");
+      notify.success("Ковёр обновлён");
       setMatDialogOpen(false);
       setEditingMat(null);
       setMatFormData({ name: "", number: 1 });
       await refetchMats();
     } catch (error: unknown) {
-      toast.error(getErrorMessage(error) || "Ошибка при обновлении ковра");
+      notify.error(getErrorMessage(error) || "Ошибка при обновлении ковра");
     }
   };
 
@@ -143,10 +143,10 @@ export default function ManagementPage() {
     if (!confirm("Вы уверены, что хотите удалить этот ковёр?")) return;
     try {
       await deleteMat(matId);
-      toast.success("Ковёр успешно удалён");
+      notify.success("Ковёр удалён");
       await refetchMats();
     } catch (error: unknown) {
-      toast.error(getErrorMessage(error) || "Ошибка при удалении ковра");
+      notify.error(getErrorMessage(error) || "Ошибка при удалении ковра");
     }
   };
 
@@ -172,12 +172,12 @@ export default function ManagementPage() {
         }
       }
 
-      toast.success("Судьи успешно назначены на событие");
+      notify.success("Судьи назначены на событие");
       setJudgesEventDialogOpen(false);
       await refetchEventJudges();
       await refetchMats();
     } catch (error: unknown) {
-      toast.error(getErrorMessage(error) || "Ошибка при назначении судей");
+      notify.error(getErrorMessage(error) || "Ошибка при назначении судей");
     }
   };
 
@@ -198,12 +198,12 @@ export default function ManagementPage() {
         }
       }
 
-      toast.success("Судьи успешно назначены на ковёр");
+      notify.success("Судьи назначены на ковёр");
       setJudgesMatDialogOpen(false);
       setSelectedMat(null);
       await refetchMats();
     } catch (error: unknown) {
-      toast.error(getErrorMessage(error) || "Ошибка при назначении судей");
+      notify.error(getErrorMessage(error) || "Ошибка при назначении судей");
     }
   };
 

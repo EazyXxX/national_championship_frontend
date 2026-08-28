@@ -7,7 +7,7 @@ import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { Textarea } from "@/shared/ui/textarea";
 import { Upload, X, ChevronLeft, ChevronRight, GripVertical } from "lucide-react";
-import { toast } from "sonner";
+import { notify } from "@/shared/ui/notify";
 import { DateTimePicker } from "@/shared/ui/date-time-picker";
 import { toBrowserMediaUrl } from "@/shared/config/api";
 import { ApiError } from "@/shared/api/http";
@@ -139,16 +139,16 @@ export const EditEventModal = ({
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
     if (selectedFiles.length + files.length > 5) {
-      toast.error("Максимальное количество изображений: 5");
+      notify.error("Максимальное количество изображений: 5");
       return;
     }
     for (const file of files) {
       if (!file.type.startsWith("image/")) {
-        toast.error(`Файл "${file.name}" не является изображением`);
+        notify.error(`Файл "${file.name}" не является изображением`);
         return;
       }
       if (file.size > 5 * 1024 * 1024) {
-        toast.error(`Файл "${file.name}" превышает 5MB`);
+        notify.error(`Файл "${file.name}" превышает 5MB`);
         return;
       }
     }
@@ -204,16 +204,16 @@ export const EditEventModal = ({
     e.preventDefault();
     const title = formData.title.trim();
     if (!title) {
-      toast.error("Укажите название события");
+      notify.error("Укажите название события");
       return;
     }
     if (!formData.date) {
-      toast.error("Пожалуйста, выберите дату события");
+      notify.error("Пожалуйста, выберите дату события");
       return;
     }
     const location = formData.location.trim();
     if (!location) {
-      toast.error("Укажите место проведения");
+      notify.error("Укажите место проведения");
       return;
     }
 
@@ -259,13 +259,13 @@ export const EditEventModal = ({
 
       onClose();
       onSuccess?.();
-      toast.success("Событие обновлено!");
+      notify.success("Событие обновлено!");
     } catch (error) {
       const message =
         error instanceof ApiError
           ? error.message
           : "Ошибка при обновлении события";
-      toast.error(message);
+      notify.error(message);
       console.error("Error updating event:", error);
     } finally {
       setIsSubmitting(false);

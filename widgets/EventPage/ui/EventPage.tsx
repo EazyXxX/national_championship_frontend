@@ -32,7 +32,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import React, { useEffect, useState } from "react";
-import { toast } from "sonner";
+import { notify } from "@/shared/ui/notify";
 
 function participantsLabel(count: number): string {
   const mod10 = count % 10;
@@ -126,7 +126,7 @@ const Event = () => {
       await registerForEvent(id);
       setOptimisticRegistered(true);
       setOptimisticNeedsPayment(true);
-      toast("Успешно! ✅", { description: "Вы зарегистрированы на событие." });
+      notify.success("Вы зарегистрированы на событие");
       await refetchRegistrationState();
       setOptimisticRegistered(null);
       setOptimisticNeedsPayment(null);
@@ -137,7 +137,7 @@ const Event = () => {
         error instanceof ApiError
           ? error.message
           : "Не удалось зарегистрироваться на событие.";
-      toast("Ошибка", { description: message });
+      notify.error(message);
     } finally {
       setIsRegistering(false);
     }
@@ -150,7 +150,7 @@ const Event = () => {
       setIsUnregisterModalOpen(false);
       setOptimisticRegistered(false);
       setOptimisticNeedsPayment(false);
-      toast("Успешно! ✅", { description: "Регистрация на событие отменена." });
+      notify.success("Регистрация на событие отменена");
       await refetchRegistrationState();
       setOptimisticRegistered(null);
       setOptimisticNeedsPayment(null);
@@ -161,7 +161,7 @@ const Event = () => {
         error instanceof ApiError
           ? error.message
           : "Не удалось отменить регистрацию на событие.";
-      toast("Ошибка", { description: message });
+      notify.error(message);
     } finally {
       setIsUnregistering(false);
     }
@@ -247,10 +247,7 @@ const Event = () => {
   };
 
   const handlePayRegistration = () => {
-    toast("Оплата в разработке", {
-      description: "Функционал оплаты будет доступен в ближайшее время.",
-      duration: 3000,
-    });
+    notify.info("Оплата появится в ближайшее время", { duration: 3000 });
   };
 
   const currentImageUrl = eventImages[currentImageIndex];

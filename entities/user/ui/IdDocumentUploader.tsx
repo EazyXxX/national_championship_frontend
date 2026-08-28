@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Modal, ModalActions } from "@/shared/ui/modal";
 import { FileText } from "lucide-react";
-import { toast } from "sonner";
+import { notify } from "@/shared/ui/notify";
 import { uploadIdDoc } from "../api/profile";
 import { normalizeMediaUrl } from "@/shared/config/api";
 
@@ -25,11 +25,11 @@ export default function IdDocumentUploader({ currentUrl, onUpdated }: Props) {
     try {
       setIsUploading(true);
       await uploadIdDoc(file);
-      toast.success("Документ обновлён!");
+      notify.success("Документ обновлён!");
       setIsOpen(false);
       onUpdated?.();
     } catch (err) {
-      toast.error("Ошибка при загрузке документа");
+      notify.error("Ошибка при загрузке документа");
       console.error(err);
     } finally {
       setIsUploading(false);

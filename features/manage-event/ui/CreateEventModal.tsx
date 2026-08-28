@@ -18,7 +18,7 @@ import {
   FormMessage,
 } from "@/shared/ui/form";
 import { Upload, X, ChevronLeft, ChevronRight, GripVertical } from "lucide-react";
-import { toast } from "sonner";
+import { notify } from "@/shared/ui/notify";
 import { DateTimePicker } from "@/shared/ui/date-time-picker";
 import { ApiError } from "@/shared/api/http";
 import { startOfTomorrow } from "date-fns";
@@ -205,7 +205,7 @@ export const CreateEventModal = ({
       resetForm();
       onClose();
       onSuccess?.();
-      toast.success("Событие создано!");
+      notify.success("Событие создано!");
     } catch (error) {
       const message =
         error instanceof ApiError

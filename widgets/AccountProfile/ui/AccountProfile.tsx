@@ -2,7 +2,7 @@
 
 import { useRef, useState, useEffect, useMemo, startTransition } from "react";
 import { IdDocumentUploader, useMe, removeAvatar, updateProfile, uploadAvatar } from "@/entities/user";
-import { toast } from "sonner";
+import { notify } from "@/shared/ui/notify";
 import Image from "next/image";
 import { Pencil, User, Upload, Trash2, Calendar, MapPin } from "lucide-react";
 import { Loader } from "@/shared/ui/loader";
@@ -87,7 +87,7 @@ export default function Account() {
       .catch((err) => {
         console.error(err);
         if (!cancelled) setRegistrations([]);
-        toast.error("Ошибка загрузки регистраций");
+        notify.error("Ошибка загрузки регистраций");
       });
     return () => {
       cancelled = true;
@@ -149,11 +149,11 @@ export default function Account() {
 
     try {
       await uploadAvatar(file);
-      toast.success("Аватар обновлён!");
+      notify.success("Аватар обновлён!");
       await refetch();
       setIsAvatarPopoverOpen(false);
     } catch (err) {
-      toast.error("Ошибка при загрузке аватара");
+      notify.error("Ошибка при загрузке аватара");
       console.error(err);
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -163,11 +163,11 @@ export default function Account() {
   const handleDeleteAvatar = async () => {
     try {
       await removeAvatar();
-      toast.success("Аватар удалён!");
+      notify.success("Аватар удалён!");
       await refetch();
       setIsAvatarPopoverOpen(false);
     } catch (err) {
-      toast.error("Ошибка при удалении аватара");
+      notify.error("Ошибка при удалении аватара");
       console.error(err);
     }
   };
@@ -185,10 +185,10 @@ export default function Account() {
         gender: gender ? toApiGender(gender) : null,
         dateOfBirth: dateOfBirth ? dateOfBirth.toISOString() : null,
       });
-      toast.success("Профиль обновлён!");
+      notify.success("Профиль обновлён!");
       await refetch();
     } catch (err) {
-      toast.error("Ошибка при обновлении профиля");
+      notify.error("Ошибка при обновлении профиля");
       console.error(err);
     }
   };

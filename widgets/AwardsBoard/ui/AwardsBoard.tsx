@@ -32,7 +32,7 @@ import {
   TooltipTrigger,
 } from '@/shared/ui/tooltip';
 import { Download, Eye, Printer, Trophy } from 'lucide-react';
-import { toast } from 'sonner';
+import { notify } from '@/shared/ui/notify';
 import {
   documentsForRanking,
   type AwardDocumentModel,
@@ -173,7 +173,7 @@ export default function AwardsPage() {
     try {
       await printAwardDocuments(docs);
     } catch (err) {
-      toast.error(
+      notify.error(
         err instanceof Error && err.message === 'award-not-ready'
           ? 'Грамота ещё не готова к печати. Попробуйте ещё раз.'
           : 'Не удалось открыть печать. Попробуйте ещё раз.',
@@ -189,7 +189,7 @@ export default function AwardsPage() {
     try {
       await downloadAwardPdf(preview.docs, preview.filename);
     } catch {
-      toast.error('Не удалось скачать PDF. Попробуйте ещё раз.');
+      notify.error('Не удалось скачать PDF. Попробуйте ещё раз.');
     } finally {
       setDownloading(false);
     }

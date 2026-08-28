@@ -7,7 +7,7 @@ import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
-import { toast } from "sonner";
+import { notify } from "@/shared/ui/notify";
 import {
   DISCIPLINES,
   findWeightCategory,
@@ -270,7 +270,7 @@ export default function WeighingPage() {
 
     if (Object.keys(errors).length > 0) {
       setValidationErrors(errors);
-      toast.error("Заполните все обязательные поля");
+      notify.error("Заполните все обязательные поля");
       return;
     }
 
@@ -288,13 +288,13 @@ export default function WeighingPage() {
       if (category) {
         setFoundCategory(category);
         setValidationErrors({});
-        toast.success("Весовая категория найдена");
+        notify.success("Весовая категория найдена");
       } else {
         setFoundCategory(null);
-        toast.error("Подходящая весовая категория не найдена");
+        notify.error("Подходящая весовая категория не найдена");
       }
     } catch (error: unknown) {
-      toast.error("Ошибка при поиске категории: " + getErrorMessage(error));
+      notify.error("Ошибка при поиске категории: " + getErrorMessage(error));
     } finally {
       setFindingCategory(false);
     }
@@ -302,7 +302,7 @@ export default function WeighingPage() {
 
   const handleSubmit = async () => {
     if (!foundCategory) {
-      toast.error("Сначала найдите весовую категорию");
+      notify.error("Сначала найдите весовую категорию");
       return;
     }
 
@@ -332,7 +332,7 @@ export default function WeighingPage() {
 
       await updateCompetitionRegistrationStatus(competitionReg.id, "APPROVED");
 
-      toast.success("Спортсмен успешно взвешен и зарегистрирован");
+      notify.success("Спортсмен взвешен и зарегистрирован");
 
       const savedGender = formData.gender;
       const savedDisciplineName = formData.disciplineName;
@@ -350,7 +350,7 @@ export default function WeighingPage() {
 
       await registrationsRefetch();
     } catch (error: unknown) {
-      toast.error("Ошибка при регистрации: " + getErrorMessage(error));
+      notify.error("Ошибка при регистрации: " + getErrorMessage(error));
     } finally {
       setCreatingParticipant(false);
       setRegistering(false);
@@ -390,7 +390,7 @@ export default function WeighingPage() {
     try {
       await unregisterFromCompetition(editingRegistration.id);
 
-      toast.success("Запись о взвешивании удалена");
+      notify.success("Запись о взвешивании удалена");
       setEditingRegistration(null);
       setEditFoundCategory(null);
       setShowDeleteConfirm(false);
@@ -398,7 +398,7 @@ export default function WeighingPage() {
       await registrationsRefetch();
       await eventRegistrationsRefetch();
     } catch (error: unknown) {
-      toast.error("Ошибка при удалении: " + getErrorMessage(error));
+      notify.error("Ошибка при удалении: " + getErrorMessage(error));
     } finally {
       setDeletingRegistration(false);
     }
@@ -414,7 +414,7 @@ export default function WeighingPage() {
       !editFormData.weight ||
       !editFormData.disciplineName
     ) {
-      toast.error("Заполните все обязательные поля");
+      notify.error("Заполните все обязательные поля");
       return;
     }
 
@@ -429,13 +429,13 @@ export default function WeighingPage() {
 
       if (category) {
         setEditFoundCategory(category);
-        toast.success("Весовая категория найдена");
+        notify.success("Весовая категория найдена");
       } else {
         setEditFoundCategory(null);
-        toast.error("Подходящая весовая категория не найдена");
+        notify.error("Подходящая весовая категория не найдена");
       }
     } catch (error: unknown) {
-      toast.error("Ошибка при поиске категории: " + getErrorMessage(error));
+      notify.error("Ошибка при поиске категории: " + getErrorMessage(error));
     } finally {
       setFindingEditCategory(false);
     }
@@ -443,7 +443,7 @@ export default function WeighingPage() {
 
   const handleSaveEdit = async () => {
     if (!editingRegistration || !editFoundCategory) {
-      toast.error("Сначала найдите весовую категорию");
+      notify.error("Сначала найдите весовую категорию");
       return;
     }
 
@@ -467,13 +467,13 @@ export default function WeighingPage() {
         });
       }
 
-      toast.success("Данные спортсмена успешно обновлены");
+      notify.success("Данные спортсмена обновлены");
       setEditingRegistration(null);
       setEditFoundCategory(null);
 
       await registrationsRefetch();
     } catch (error: unknown) {
-      toast.error("Ошибка при обновлении: " + getErrorMessage(error));
+      notify.error("Ошибка при обновлении: " + getErrorMessage(error));
     } finally {
       setUpdatingParticipant(false);
       setUpdatingRegistration(false);
@@ -514,7 +514,7 @@ export default function WeighingPage() {
       gender: user.gender || "",
     });
 
-    toast.success("Данные пользователя перенесены в форму");
+    notify.success("Данные пользователя перенесены в форму");
   };
 
   useEffect(() => {
