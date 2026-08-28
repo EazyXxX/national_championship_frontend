@@ -31,6 +31,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Search, Edit, ArrowUpDown, Check, Trash2 } from "lucide-react";
 import { Loader } from "@/shared/ui/loader";
 import { DatePicker } from "@/shared/ui/date-picker";
+import { ConfirmModal } from "@/shared/ui/confirm-modal";
 import { Modal } from "@/shared/ui/modal";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 
@@ -1027,20 +1028,20 @@ export default function WeighingPage() {
         description="Измените данные спортсмена и переопределите весовую категорию при необходимости"
         contentClassName="max-w-[calc(100%-2rem)] sm:max-w-5xl max-h-[90vh] overflow-y-auto"
         footer={
-          <div className="flex flex-row justify-between w-full">
-            <Button
-              onClick={handleSaveEdit}
-              disabled={!editFoundCategory || updatingParticipant || updatingRegistration}
-            >
-              {updatingParticipant || updatingRegistration ? "Сохранение..." : "Сохранить изменения"}
-            </Button>
+          <div className="flex w-full flex-row justify-end gap-2">
             <Button
               variant="destructive"
               onClick={() => setShowDeleteConfirm(true)}
               disabled={deletingRegistration}
             >
-              <Trash2 className="h-4 w-4 mr-2" />
+              <Trash2 className="h-4 w-4" />
               {deletingRegistration ? "Удаление..." : "Удалить"}
+            </Button>
+            <Button
+              onClick={handleSaveEdit}
+              disabled={!editFoundCategory || updatingParticipant || updatingRegistration}
+            >
+              {updatingParticipant || updatingRegistration ? "Сохранение..." : "Сохранить"}
             </Button>
           </div>
         }
@@ -1177,41 +1178,29 @@ export default function WeighingPage() {
         </div>
       </Modal>
 
-      <Modal
+      <ConfirmModal
         open={showDeleteConfirm}
         onOpenChange={setShowDeleteConfirm}
         title="Подтверждение удаления"
         description={
           <>
             Вы уверены, что хотите удалить запись о взвешивании для спортсмена{" "}
-            {editingRegistration?.participant.lastName} {editingRegistration?.participant.firstName}?
-            {editingRegistration?.participant.middleName && ` ${editingRegistration.participant.middleName}`}
+            {editingRegistration?.participant.lastName} {editingRegistration?.participant.firstName}
+            {editingRegistration?.participant.middleName &&
+              ` ${editingRegistration.participant.middleName}`}
+            ?
             <br />
             <br />
-            Если этот спортсмен был зарегистрирован на событие, он снова появится в списке зарегистрированных спортсменов.
+            Если этот спортсмен был зарегистрирован на событие, он снова появится в списке
+            зарегистрированных спортсменов.
           </>
         }
-        footer={
-          <>
-            <Button
-              variant="outline"
-              onClick={() => setShowDeleteConfirm(false)}
-              disabled={deletingRegistration}
-            >
-              Отмена
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={handleDeleteRegistration}
-              disabled={deletingRegistration}
-            >
-              {deletingRegistration ? "Удаление..." : "Удалить"}
-            </Button>
-          </>
-        }
-      >
-        <></>
-      </Modal>
+        confirmLabel="Удалить"
+        confirmPendingLabel="Удаление..."
+        pending={deletingRegistration}
+        variant="destructive"
+        onConfirm={() => void handleDeleteRegistration()}
+      />
     </div>
   );
 }

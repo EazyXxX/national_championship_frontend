@@ -1,21 +1,36 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { Modal } from "@/shared/ui/modal";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Modal, ModalActions } from "@/shared/ui/modal";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { Textarea } from "@/shared/ui/textarea";
+import { FieldError } from "@/shared/ui/field-error";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/shared/ui/form";
 import { Upload, X, ChevronLeft, ChevronRight, GripVertical } from "lucide-react";
 import { toast } from "sonner";
-import { Loader } from "@/shared/ui/loader";
 import { DateTimePicker } from "@/shared/ui/date-time-picker";
 import { ApiError } from "@/shared/api/http";
+import { startOfTomorrow } from "date-fns";
 import {
   createEvent,
   updateEvent,
   uploadEventImage,
 } from "@/entities/event";
+import {
+  createEventSchema,
+  type CreateEventFormValues,
+} from "@/features/manage-event/model/schema";
 
 type CreateEventModalProps = {
   isOpen: boolean;
@@ -37,46 +52,53 @@ export const CreateEventModal = ({
   onClose,
   onSuccess,
 }: CreateEventModalProps) => {
-  const [formData, setFormData] = useState<{
-    title: string;
-    date: Date | undefined;
-    location: string;
-    description: string;
-  }>({
-    title: "",
-    date: undefined,
-    location: "",
-    description: "",
+  const form = useForm<CreateEventFormValues>({
+    resolver: zodResolver(createEventSchema),
+    defaultValues: {
+      title: "",
+      date: undefined,
+      location: "",
+      description: "",
+    },
   });
 
   const [selectedFiles, setSelectedFiles] = useState<ImageFile[]>([]);
+  const [imagesError, setImagesError] = useState("");
+  const [submitError, setSubmitError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const resetForm = () => {
-    setFormData({
-      title: "",
-      date: undefined,
-      location: "",
-      description: "",
-    });
+    form.reset(
+      {
+        title: "",
+        date: undefined,
+        location: "",
+        description: "",
+      },
+      {
+        keepErrors: false,
+        keepDirty: false,
+        keepTouched: false,
+        keepIsSubmitted: false,
+      },
+    );
+    setImagesError("");
+    setSubmitError("");
     setSelectedFiles((prev) => {
       prev.forEach((f) => URL.revokeObjectURL(f.url));
       return [];
     });
     setCurrentImageIndex(0);
+    setIsSubmitting(false);
   };
 
-  const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
-  ) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+  const handleOpenChange = (open: boolean) => {
+    if (open) return;
+    resetForm();
+    onClose();
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -84,21 +106,23 @@ export const CreateEventModal = ({
     if (files.length === 0) return;
 
     if (selectedFiles.length + files.length > 5) {
-      toast.error("Максимальное количество изображений: 5");
+      setImagesError("Максимальное количество изображений: 5");
       return;
     }
 
     for (const file of files) {
       if (!file.type.startsWith("image/")) {
-        toast.error(`Файл "${file.name}" не является изображением`);
+        setImagesError(`Файл «${file.name}» не является изображением`);
         return;
       }
 
       if (file.size > 5 * 1024 * 1024) {
-        toast.error(`Файл "${file.name}" превышает 5MB`);
+        setImagesError(`Файл «${file.name}» превышает 5MB`);
         return;
       }
     }
+
+    setImagesError("");
 
     const newImageFiles: ImageFile[] = files.map((file) => ({
       file,
@@ -155,22 +179,16 @@ export const CreateEventModal = ({
     setDraggedIndex(null);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!formData.date) {
-      toast.error("Пожалуйста, выберите дату события");
-      return;
-    }
-
+  const handleSubmit = async (values: CreateEventFormValues) => {
+    setSubmitError("");
     setIsSubmitting(true);
 
     try {
       const created = await createEvent({
-        title: formData.title,
-        description: formData.description || null,
-        date: formData.date.toISOString(),
-        location: formData.location,
+        title: values.title,
+        description: values.description || null,
+        date: values.date.toISOString(),
+        location: values.location,
       });
 
       const validFiles = selectedFiles.filter((f) => !f.hasError);
@@ -193,7 +211,7 @@ export const CreateEventModal = ({
         error instanceof ApiError
           ? error.message
           : "Ошибка при создании события";
-      toast.error(message);
+      setSubmitError(message);
       console.error("Error creating event:", error);
     } finally {
       setIsSubmitting(false);
@@ -215,52 +233,73 @@ export const CreateEventModal = ({
   return (
     <Modal
       open={isOpen}
-      onOpenChange={onClose}
+      onOpenChange={handleOpenChange}
       title="Создать новое событие"
-      contentClassName="sm:max-w-[600px] max-h-[90vh] overflow-hidden flex flex-col"
-      headerClassName="flex-shrink-0"
+      contentClassName="sm:max-w-[600px]"
       footer={
-        <>
-          <Button type="button" variant="outline" onClick={onClose}>
-            Отмена
-          </Button>
-          <Button type="submit" disabled={isSubmitting} onClick={handleSubmit}>
-            {isSubmitting ? "Создание..." : "Создать"}
-          </Button>
-        </>
+        <ModalActions
+          confirmLabel="Создать"
+          confirmPendingLabel="Создание..."
+          pending={isSubmitting}
+          confirmType="submit"
+          confirmForm="create-event-form"
+          onCancel={() => handleOpenChange(false)}
+        />
       }
     >
-      <form onSubmit={handleSubmit} className="space-y-4 overflow-y-auto flex-1 pr-2">
-        <div className="space-y-2">
-          <Label htmlFor="title">Название</Label>
-          <Input
-            id="title"
-            name="title"
-            value={formData.title}
-            onChange={handleChange}
-            required
-          />
-        </div>
+      <Form {...form}>
+      <form
+        id="create-event-form"
+        noValidate
+        autoComplete="off"
+        onSubmit={form.handleSubmit(handleSubmit)}
+        className="flex flex-col gap-2.5"
+      >
+        <FormField
+          control={form.control}
+          name="title"
+          render={({ field }) => (
+            <FormItem className="gap-1.5">
+              <FormLabel required>Название</FormLabel>
+              <FormControl>
+                <Input {...field} autoComplete="off" />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
 
-        <div className="space-y-2">
-          <Label htmlFor="date">Дата</Label>
-          <DateTimePicker
-            date={formData.date}
-            onSelect={(date) => setFormData({ ...formData, date: date })}
-            placeholder="Выберите дату и время события"
-          />
-        </div>
+        <FormField
+          control={form.control}
+          name="date"
+          render={({ field, fieldState }) => (
+            <FormItem className="gap-1.5">
+              <FormLabel required>Дата</FormLabel>
+              <DateTimePicker
+                date={field.value}
+                onSelect={field.onChange}
+                placeholder="Выберите дату и время события"
+                minDate={startOfTomorrow()}
+                error={!!fieldState.error}
+              />
+              <FormMessage />
+            </FormItem>
+          )}
+        />
 
-        <div className="space-y-2">
-          <Label htmlFor="location">Место проведения</Label>
-          <Input
-            id="location"
-            name="location"
-            value={formData.location}
-            onChange={handleChange}
-            required
-          />
-        </div>
+        <FormField
+          control={form.control}
+          name="location"
+          render={({ field }) => (
+            <FormItem className="gap-1.5">
+              <FormLabel required>Место проведения</FormLabel>
+              <FormControl>
+                <Input {...field} autoComplete="off" />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
 
         <div className="space-y-2">
           <Label>Изображения события (до 5)</Label>
@@ -280,13 +319,7 @@ export const CreateEventModal = ({
             >
               <Upload className="w-8 h-8 mx-auto text-gray-400 mb-2" />
               <p className="text-sm text-gray-500 dark:text-gray-400">
-                {isSubmitting ? (
-                  <span className="inline-flex items-center gap-2">
-                    <Loader size="sm" label="Загрузка..." />
-                  </span>
-                ) : (
-                  "Нажмите для выбора изображений"
-                )}
+                Нажмите для выбора изображений
               </p>
               <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
                 JPG, PNG до 5MB (максимум 5 файлов)
@@ -429,19 +462,25 @@ export const CreateEventModal = ({
               )}
             </div>
           )}
+          <FieldError>{imagesError}</FieldError>
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="description">Описание</Label>
-          <Textarea
-            id="description"
-            name="description"
-            value={formData.description}
-            onChange={handleChange}
-            rows={4}
-          />
-        </div>
+        <FormField
+          control={form.control}
+          name="description"
+          render={({ field }) => (
+            <FormItem className="gap-1.5">
+              <FormLabel>Описание</FormLabel>
+              <FormControl>
+                <Textarea {...field} autoComplete="off" rows={4} />
+              </FormControl>
+            </FormItem>
+          )}
+        />
+
+        <FieldError>{submitError}</FieldError>
       </form>
+      </Form>
     </Modal>
   );
 };

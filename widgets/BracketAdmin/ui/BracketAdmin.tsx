@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/shared/ui/button';
 import { BracketVisualization } from '@/entities/bracket';
-import { Modal } from '@/shared/ui/modal';
+import { ConfirmModal } from '@/shared/ui/confirm-modal';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { InfoIcon, Loader2, Trash2, Info } from 'lucide-react';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
@@ -233,84 +233,41 @@ export default function EventAdminPage() {
           </div>
         )}
 
-        <Modal
+        <ConfirmModal
           open={isGenerateDialogOpen}
           onOpenChange={setIsGenerateDialogOpen}
           title="Формирование турнирных сеток"
           description="Будет создана олимпийская система сеток для всех категорий с одобренными регистрациями."
-          footer={
-            <>
-              <Button
-                variant="outline"
-                onClick={() => setIsGenerateDialogOpen(false)}
-                disabled={generating}
-              >
-                Отмена
-              </Button>
-              <Button
-                onClick={handleGenerate}
-                disabled={generating}
-                className="bg-[var(--main-red)] hover:bg-[var(--secondary-red)]"
-              >
-                {generating ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Формирование...
-                  </>
-                ) : (
-                  'Сформировать'
-                )}
-              </Button>
-            </>
-          }
+          confirmLabel="Сформировать"
+          confirmPendingLabel="Формирование..."
+          pending={generating}
+          onConfirm={() => void handleGenerate()}
         >
-          <div className="mt-2">
-            <p className="text-sm text-muted-foreground mb-2">Убедитесь, что:</p>
-            <ul className="list-disc list-inside space-y-1 text-sm text-muted-foreground">
+          <div>
+            <p className="mb-2 text-sm text-muted-foreground">Убедитесь, что:</p>
+            <ul className="list-inside list-disc space-y-1 text-sm text-muted-foreground">
               <li>Созданы ковры для соревнования</li>
               <li>Назначены судьи на ковры</li>
               <li>Есть одобренные регистрации участников</li>
             </ul>
-            <p className="text-sm text-muted-foreground mt-2">Продолжить?</p>
+            <p className="mt-2 text-sm text-muted-foreground">Продолжить?</p>
           </div>
-        </Modal>
+        </ConfirmModal>
 
-        <Modal
+        <ConfirmModal
           open={isDeleteDialogOpen}
-          onOpenChange={setIsDeleteDialogOpen}
+          onOpenChange={(open) => {
+            setIsDeleteDialogOpen(open);
+            if (!open) setBracketToDelete(null);
+          }}
           title="Удаление сетки"
           description="Вы уверены, что хотите удалить эту сетку? Это действие нельзя отменить. Все бои в этой сетке также будут удалены."
-          footer={
-            <>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setIsDeleteDialogOpen(false);
-                  setBracketToDelete(null);
-                }}
-                disabled={deleting}
-              >
-                Отмена
-              </Button>
-              <Button
-                variant="destructive"
-                onClick={handleDelete}
-                disabled={deleting}
-              >
-                {deleting ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Удаление...
-                  </>
-                ) : (
-                  'Удалить'
-                )}
-              </Button>
-            </>
-          }
-        >
-          <></>
-        </Modal>
+          confirmLabel="Удалить"
+          confirmPendingLabel="Удаление..."
+          pending={deleting}
+          variant="destructive"
+          onConfirm={() => void handleDelete()}
+        />
 
         <div className="mt-10 flex justify-center">
           <Button
@@ -322,39 +279,17 @@ export default function EventAdminPage() {
           </Button>
         </div>
 
-        <Modal
+        <ConfirmModal
           open={isEndEventDialogOpen}
           onOpenChange={setIsEndEventDialogOpen}
           title="Завершение соревнования"
           description="Вы уверены, что хотите завершить это соревнование? Это действие нельзя отменить. После завершения соревнование будет помечено как завершенное."
-          footer={
-            <>
-              <Button
-                variant="outline"
-                onClick={() => setIsEndEventDialogOpen(false)}
-                disabled={endingEvent}
-              >
-                Отмена
-              </Button>
-              <Button
-                onClick={handleEndEvent}
-                disabled={endingEvent}
-                className="bg-[var(--main-red)] hover:bg-[var(--secondary-red)]"
-              >
-                {endingEvent ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Завершение...
-                  </>
-                ) : (
-                  'Завершить соревнование'
-                )}
-              </Button>
-            </>
-          }
-        >
-          <></>
-        </Modal>
+          confirmLabel="Завершить соревнование"
+          confirmPendingLabel="Завершение..."
+          pending={endingEvent}
+          variant="destructive"
+          onConfirm={() => void handleEndEvent()}
+        />
       </div>
     </div>
   );

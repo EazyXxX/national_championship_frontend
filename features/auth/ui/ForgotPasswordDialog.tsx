@@ -1,8 +1,8 @@
 "use client";
 
-import { Modal } from "@/shared/ui/modal";
-import { Button } from "@/shared/ui/button";
+import { Modal, ModalActions } from "@/shared/ui/modal";
 import { Input } from "@/shared/ui/input";
+import { FieldError } from "@/shared/ui/field-error";
 import { useState } from "react";
 import { validateEmail } from "@/shared/lib/validation";
 
@@ -41,10 +41,12 @@ const ForgotPasswordDialog = ({ open, onOpenChange }: ForgotPasswordDialogProps)
       contentClassName="sm:max-w-[400px]"
       footer={
         !submitted ? (
-          <>
-            <Button type="submit" form="forgot-password-form" className="w-full">Восстановить</Button>
-            <Button type="button" variant="ghost" className="w-full mt-2" onClick={() => onOpenChange(false)}>Отмена</Button>
-          </>
+          <ModalActions
+            confirmLabel="Восстановить"
+            confirmType="submit"
+            confirmForm="forgot-password-form"
+            onCancel={() => onOpenChange(false)}
+          />
         ) : undefined
       }
     >
@@ -54,13 +56,14 @@ const ForgotPasswordDialog = ({ open, onOpenChange }: ForgotPasswordDialogProps)
         <form id="forgot-password-form" onSubmit={handleSubmit} className="space-y-4" noValidate>
           <div className="space-y-2">
             <Input
-              type="text"
+              type="email"
+              autoComplete="email"
               placeholder="Ваш e-mail"
               value={email}
               onChange={handleChange}
-              className={error ? "border-red-500" : ""}
+              aria-invalid={Boolean(error)}
             />
-            {error && <p className="text-red-500 text-sm">{error}</p>}
+            <FieldError>{error}</FieldError>
           </div>
         </form>
       )}

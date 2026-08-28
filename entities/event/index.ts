@@ -32,3 +32,4 @@ export { useEvent } from "./model/useEvent";
 export { useEvents } from "./model/useEvents";
 export { useEventRegistrations } from "./model/useEventRegistrations";
 export { EventCard } from "./ui/EventCard";
+export { formatEventTitle } from "./lib/formatEventTitle";

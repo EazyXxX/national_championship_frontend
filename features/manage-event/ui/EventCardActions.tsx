@@ -16,6 +16,7 @@ type EventCardActionsProps = {
     description?: string;
     imageUrl: string;
     imageUrls?: string[];
+    images?: { id: string; imageUrl: string; eventId: string }[];
   };
   onChanged?: () => void;
 };
@@ -85,6 +86,7 @@ export function EventCardActions({ event, onChanged }: EventCardActionsProps) {
           location: event.location,
           imageUrl: event.imageUrl,
           imageUrls: event.imageUrls,
+          images: event.images,
         }}
         onSuccess={onChanged}
       />

@@ -1,19 +1,17 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { Modal } from "@/shared/ui/modal";
+import { Modal, ModalActions } from "@/shared/ui/modal";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { Textarea } from "@/shared/ui/textarea";
 import { Upload, X, ChevronLeft, ChevronRight, GripVertical } from "lucide-react";
 import { toast } from "sonner";
-import { Loader } from "@/shared/ui/loader";
 import { DateTimePicker } from "@/shared/ui/date-time-picker";
-import { normalizeMediaUrl } from "@/shared/config/api";
+import { toBrowserMediaUrl } from "@/shared/config/api";
 import { ApiError } from "@/shared/api/http";
 import {
-  listEventImages,
   updateEvent,
   uploadEventImage,
   removeEventImage,
@@ -29,6 +27,31 @@ function toStoredImagePath(url: string): string {
     // already a relative path
   }
   return trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+}
+
+function galleryFromEvent(data: {
+  imageUrl: string;
+  imageUrls?: string[];
+  images?: EventImageDto[];
+}): ImageFile[] {
+  if (data.images && data.images.length > 0) {
+    return data.images.map((image, index) => ({
+      id: image.id,
+      url: toBrowserMediaUrl(image.imageUrl) || image.imageUrl,
+      name: `image${index + 1}`,
+      size: 0,
+    }));
+  }
+
+  const urls = [data.imageUrl, ...(data.imageUrls || [])]
+    .map((url) => toBrowserMediaUrl(url))
+    .filter((url): url is string => Boolean(url));
+
+  return Array.from(new Set(urls)).map((url, index) => ({
+    url,
+    name: `image${index + 1}`,
+    size: 0,
+  }));
 }
 
 type ImageFile = {
@@ -53,6 +76,7 @@ type EditEventModalProps = {
     location: string;
     imageUrl: string;
     imageUrls?: string[];
+    images?: EventImageDto[];
   };
   onSuccess?: () => void;
 };
@@ -80,7 +104,6 @@ export const EditEventModal = ({
   const [selectedFiles, setSelectedFiles] = useState<ImageFile[]>([]);
   const [initialImageIds, setInitialImageIds] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isLoadingGallery, setIsLoadingGallery] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -95,53 +118,11 @@ export const EditEventModal = ({
       description: initialData.description,
     });
     setCurrentImageIndex(0);
-
-    let cancelled = false;
-
-    const loadGallery = async () => {
-      setIsLoadingGallery(true);
-      try {
-        const images = await listEventImages(eventId);
-        if (cancelled) return;
-
-        const mapped: ImageFile[] = images.map(
-          (img: EventImageDto, idx: number) => ({
-            id: img.id,
-            url: normalizeMediaUrl(img.imageUrl) || img.imageUrl,
-            name: `image${idx + 1}`,
-            size: 0,
-            hasError: false,
-          }),
-        );
-        setSelectedFiles(mapped);
-        setInitialImageIds(mapped.map((m) => m.id!).filter(Boolean));
-      } catch (error) {
-        if (cancelled) return;
-        console.error("Error loading event images:", error);
-        // Fallback to initialData URLs without ids
-        const urls = [initialData.imageUrl, ...(initialData.imageUrls || [])]
-          .map((url) => normalizeMediaUrl(url))
-          .filter((url): url is string => Boolean(url));
-        const uniqueUrls = Array.from(new Set(urls));
-        setSelectedFiles(
-          uniqueUrls.map((url, idx) => ({
-            url,
-            name: `image${idx + 1}`,
-            size: 0,
-            hasError: false,
-          })),
-        );
-        setInitialImageIds([]);
-      } finally {
-        if (!cancelled) setIsLoadingGallery(false);
-      }
-    };
-
-    void loadGallery();
-
-    return () => {
-      cancelled = true;
-    };
+    const files = galleryFromEvent(initialData);
+    setSelectedFiles(files);
+    setInitialImageIds(
+      files.map((file) => file.id).filter((id): id is string => Boolean(id)),
+    );
   }, [isOpen, eventId]);
 
   const handleChange = (
@@ -221,18 +202,28 @@ export const EditEventModal = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const title = formData.title.trim();
+    if (!title) {
+      toast.error("Укажите название события");
+      return;
+    }
     if (!formData.date) {
       toast.error("Пожалуйста, выберите дату события");
+      return;
+    }
+    const location = formData.location.trim();
+    if (!location) {
+      toast.error("Укажите место проведения");
       return;
     }
 
     setIsSubmitting(true);
     try {
       await updateEvent(eventId, {
-        title: formData.title,
+        title,
         description: formData.description || null,
         date: formData.date.toISOString(),
-        location: formData.location,
+        location,
       });
 
       const remainingIds = new Set(
@@ -292,44 +283,45 @@ export const EditEventModal = ({
     );
   };
 
-  const busy = isSubmitting || isLoadingGallery;
+  const busy = isSubmitting;
 
   return (
     <Modal
       open={isOpen}
       onOpenChange={onClose}
       title={`Редактировать событие ${eventName}`}
-      contentClassName="sm:max-w-[600px] max-h-[90vh] overflow-hidden flex flex-col"
-      headerClassName="flex-shrink-0"
+      contentClassName="sm:max-w-[600px]"
       footer={
-        <>
-          <Button type="button" variant="outline" onClick={onClose}>
-            Отмена
-          </Button>
-          <Button
-            className="dark:text-black"
-            type="submit"
-            disabled={busy}
-            onClick={handleSubmit}
-          >
-            {isSubmitting ? "Сохранение..." : "Сохранить"}
-          </Button>
-        </>
+        <ModalActions
+          confirmLabel="Сохранить"
+          confirmPendingLabel="Сохранение..."
+          pending={busy}
+          confirmType="submit"
+          confirmForm="edit-event-form"
+          onCancel={onClose}
+        />
       }
     >
-      <form onSubmit={handleSubmit} className="space-y-4 overflow-y-auto flex-1 pr-2">
+      <form
+        id="edit-event-form"
+        noValidate
+        autoComplete="off"
+        onSubmit={handleSubmit}
+        className="space-y-4"
+      >
         <div className="space-y-2">
-          <Label htmlFor="title">Название</Label>
+          <Label htmlFor="title" required>Название</Label>
           <Input
             id="title"
             name="title"
+            autoComplete="off"
             value={formData.title}
             onChange={handleChange}
             required
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="date">Дата</Label>
+          <Label htmlFor="date" required>Дата</Label>
           <DateTimePicker
             date={formData.date}
             onSelect={(date) => setFormData({ ...formData, date: date })}
@@ -337,10 +329,11 @@ export const EditEventModal = ({
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="location">Место проведения</Label>
+          <Label htmlFor="location" required>Место проведения</Label>
           <Input
             id="location"
             name="location"
+            autoComplete="off"
             value={formData.location}
             onChange={handleChange}
             required
@@ -356,11 +349,7 @@ export const EditEventModal = ({
             onChange={handleFileChange}
             className="hidden"
           />
-          {isLoadingGallery ? (
-            <div className="flex justify-center py-8">
-              <Loader size="sm" label="Загрузка изображений..." />
-            </div>
-          ) : selectedFiles.length === 0 ? (
+          {selectedFiles.length === 0 ? (
             <div
               className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-6 text-center cursor-pointer hover:border-gray-400 dark:hover:border-gray-500 transition-colors"
               onClick={() => fileInputRef.current?.click()}
@@ -515,6 +504,7 @@ export const EditEventModal = ({
           <Textarea
             id="description"
             name="description"
+            autoComplete="off"
             value={formData.description}
             onChange={handleChange}
             rows={4}

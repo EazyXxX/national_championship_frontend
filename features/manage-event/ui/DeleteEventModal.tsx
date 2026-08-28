@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Modal } from "@/shared/ui/modal";
-import { Button } from "@/shared/ui/button";
+import { ConfirmModal } from "@/shared/ui/confirm-modal";
 import { toast } from "sonner";
 import { ApiError } from "@/shared/api/http";
 import { deleteEvent } from "@/entities/event";
@@ -43,29 +42,18 @@ export const DeleteEventModal = ({
   };
 
   return (
-    <Modal
+    <ConfirmModal
       open={isOpen}
-      onOpenChange={onClose}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
       title="Удаление события"
       description={`Вы действительно хотите удалить событие ${eventName}?`}
-      contentClassName="sm:max-w-[425px]"
-      footer={
-        <>
-          <Button type="button" variant="outline" onClick={onClose}>
-            Отмена
-          </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            onClick={handleDelete}
-            disabled={loading}
-          >
-            {loading ? "Удаление..." : "Удалить"}
-          </Button>
-        </>
-      }
-    >
-      <></>
-    </Modal>
+      confirmLabel="Удалить"
+      confirmPendingLabel="Удаление..."
+      pending={loading}
+      variant="destructive"
+      onConfirm={() => void handleDelete()}
+    />
   );
 };

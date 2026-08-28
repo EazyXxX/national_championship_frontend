@@ -1,9 +1,9 @@
 "use client"
 
 import * as React from "react"
-import { format } from "date-fns"
+import { format, startOfDay } from "date-fns"
 import { ru } from "date-fns/locale"
-import { Calendar as CalendarIcon, Clock } from "lucide-react"
+import { Calendar as CalendarIcon } from "lucide-react"
 
 import { cn } from "@/shared/lib/utils"
 import { Button } from "@/shared/ui/button"
@@ -22,6 +22,7 @@ interface DateTimePickerProps {
   className?: string
   disabled?: boolean
   error?: boolean
+  minDate?: Date
 }
 
 export function DateTimePicker({
@@ -31,6 +32,7 @@ export function DateTimePicker({
   className,
   disabled = false,
   error = false,
+  minDate,
 }: DateTimePickerProps) {
   const [selectedDate, setSelectedDate] = React.useState<Date | undefined>(date)
   const [timeValue, setTimeValue] = React.useState<string>("")
@@ -51,6 +53,10 @@ export function DateTimePicker({
     if (!newDate) {
       setSelectedDate(undefined)
       onSelect?.(undefined)
+      return
+    }
+
+    if (minDate && startOfDay(newDate) < startOfDay(minDate)) {
       return
     }
 
@@ -83,22 +89,19 @@ export function DateTimePicker({
     }
   }
 
-  const displayValue = selectedDate
-    ? `${format(selectedDate, "PPP", { locale: ru })} ${timeValue || format(selectedDate, "HH:mm", { locale: ru })}`
-    : placeholder
-
   return (
-    <div className="flex gap-2">
+    <div className="flex gap-1">
       <Popover>
         <PopoverTrigger asChild>
           <Button
             variant="outline"
             data-empty={!selectedDate}
             disabled={disabled}
+            aria-invalid={error || undefined}
             className={cn(
-              "flex-1 justify-start text-left font-normal",
+              "min-w-0 flex-1 justify-start text-left font-normal focus-visible:ring-1 focus-visible:ring-inset",
               !selectedDate && "text-muted-foreground",
-              error && "border-red-500 focus-visible:ring-red-500",
+              error && "border-destructive aria-invalid:border-destructive",
               className
             )}
           >
@@ -106,23 +109,27 @@ export function DateTimePicker({
             {selectedDate ? format(selectedDate, "PPP", { locale: ru }) : <span>{placeholder}</span>}
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-auto p-0  h-full min-w-[330px]" align="start">
+        <PopoverContent className="w-auto min-w-[330px] overflow-visible p-0" align="start">
           <Calendar
             mode="single"
             selected={selectedDate}
             onSelect={handleDateSelect}
-            autoFocus
+            disabled={minDate ? { before: minDate } : undefined}
+            startMonth={minDate}
           />
         </PopoverContent>
       </Popover>
       <Input
         type="time"
+        autoComplete="off"
         value={timeValue}
         onChange={handleTimeChange}
         disabled={disabled || !selectedDate}
         className={cn(
-          "w-[120px]",
-          error && "border-red-500 focus-visible:ring-red-500"
+          "w-[4.75rem] min-w-0 shrink-0 px-1.5 text-sm",
+          "[&::-webkit-calendar-picker-indicator]:ml-0 [&::-webkit-calendar-picker-indicator]:w-3.5",
+          "[&::-webkit-datetime-edit]:p-0 [&::-webkit-datetime-edit-fields-wrapper]:p-0",
+          error && "border-destructive",
         )}
       />
     </div>

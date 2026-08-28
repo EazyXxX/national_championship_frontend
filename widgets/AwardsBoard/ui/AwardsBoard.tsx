@@ -386,7 +386,7 @@ export default function AwardsPage() {
         title={preview?.title ?? 'Грамота'}
         contentClassName="!flex h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-none !flex-col gap-3 overflow-hidden p-4 sm:max-w-none sm:p-5"
         headerClassName="shrink-0 pr-8"
-        footerClassName="shrink-0 flex-col gap-2"
+        footerClassName="shrink-0 flex-col gap-2 sm:flex-col"
         footer={
           <>
             <div className="grid w-full grid-cols-2 gap-2">

@@ -1,6 +1,6 @@
 "use client";
 
-import { EventCard, useEvents, type EventDto } from "@/entities/event";
+import { EventCard, formatEventTitle, useEvents, type EventDto } from "@/entities/event";
 import { useMe, usePermissionsStore } from "@/entities/user";
 import { CreateEventCard, EventCardActions } from "@/features/manage-event";
 import { normalizeMediaUrl } from "@/shared/config/api";
@@ -15,7 +15,7 @@ const toCardEvent = (event: EventDto) => ({
     normalizeMediaUrl(event.imageUrls?.[0]) ||
     "/pankr_mock.png",
   link: `/events/${event.id}`,
-  title: (event.title[0].toUpperCase() + event.title.slice(1).toLowerCase()).trim(),
+  title: formatEventTitle(event.title),
   description: event.description ?? undefined,
 });
 

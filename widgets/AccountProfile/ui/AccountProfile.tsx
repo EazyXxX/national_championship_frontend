@@ -13,7 +13,7 @@ import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { AuthForm, ForgotPasswordDialog, useAuthStore } from "@/features/auth";
-import { Modal } from "@/shared/ui/modal";
+import { ConfirmModal } from "@/shared/ui/confirm-modal";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { formatDate, formatDateTimeRu } from "@/shared/lib/date/formatDate";
 import { normalizeMediaUrl } from "@/shared/config/api";
@@ -376,29 +376,15 @@ export default function Account() {
             void refetch();
           }}
         />
-        <Modal
+        <ConfirmModal
           open={isLogoutModalOpen}
           onOpenChange={setIsLogoutModalOpen}
           title="Подтверждение выхода"
           description="Вы действительно хотите выйти из учётной записи?"
-          contentClassName="sm:max-w-[400px]"
-          footer={
-            <>
-              <Button type="button" variant="outline" onClick={() => setIsLogoutModalOpen(false)}>
-                Отмена
-              </Button>
-              <Button
-                type="button"
-                variant="destructive"
-                onClick={handleLogout}
-              >
-                Выйти
-              </Button>
-            </>
-          }
-        >
-          <></>
-        </Modal>
+          confirmLabel="Выйти"
+          variant="destructive"
+          onConfirm={handleLogout}
+        />
       </div>
     </main>
   );

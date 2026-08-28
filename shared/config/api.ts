@@ -31,3 +31,29 @@ export const normalizeMediaUrl = (url?: string | null): string | null => {
 
   return trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
 };
+
+/** Same-origin `/uploads/...` so `<img>` is not blocked by the API's CORP. */
+export const toBrowserMediaUrl = (url?: string | null): string | null => {
+  if (!url) return null;
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith("blob:") || trimmed.startsWith("data:")) {
+    return trimmed;
+  }
+
+  const normalized = normalizeMediaUrl(trimmed);
+  if (!normalized) return null;
+
+  try {
+    const parsed = new URL(normalized);
+    if (parsed.pathname.startsWith("/uploads/")) {
+      return parsed.pathname;
+    }
+  } catch {
+    if (UPLOADS_PATTERN.test(normalized)) {
+      return normalized.startsWith("/") ? normalized : `/${normalized}`;
+    }
+  }
+
+  return normalized;
+};

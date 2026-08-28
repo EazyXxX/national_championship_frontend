@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { toast } from "sonner";
 import { Plus, Edit, Trash2, Users, Settings } from "lucide-react";
 import { Loader } from "@/shared/ui/loader";
-import { Modal } from "@/shared/ui/modal";
+import { Modal, ModalActions } from "@/shared/ui/modal";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { useMe } from "@/entities/user";
 import { useAsyncResource } from "@/shared/hooks/useAsyncResource";
@@ -357,14 +357,11 @@ export default function ManagementPage() {
             : "Создайте новый ковёр для соревнования"
         }
         footer={
-          <>
-            <Button variant="outline" onClick={() => setMatDialogOpen(false)}>
-              Отмена
-            </Button>
-            <Button onClick={editingMat ? handleUpdateMat : handleCreateMat}>
-              {editingMat ? "Сохранить" : "Создать"}
-            </Button>
-          </>
+          <ModalActions
+            confirmLabel={editingMat ? "Сохранить" : "Создать"}
+            onCancel={() => setMatDialogOpen(false)}
+            onConfirm={editingMat ? handleUpdateMat : handleCreateMat}
+          />
         }
       >
         <div className="space-y-4 py-4">
@@ -404,15 +401,11 @@ export default function ManagementPage() {
         description="Выберите судей, которые будут судить это соревнование"
         contentClassName="max-w-2xl"
         footer={
-          <>
-            <Button
-              variant="outline"
-              onClick={() => setJudgesEventDialogOpen(false)}
-            >
-              Отмена
-            </Button>
-            <Button onClick={handleAssignJudgesToEvent}>Сохранить</Button>
-          </>
+          <ModalActions
+            confirmLabel="Сохранить"
+            onCancel={() => setJudgesEventDialogOpen(false)}
+            onConfirm={handleAssignJudgesToEvent}
+          />
         }
       >
         <div className="space-y-2 py-4 max-h-[400px] overflow-y-auto">
@@ -453,15 +446,11 @@ export default function ManagementPage() {
         description="Выберите судей из числа назначенных на соревнование"
         contentClassName="max-w-2xl"
         footer={
-          <>
-            <Button
-              variant="outline"
-              onClick={() => setJudgesMatDialogOpen(false)}
-            >
-              Отмена
-            </Button>
-            <Button onClick={handleAssignJudgesToMat}>Сохранить</Button>
-          </>
+          <ModalActions
+            confirmLabel="Сохранить"
+            onCancel={() => setJudgesMatDialogOpen(false)}
+            onConfirm={handleAssignJudgesToMat}
+          />
         }
       >
         <div className="space-y-2 py-4 max-h-[400px] overflow-y-auto">

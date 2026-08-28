@@ -17,7 +17,7 @@ import { formatDate } from "@/shared/lib/date/formatDate";
 import { DEFAULT_IMAGE, isValidImageUrl } from "@/shared/lib/media/imageUrl";
 import { Button } from "@/shared/ui/button";
 import { Loader } from "@/shared/ui/loader";
-import { Modal } from "@/shared/ui/modal";
+import { ConfirmModal } from "@/shared/ui/confirm-modal";
 import {
   Calendar,
   ChevronLeft,
@@ -256,6 +256,47 @@ const Event = () => {
   const currentImageUrl = eventImages[currentImageIndex];
   const eventOver = event.isOver;
 
+  const actionBtnClass =
+    "!border-0 shadow-none outline-none ring-0 bg-[var(--main-red)] text-white hover:bg-[var(--secondary-red)] dark:text-white";
+
+  const registrationActions = eventOver ? null : (
+    <div className="flex flex-wrap items-center gap-3">
+      {!isAuth ? (
+        <Button asChild className={actionBtnClass}>
+          <Link href="/account">Войти, чтобы записаться</Link>
+        </Button>
+      ) : isRegistered ? (
+        <>
+          {needsPayment && (
+            <Button
+              type="button"
+              onClick={handlePayRegistration}
+              className="!border-0 shadow-none outline-none ring-0 bg-emerald-600 text-white hover:bg-emerald-700 dark:text-white"
+            >
+              Оплатить регистрацию
+            </Button>
+          )}
+          <Button
+            type="button"
+            className={actionBtnClass}
+            onClick={() => setIsUnregisterModalOpen(true)}
+          >
+            Отменить запись
+          </Button>
+        </>
+      ) : (
+        <Button
+          type="button"
+          onClick={() => void handleRegister()}
+          disabled={isRegistering}
+          className={actionBtnClass}
+        >
+          {isRegistering ? "Запись…" : "Записаться"}
+        </Button>
+      )}
+    </div>
+  );
+
   return (
     <div className="py-8 sm:py-12">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -360,7 +401,7 @@ const Event = () => {
                   </Button>
                 </div>
               )}
-              <h1 className="mb-4 text-4xl font-bold tracking-tight text-gray-900 sm:text-5xl dark:text-white">
+              <h1 className="mb-4 text-3xl font-bold text-gray-900 sm:text-4xl dark:text-white">
                 {event.title}
               </h1>
 
@@ -382,63 +423,30 @@ const Event = () => {
               </div>
 
               {eventOver ? (
-                <span className="inline-flex w-fit items-center rounded-md bg-[var(--main-red)] px-2.5 py-1 text-xs font-semibold tracking-wide text-white uppercase">
+                <span className="inline-flex w-fit items-center rounded-md border-0 bg-[var(--main-red)] px-2.5 py-1 text-xs font-semibold tracking-wide text-white uppercase shadow-none">
                   Завершено
                 </span>
               ) : (
-                <div className="flex flex-wrap items-center gap-3">
-                  {!isAuth ? (
-                    <Button
-                      asChild
-                      className="bg-[var(--main-red)] text-white hover:bg-[var(--secondary-red)] dark:text-white"
-                    >
-                      <Link href="/account">Войти, чтобы записаться</Link>
-                    </Button>
-                  ) : isRegistered ? (
-                    <>
-                      {needsPayment && (
-                        <Button
-                          type="button"
-                          onClick={handlePayRegistration}
-                          className="bg-emerald-600 text-white hover:bg-emerald-700 dark:text-white"
-                        >
-                          Оплатить регистрацию
-                        </Button>
-                      )}
-                      <Button
-                        type="button"
-                        className="bg-[var(--main-red)] text-white hover:bg-[var(--secondary-red)] dark:text-white"
-                        onClick={() => setIsUnregisterModalOpen(true)}
-                      >
-                        Отменить запись
-                      </Button>
-                    </>
-                  ) : (
-                    <Button
-                      type="button"
-                      onClick={() => void handleRegister()}
-                      disabled={isRegistering}
-                      className="bg-[var(--main-red)] text-white hover:bg-[var(--secondary-red)] dark:text-white"
-                    >
-                      {isRegistering ? "Запись…" : "Записаться"}
-                    </Button>
-                  )}
-                </div>
+                registrationActions
               )}
             </div>
           </div>
         </div>
 
-        {event.description ? (
-          <div className="mt-8 rounded-lg bg-white p-6 shadow-lg sm:p-8 dark:bg-gray-800">
-            <h2 className="mb-4 text-2xl font-semibold text-gray-900 dark:text-white">
-              Описание
-            </h2>
+        <div className="mt-8 rounded-lg bg-white p-6 shadow-lg sm:p-8 dark:bg-gray-800">
+          <h2 className="mb-4 text-2xl font-semibold text-gray-900 dark:text-white">
+            Описание
+          </h2>
+          {event.description ? (
             <p className="leading-relaxed whitespace-pre-wrap text-gray-600 dark:text-gray-300">
               {event.description}
             </p>
-          </div>
-        ) : null}
+          ) : (
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              Описание пока не добавлено
+            </p>
+          )}
+        </div>
 
         {canManageEvent && (
           <div className="mt-8 rounded-lg bg-white p-6 shadow-lg sm:p-8 dark:bg-gray-800">
@@ -485,39 +493,18 @@ const Event = () => {
         )}
       </div>
 
-      <Modal
+      <ConfirmModal
         open={isUnregisterModalOpen}
         onOpenChange={setIsUnregisterModalOpen}
         title="Отменить запись?"
-        contentClassName="max-w-md"
-        footerClassName="flex-row justify-end gap-2"
-        footer={
-          <>
-            <Button
-              type="button"
-              onClick={() => setIsUnregisterModalOpen(false)}
-              disabled={isUnregistering}
-              className="bg-neutral-200 text-neutral-900 hover:bg-neutral-300 dark:bg-white/12 dark:text-white dark:hover:bg-white/20"
-            >
-              Остаться
-            </Button>
-            <Button
-              type="button"
-              onClick={() => {
-                void handleUnregister();
-              }}
-              disabled={isUnregistering}
-              className="bg-[var(--main-red)] text-white hover:bg-[var(--secondary-red)] dark:text-white"
-            >
-              {isUnregistering ? "Отмена…" : "Отменить запись"}
-            </Button>
-          </>
-        }
-      >
-        <p className="text-sm leading-relaxed text-foreground">
-          Запись на «{event.title}» будет отменена.
-        </p>
-      </Modal>
+        description={`Запись на «${event.title}» будет отменена.`}
+        cancelLabel="Остаться"
+        confirmLabel="Отменить запись"
+        confirmPendingLabel="Отмена…"
+        pending={isUnregistering}
+        variant="destructive"
+        onConfirm={() => void handleUnregister()}
+      />
 
       {isImageModalOpen && (
         <div
@@ -618,6 +605,7 @@ const Event = () => {
           location: event.location,
           imageUrl: event.imageUrl ?? "",
           imageUrls: event.imageUrls || [],
+          images: event.images,
         }}
         onSuccess={() => {
           void refetchEvent();

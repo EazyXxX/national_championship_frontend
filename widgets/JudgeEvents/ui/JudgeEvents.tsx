@@ -1,6 +1,6 @@
 'use client'
 
-import { EventCard } from "@/entities/event";
+import { EventCard, formatEventTitle } from "@/entities/event";
 import { getMyJudgeEvents } from "@/entities/bracket";
 import { useMe } from "@/entities/user";
 import { useAsyncResource } from "@/shared/hooks/useAsyncResource";
@@ -99,7 +99,7 @@ const AdminPage = () => {
    key={event.id}
    event={{
     id: event.id,
-    title: (event.title[0].toUpperCase() + event.title.slice(1).toLowerCase()).trim(),
+    title: formatEventTitle(event.title),
     date: event.date,
     location: event.location,
     description: event.description,

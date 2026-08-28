@@ -2,8 +2,8 @@
 
 import { useRef, useState } from "react";
 import { Button } from "@/shared/ui/button";
-import { Modal } from "@/shared/ui/modal";
-import { Upload, FileText } from "lucide-react";
+import { Modal, ModalActions } from "@/shared/ui/modal";
+import { FileText } from "lucide-react";
 import { toast } from "sonner";
 import { uploadIdDoc } from "../api/profile";
 import { normalizeMediaUrl } from "@/shared/config/api";
@@ -70,14 +70,12 @@ export default function IdDocumentUploader({ currentUrl, onUpdated }: Props) {
         description="Разрешены только изображения. Максимальный размер 5MB."
         contentClassName="sm:max-w-[420px]"
         footer={
-          <>
-            <Button variant="outline" onClick={() => setIsOpen(false)} disabled={isUploading}>
-              Отмена
-            </Button>
-            <Button variant="outline" onClick={() => fileInputRef.current?.click()} disabled={isUploading}>
-              <Upload className="w-4 h-4 mr-2" /> Выбрать файл
-            </Button>
-          </>
+          <ModalActions
+            confirmLabel="Выбрать файл"
+            pending={isUploading}
+            onCancel={() => setIsOpen(false)}
+            onConfirm={() => fileInputRef.current?.click()}
+          />
         }
       >
         <input

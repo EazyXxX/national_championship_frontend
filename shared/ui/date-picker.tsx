@@ -162,18 +162,14 @@ export function DatePicker({
           collisionPadding={8}
         >
           {/* Фиксированная высота поповера: календарь займет всё доступное пространство, кнопки будут прижаты вниз */}
-          <div className="flex h-[340px] flex-col min-w-[330px]">
-            <div className="flex-1 min-h-[340px]">
-              <Calendar
-                mode="single"
-                selected={tempSelectedDate}
-                onSelect={(newDate) => {
-                  // Прямое обновление без useCallback для максимальной скорости
-                  setTempSelectedDate(newDate || undefined)
-                }}
-                autoFocus
-              />
-            </div>
+          <div className="flex min-w-[330px] flex-col">
+            <Calendar
+              mode="single"
+              selected={tempSelectedDate}
+              onSelect={(newDate) => {
+                setTempSelectedDate(newDate || undefined)
+              }}
+            />
             <div className="flex justify-end gap-2 p-3 border-t bg-background">
               <Button
                 type="button"

@@ -21,13 +21,28 @@ export type CreateEventInput = {
 
 export type UpdateEventInput = Partial<CreateEventInput>;
 
-export function mapEvent(raw: EventDto & { images?: Array<{ imageUrl: string }> }): EventDto {
-  const nested =
-    raw.images?.map((image) => image.imageUrl).filter(Boolean) ?? [];
+export function mapEvent(
+  raw: EventDto & {
+    images?: Array<{ id?: string; imageUrl: string; eventId?: string }>;
+  },
+): EventDto {
+  const images: EventImageDto[] = (raw.images ?? []).flatMap((image) => {
+    if (!image.id || !image.imageUrl) return [];
+    return [
+      {
+        id: image.id,
+        imageUrl: image.imageUrl,
+        eventId: image.eventId ?? raw.id,
+      },
+    ];
+  });
   const fromField = (raw.imageUrls ?? []).filter(Boolean);
-  const imageUrls = fromField.length > 0 ? fromField : nested;
+  const imageUrls =
+    fromField.length > 0 ? fromField : images.map((image) => image.imageUrl);
   return {
     ...raw,
+    title: raw.title?.trim() || "Без названия",
+    images,
     imageUrls,
     imageUrl: raw.imageUrl || imageUrls[0] || null,
   };

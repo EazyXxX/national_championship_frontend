@@ -28,12 +28,16 @@ import {
   SelectValue,
 } from "@/shared/ui/select"
 
+type CalendarBounds = {
+  startMonth?: Date
+  endMonth?: Date
+}
+
+const CalendarBoundsContext = React.createContext<CalendarBounds>({})
+
 function CustomCaption(props: MonthCaptionProps) {
-  const {
-    goToMonth,
-    nextMonth,
-    previousMonth,
-  } = useDayPicker()
+  const { goToMonth, nextMonth, previousMonth } = useDayPicker()
+  const { startMonth, endMonth } = React.useContext(CalendarBoundsContext)
 
   const displayMonth = props.calendarMonth.date
   const currentYear = displayMonth.getFullYear()
@@ -44,18 +48,42 @@ function CustomCaption(props: MonthCaptionProps) {
     "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"
   ]
 
-  // Генерируем список лет (от текущего года - 100 до текущего года + 10)
   const currentYearValue = new Date().getFullYear()
-  const years = Array.from({ length: 111 }, (_, i) => currentYearValue - 100 + i)
+  const minYear = startMonth?.getFullYear() ?? currentYearValue - 100
+  const maxYear = endMonth?.getFullYear() ?? currentYearValue + 10
+  const years = Array.from(
+    { length: maxYear - minYear + 1 },
+    (_, i) => minYear + i,
+  )
+
+  const isMonthDisabled = (monthIndex: number, year = currentYear) => {
+    if (startMonth) {
+      const candidate = new Date(year, monthIndex, 1)
+      if (candidate < new Date(startMonth.getFullYear(), startMonth.getMonth(), 1)) {
+        return true
+      }
+    }
+    if (endMonth) {
+      const candidate = new Date(year, monthIndex, 1)
+      if (candidate > new Date(endMonth.getFullYear(), endMonth.getMonth(), 1)) {
+        return true
+      }
+    }
+    return false
+  }
 
   const handleMonthChange = (monthIndex: string) => {
-    const newDate = new Date(currentYear, parseInt(monthIndex), 1)
-    goToMonth(newDate)
+    const next = parseInt(monthIndex, 10)
+    if (isMonthDisabled(next)) return
+    goToMonth(new Date(currentYear, next, 1))
   }
 
   const handleYearChange = (year: string) => {
-    const newDate = new Date(parseInt(year), currentMonthIndex, 1)
-    goToMonth(newDate)
+    const nextYear = parseInt(year, 10)
+    const month = isMonthDisabled(currentMonthIndex, nextYear)
+      ? (startMonth?.getMonth() ?? currentMonthIndex)
+      : currentMonthIndex
+    goToMonth(new Date(nextYear, month, 1))
   }
 
   return (
@@ -80,7 +108,11 @@ function CustomCaption(props: MonthCaptionProps) {
           </SelectTrigger>
           <SelectContent>
             {months.map((month, index) => (
-              <SelectItem key={index} value={index.toString()}>
+              <SelectItem
+                key={index}
+                value={index.toString()}
+                disabled={isMonthDisabled(index)}
+              >
                 {month}
               </SelectItem>
             ))}
@@ -122,105 +154,105 @@ function Calendar({
   classNames,
   showOutsideDays = true,
   components,
+  startMonth,
+  endMonth,
   ...props
 }: React.ComponentProps<typeof DayPicker>) {
   const defaultClassNames = getDefaultClassNames()
 
   return (
-    <DayPicker
-      locale={ru}
-      weekStartsOn={1}
-      showOutsideDays={showOutsideDays}
-      className={cn(
-        "bg-background group/calendar p-3 [--cell-size:2rem]",
-        className
-      )}
-      classNames={{
-        root: cn("w-full h-full", defaultClassNames.root),
-        months: cn("relative flex flex-col gap-4 md:flex-row", defaultClassNames.months),
-        month: cn("flex w-full flex-col gap-2", defaultClassNames.month),
-        nav: cn("hidden", defaultClassNames.nav),
-        button_previous: cn("hidden", defaultClassNames.button_previous),
-        button_next: cn("hidden", defaultClassNames.button_next),
-        month_caption: cn(
-          "flex h-auto w-full items-center justify-center",
-          defaultClassNames.month_caption
-        ),
-        table: "w-full border-collapse",
-        weekdays: cn("flex", defaultClassNames.weekdays),
-        weekday: cn(
-          "text-muted-foreground flex-1 select-none rounded-md text-sm font-medium",
-          defaultClassNames.weekday
-        ),
-        week: cn("flex w-full gap-0.5", defaultClassNames.week),
-        day: cn(
-          "group/day relative aspect-square h-full w-full select-none p-0 text-center flex items-center justify-center",
-          defaultClassNames.day
-        ),
-        range_start: cn("bg-accent rounded-l-md", defaultClassNames.range_start),
-        range_middle: cn("rounded-none", defaultClassNames.range_middle),
-        range_end: cn("bg-accent rounded-r-md", defaultClassNames.range_end),
-        today: cn(
-          "bg-accent text-accent-foreground rounded-md",
-          defaultClassNames.today
-        ),
-        outside: cn(
-          "text-muted-foreground aria-selected:text-muted-foreground",
-          defaultClassNames.outside
-        ),
-        disabled: cn(
-          "text-muted-foreground opacity-50",
-          defaultClassNames.disabled
-        ),
-        hidden: cn("invisible", defaultClassNames.hidden),
-        ...classNames,
-      }}
-      components={{
-        ...(components || {}),
-        MonthCaption: (props: MonthCaptionProps) => <CustomCaption {...props} />,
-        Root: ({ className, rootRef, ...props }: RootProps) => {
-          return (
-            <div
-              data-slot="calendar"
-              ref={rootRef}
-              className={cn(className)}
-              {...props}
-            />
-          )
-        },
-        Chevron: ({ className, orientation, ...props }: ChevronProps) => {
-          if (orientation === "left") {
+    <CalendarBoundsContext.Provider value={{ startMonth, endMonth }}>
+      <DayPicker
+        startMonth={startMonth}
+        endMonth={endMonth}
+        locale={ru}
+        weekStartsOn={1}
+        showOutsideDays={showOutsideDays}
+        className={cn(
+          "bg-background group/calendar p-3 [--cell-size:2.25rem]",
+          className,
+        )}
+        classNames={{
+          root: cn("w-full h-full", defaultClassNames.root),
+          months: cn("relative flex flex-col gap-4 md:flex-row", defaultClassNames.months),
+          month: cn("flex w-full flex-col gap-2", defaultClassNames.month),
+          nav: cn("hidden", defaultClassNames.nav),
+          button_previous: cn("hidden", defaultClassNames.button_previous),
+          button_next: cn("hidden", defaultClassNames.button_next),
+          month_caption: cn(
+            "flex h-auto w-full items-center justify-center",
+            defaultClassNames.month_caption,
+          ),
+          table: "w-full border-collapse",
+          weekdays: cn("flex", defaultClassNames.weekdays),
+          weekday: cn(
+            "text-muted-foreground flex-1 select-none rounded-md text-sm font-medium",
+            defaultClassNames.weekday,
+          ),
+          week: cn("flex w-full", defaultClassNames.week),
+          day: "relative flex h-9 w-9 items-center justify-center p-0 text-center select-none overflow-visible",
+          selected: "bg-transparent",
+          range_start: cn("rounded-l-md", defaultClassNames.range_start),
+          range_middle: cn("rounded-none", defaultClassNames.range_middle),
+          range_end: cn("rounded-r-md", defaultClassNames.range_end),
+          today: defaultClassNames.today,
+          outside: cn(
+            "text-muted-foreground",
+            defaultClassNames.outside,
+          ),
+          disabled: cn("text-muted-foreground", defaultClassNames.disabled),
+          hidden: cn("invisible", defaultClassNames.hidden),
+          ...classNames,
+        }}
+        components={{
+          ...(components || {}),
+          MonthCaption: (captionProps: MonthCaptionProps) => (
+            <CustomCaption {...captionProps} />
+          ),
+          Root: ({ className, rootRef, ...rootProps }: RootProps) => {
             return (
-              <ChevronLeftIcon className={cn("size-4", className)} {...props} />
-            )
-          }
-
-          if (orientation === "right") {
-            return (
-              <ChevronRightIcon
-                className={cn("size-4", className)}
-                {...props}
+              <div
+                data-slot="calendar"
+                ref={rootRef}
+                className={cn(className)}
+                {...rootProps}
               />
             )
-          }
+          },
+          Chevron: ({ className, orientation, ...chevronProps }: ChevronProps) => {
+            if (orientation === "left") {
+              return (
+                <ChevronLeftIcon className={cn("size-4", className)} {...chevronProps} />
+              )
+            }
 
-          return (
-            <ChevronDownIcon className={cn("size-4", className)} {...props} />
-          )
-        },
-        DayButton: CalendarDayButton,
-        WeekNumber: ({ children, ...props }: WeekNumberProps) => {
-          return (
-            <td {...props}>
-              <div className="flex size-[--cell-size] items-center justify-center text-center">
-                {children}
-              </div>
-            </td>
-          )
-        },
-      } as any}
-      {...props}
-    />
+            if (orientation === "right") {
+              return (
+                <ChevronRightIcon
+                  className={cn("size-4", className)}
+                  {...chevronProps}
+                />
+              )
+            }
+
+            return (
+              <ChevronDownIcon className={cn("size-4", className)} {...chevronProps} />
+            )
+          },
+          DayButton: CalendarDayButton,
+          WeekNumber: ({ children, ...weekProps }: WeekNumberProps) => {
+            return (
+              <td {...weekProps}>
+                <div className="flex size-[--cell-size] items-center justify-center text-center">
+                  {children}
+                </div>
+              </td>
+            )
+          },
+        } as never}
+        {...props}
+      />
+    </CalendarBoundsContext.Provider>
   )
 }
 
@@ -230,16 +262,8 @@ function CalendarDayButton({
   modifiers,
   ...props
 }: React.ComponentProps<typeof DayButton>) {
-  const defaultClassNames = getDefaultClassNames()
-
-  const ref = React.useRef<HTMLButtonElement>(null)
-  React.useEffect(() => {
-    if (modifiers.focused) ref.current?.focus()
-  }, [modifiers.focused])
-
   return (
     <Button
-      ref={ref}
       variant="ghost"
       size="icon"
       data-day={day.date.toLocaleDateString()}
@@ -249,15 +273,24 @@ function CalendarDayButton({
         !modifiers.range_end &&
         !modifiers.range_middle
       }
-      data-range-start={modifiers.range_start}
-      data-range-end={modifiers.range_end}
-      data-range-middle={modifiers.range_middle}
+      data-today={modifiers.today || undefined}
       className={cn(
-        "data-[selected-single=true]:bg-primary data-[selected-single=true]:text-primary-foreground data-[range-middle=true]:bg-accent data-[range-middle=true]:text-accent-foreground data-[range-start=true]:bg-primary data-[range-start=true]:text-primary-foreground data-[range-end=true]:bg-primary data-[range-end=true]:text-primary-foreground group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-ring/50 flex aspect-square h-[--cell-size] w-[--cell-size] items-center justify-center font-normal leading-none data-[range-end=true]:rounded-md data-[range-middle=true]:rounded-none data-[range-start=true]:rounded-md group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:ring-[3px] hover:bg-accent hover:text-accent-foreground",
-        defaultClassNames.day,
-        className
+        "box-border h-8 w-8 rounded-md border-0 font-normal text-foreground shadow-none ring-0 outline-none",
+        "hover:!bg-[color-mix(in_oklch,var(--main-red)_78%,white)] hover:!text-white",
+        "focus-visible:border-0 focus-visible:ring-0 focus-visible:ring-offset-0",
+        "transition-colors duration-150",
+        modifiers.today &&
+          !modifiers.selected &&
+          "bg-white/10 font-medium text-white",
+        modifiers.selected &&
+          "!bg-[var(--main-red)] text-white hover:!bg-[var(--main-red)] hover:!text-white",
+        modifiers.outside && !modifiers.selected && "text-muted-foreground/50",
+        modifiers.disabled &&
+          "pointer-events-none text-muted-foreground/30 opacity-100 hover:!bg-transparent",
+        className,
       )}
       {...props}
+      disabled={modifiers.disabled}
     />
   )
 }
