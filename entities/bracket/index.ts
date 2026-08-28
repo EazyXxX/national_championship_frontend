@@ -41,4 +41,10 @@ export type {
   BracketParticipant,
   WeightCategoryView,
 } from "./model/types";
+export {
+  rankingFromFights,
+  formatPlaceLabel,
+  athleteDisplayName,
+} from "./lib/ranking";
+export type { RankedAthlete } from "./lib/ranking";
 export { BracketVisualization } from "./ui/BracketVisualization";
