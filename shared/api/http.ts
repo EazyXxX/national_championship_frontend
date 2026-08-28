@@ -1,5 +1,5 @@
 import { withApiBase } from "@/shared/config/api";
-import { getToken } from "@/shared/lib/auth";
+import { getToken, useAuthStore } from "@/shared/lib/auth";
 
 export class ApiError extends Error {
   status: number;
@@ -70,11 +70,15 @@ export async function apiFetch<T>(
   }
 
   if (!res.ok) {
-    throw new ApiError(
+    const error = new ApiError(
       extractMessage(parsed, res.statusText || `HTTP ${res.status}`),
       res.status,
       parsed,
     );
+    if (error.status === 401 && auth && getToken()) {
+      useAuthStore.getState().logout();
+    }
+    throw error;
   }
 
   return parsed as T;

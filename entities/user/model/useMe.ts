@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getMe } from "../api/auth";
 import type { UserProfile } from "./types";
 import { useAuthStore } from "@/shared/lib/auth";
-import { queryError, queryKeys } from "@/shared/lib/query";
+import { isUnauthorizedError, queryError, queryKeys } from "@/shared/lib/query";
 
 type MeQueryResult = {
   me: UserProfile | null;
@@ -33,10 +33,15 @@ export const useMe = (options?: { skip?: boolean }): MeQueryResult => {
     enabled,
   });
 
+  const unauthorized = isUnauthorizedError(query.error);
+
   return {
-    me: enabled ? (query.data ?? null) : null,
-    loading: !skip && (!mounted || !hasHydrated || (enabled && query.isLoading)),
-    error: queryError(query.error),
+    me: enabled && !unauthorized ? (query.data ?? null) : null,
+    loading:
+      !skip &&
+      !unauthorized &&
+      (!mounted || !hasHydrated || (enabled && query.isLoading)),
+    error: enabled && !unauthorized ? queryError(query.error) : null,
     refetch: async () => {
       if (!enabled) return null;
       const result = await query.refetch();

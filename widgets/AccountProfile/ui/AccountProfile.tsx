@@ -12,7 +12,7 @@ import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
-import { useAuthStore } from "@/features/auth";
+import { AuthForm, ForgotPasswordDialog, useAuthStore } from "@/features/auth";
 import { Modal } from "@/shared/ui/modal";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { formatDate, formatDateTimeRu } from "@/shared/lib/date/formatDate";
@@ -31,6 +31,7 @@ export default function Account() {
   const router = useRouter();
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const logout = useAuthStore((s) => s.logout);
+  const [isForgotOpen, setIsForgotOpen] = useState(false);
   const [organization, setOrganization] = useState("");
   const [gender, setGender] = useState<"MALE" | "FEMALE" | "">("");
   const [dateOfBirth, setDateOfBirth] = useState<Date | undefined>(undefined);
@@ -122,7 +123,19 @@ export default function Account() {
     );
   }
   if (error) return <main>Ошибка: {error.message}</main>;
-  if (!me) return <main>Нет данных о пользователе</main>;
+  if (!me) {
+    return (
+      <main className="flex justify-center py-10 px-4">
+        <div className="w-full max-w-[550px]">
+          <AuthForm onForgotPassword={() => setIsForgotOpen(true)} />
+          <ForgotPasswordDialog
+            open={isForgotOpen}
+            onOpenChange={setIsForgotOpen}
+          />
+        </div>
+      </main>
+    );
+  }
 
   const { name, email, avatar, createdAt, idDoc } = me;
 
