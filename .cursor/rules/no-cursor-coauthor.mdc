@@ -1,0 +1,14 @@
+---
+description: Never add Cursor as a git co-author
+alwaysApply: true
+---
+
+# No Cursor co-author on commits
+
+Never add this trailer to any commit message:
+
+`Co-authored-by: Cursor <cursoragent@cursor.com>`
+
+- Do not put it in the message you pass to `git commit` or `git commit --amend`.
+- If a hook or the environment appends it, rewrite the commit immediately and drop the line before finishing.
+- This applies to new commits, amends, and history rewrites. The author stays the repo user (EazyXxX).

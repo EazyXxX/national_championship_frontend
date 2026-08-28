@@ -20,6 +20,17 @@ import {
   type EventImageDto,
 } from "@/entities/event";
 
+function toStoredImagePath(url: string): string {
+  const trimmed = url.trim();
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.pathname.startsWith("/uploads/")) return parsed.pathname;
+  } catch {
+    // already a relative path
+  }
+  return trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+}
+
 type ImageFile = {
   id?: string;
   file?: File;
@@ -131,7 +142,7 @@ export const EditEventModal = ({
     return () => {
       cancelled = true;
     };
-  }, [isOpen, eventId, initialData]);
+  }, [isOpen, eventId]);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
@@ -251,9 +262,7 @@ export const EditEventModal = ({
 
       if (galleryChanged) {
         await updateEvent(eventId, {
-          imageUrl: firstCoverUrl
-            ? normalizeMediaUrl(firstCoverUrl) || firstCoverUrl
-            : null,
+          imageUrl: firstCoverUrl ? toStoredImagePath(firstCoverUrl) : null,
         });
       }
 
@@ -370,22 +379,25 @@ export const EditEventModal = ({
                 <div className="relative h-48 w-full rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-800">
                   {selectedFiles[currentImageIndex] && (
                     <img
+                      key={selectedFiles[currentImageIndex].url}
                       src={selectedFiles[currentImageIndex].url}
                       alt={selectedFiles[currentImageIndex].name}
                       className="w-full h-full object-cover"
                       onError={() => {
-                        setSelectedFiles((prev) =>
-                          prev.map((f, i) =>
-                            i === currentImageIndex
+                        if (!isOpen || isSubmitting) return;
+                        setSelectedFiles((prev) => {
+                          const current = prev[currentImageIndex];
+                          if (!current || current.hasError) return prev;
+                          return prev.map((file, index) =>
+                            index === currentImageIndex
                               ? {
-                                  ...f,
+                                  ...file,
                                   hasError: true,
                                   errorMessage: "Ошибка загрузки изображения",
                                 }
-                              : f,
-                          ),
-                        );
-                        toast.error("Ошибка загрузки изображения");
+                              : file,
+                          );
+                        });
                       }}
                     />
                   )}

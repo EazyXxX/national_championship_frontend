@@ -10,7 +10,10 @@ import { useEffect, useState } from "react";
 const toCardEvent = (event: EventDto) => ({
   ...event,
   imageUrls: event.imageUrls || [],
-  imageUrl: normalizeMediaUrl(event.imageUrl) || "/pankr_mock.png",
+  imageUrl:
+    normalizeMediaUrl(event.imageUrl) ||
+    normalizeMediaUrl(event.imageUrls?.[0]) ||
+    "/pankr_mock.png",
   link: `/events/${event.id}`,
   title: (event.title[0].toUpperCase() + event.title.slice(1).toLowerCase()).trim(),
   description: event.description ?? undefined,

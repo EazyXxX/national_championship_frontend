@@ -9,11 +9,15 @@ import { formatDate } from "@/shared/lib/date/formatDate";
 import { DEFAULT_IMAGE, isValidImageUrl } from "@/shared/lib/media/imageUrl";
 import { normalizeMediaUrl } from "@/shared/config/api";
 
+function resolveCoverSrc(url?: string | null): string {
+  const normalized = normalizeMediaUrl(url);
+  return normalized && isValidImageUrl(normalized) ? normalized : DEFAULT_IMAGE;
+}
+
 export const EventCard = ({ event, priority, actions }: EventCardProps) => {
-  const [imgSrc, setImgSrc] = useState(() => {
-    const normalized = normalizeMediaUrl(event.imageUrl);
-    return normalized && isValidImageUrl(normalized) ? normalized : DEFAULT_IMAGE;
-  });
+  const coverSrc = resolveCoverSrc(event.imageUrl);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const imgSrc = failedSrc === coverSrc ? DEFAULT_IMAGE : coverSrc;
 
   return (
     <div className="relative w-full sm:max-w-80 group">
@@ -31,7 +35,7 @@ export const EventCard = ({ event, priority, actions }: EventCardProps) => {
                 alt={event.title}
                 fill
                 className="object-cover transition-opacity duration-200"
-                onError={() => setImgSrc(DEFAULT_IMAGE)}
+                onError={() => setFailedSrc(coverSrc)}
                 priority={priority}
                 sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
                 loading={priority ? "eager" : "lazy"}

@@ -297,22 +297,25 @@ export const CreateEventModal = ({
               <div className="relative">
                 <div className="relative h-48 w-full rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-800">
                   <img
+                    key={selectedFiles[currentImageIndex].url}
                     src={selectedFiles[currentImageIndex].url}
                     alt={selectedFiles[currentImageIndex].name}
                     className="w-full h-full object-cover"
                     onError={() => {
-                      setSelectedFiles((prev) =>
-                        prev.map((f, i) =>
-                          i === currentImageIndex
+                      if (!isOpen || isSubmitting) return;
+                      setSelectedFiles((prev) => {
+                        const current = prev[currentImageIndex];
+                        if (!current || current.hasError) return prev;
+                        return prev.map((file, index) =>
+                          index === currentImageIndex
                             ? {
-                                ...f,
+                                ...file,
                                 hasError: true,
                                 errorMessage: "Ошибка загрузки изображения",
                               }
-                            : f,
-                        ),
-                      );
-                      toast.error("Ошибка загрузки изображения");
+                            : file,
+                        );
+                      });
                     }}
                   />
 

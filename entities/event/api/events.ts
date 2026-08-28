@@ -22,13 +22,14 @@ export type CreateEventInput = {
 export type UpdateEventInput = Partial<CreateEventInput>;
 
 export function mapEvent(raw: EventDto & { images?: Array<{ imageUrl: string }> }): EventDto {
-  const imageUrls =
-    raw.imageUrls ??
-    raw.images?.map((image) => image.imageUrl).filter(Boolean) ??
-    [];
+  const nested =
+    raw.images?.map((image) => image.imageUrl).filter(Boolean) ?? [];
+  const fromField = (raw.imageUrls ?? []).filter(Boolean);
+  const imageUrls = fromField.length > 0 ? fromField : nested;
   return {
     ...raw,
     imageUrls,
+    imageUrl: raw.imageUrl || imageUrls[0] || null,
   };
 }
 

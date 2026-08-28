@@ -103,7 +103,7 @@ const AdminPage = () => {
     date: event.date,
     location: event.location,
     description: event.description,
-    imageUrl: getImageUrl(event.imageUrl),
+    imageUrl: getImageUrl(event.imageUrl ?? event.imageUrls?.[0] ?? null),
     imageUrls: event.imageUrls || [],
     link: `/admin/${event.id}`,
    }}
