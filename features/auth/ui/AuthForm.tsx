@@ -15,7 +15,7 @@ import UnderlinedLink from "@/shared/ui/underlinedLink";
 import { notify } from "@/shared/ui/notify";
 import { useState } from "react";
 import { useAuthStore } from "@/shared/lib/auth";
-import { signIn, signUp } from "@/entities/user";
+import { signIn, signUp, resendVerification } from "@/entities/user";
 import { ApiError } from "@/shared/api/http";
 import { cn } from "@/shared/lib/utils";
 import { validateEmail, validatePassword, validateRequiredNamePart } from "@/shared/lib/validation";
@@ -57,12 +57,10 @@ const initialErrors: Record<Field, string> = {
 
 export function AuthForm({
   onForgotPassword,
-  onSignUp,
   onSignIn,
   fillHeight = false,
 }: {
   onForgotPassword?: (email: string) => void;
-  onSignUp?: () => void;
   onSignIn?: () => void;
   fillHeight?: boolean;
 }) {
@@ -71,6 +69,8 @@ export function AuthForm({
   const [loading, setLoading] = useState(false);
   const { setToken } = useAuthStore();
   const [tab, setTab] = useState<AuthTabs>(AuthTabs.signIn);
+  const [pendingEmail, setPendingEmail] = useState("");
+  const [resending, setResending] = useState(false);
 
   const isSignUp = tab === AuthTabs.signUp;
   const { fields } = authTabsConfig[tab];
@@ -112,27 +112,24 @@ export function AuthForm({
 
     setLoading(true);
     try {
-      let token: string;
       if (isSignUp) {
-        token = await signUp({
+        const { email } = await signUp({
           email: form.email,
           password: form.password,
           lastName: form.lastName,
           firstName: form.firstName,
           middleName: form.middleName,
         });
-      } else {
-        token = await signIn(form.email, form.password);
+        setPendingEmail(email);
+        notify.success("Проверьте почту, чтобы подтвердить аккаунт");
+        setForm(initialForm);
+        setErrors(initialErrors);
+        return;
       }
+
+      const token = await signIn(form.email, form.password);
       setToken(token);
-
-      if (isSignUp) {
-        notify.success("Аккаунт создан");
-        onSignUp?.();
-      } else {
-        onSignIn?.();
-      }
-
+      onSignIn?.();
       setForm(initialForm);
       setErrors(initialErrors);
     } catch (err) {
@@ -144,6 +141,60 @@ export function AuthForm({
       setLoading(false);
     }
   };
+
+  const handleResend = async () => {
+    if (!pendingEmail) return;
+    setResending(true);
+    try {
+      await resendVerification(pendingEmail);
+      notify.success("Письмо отправлено. Проверьте почту.");
+    } catch (err) {
+      notify.error(
+        err instanceof ApiError ? err.message : "Не удалось отправить письмо",
+      );
+    } finally {
+      setResending(false);
+    }
+  };
+
+  if (pendingEmail) {
+    return (
+      <div
+        className={cn(
+          "flex w-full flex-col gap-4 py-2",
+          fillHeight && "h-full min-h-0 justify-center",
+        )}
+      >
+        <p>
+          Мы отправили ссылку на{" "}
+          <span className="font-medium break-all">{pendingEmail}</span>.
+        </p>
+        <p className="text-sm text-muted-foreground">
+          Перейдите по ссылке в письме, чтобы подтвердить почту. После этого
+          можно войти и записываться на события.
+        </p>
+        <Button
+          type="button"
+          disabled={resending}
+          onClick={() => void handleResend()}
+          className="h-11 w-full !border-0 shadow-none outline-none ring-0 sm:h-9"
+        >
+          {resending ? "Отправляем…" : "Отправить письмо ещё раз"}
+        </Button>
+        <UnderlinedLink
+          className="self-center dark:text-white"
+          href="#"
+          onClick={(event) => {
+            event.preventDefault();
+            setPendingEmail("");
+            setTab(AuthTabs.signIn);
+          }}
+        >
+          Вернуться ко входу
+        </UnderlinedLink>
+      </div>
+    );
+  }
 
   return (
     <Tabs
@@ -169,32 +220,36 @@ export function AuthForm({
 
       <div
         className={cn(
-          "w-full min-w-0",
-          fillHeight && "flex min-h-0 flex-1 flex-col",
+          "grid w-full min-w-0",
+          fillHeight && "min-h-0 flex-1",
         )}
       >
-        {Object.entries(authTabsConfig).map(([key, config]) => (
+        {Object.entries(authTabsConfig).map(([key, config]) => {
+          const panelIsSignUp = key === AuthTabs.signUp;
+          return (
           <TabsContent
             key={key}
             value={key}
+            forceMount
+            inert={key !== tab || undefined}
             className={cn(
-              "w-full",
-              fillHeight && "flex h-full min-h-0 flex-col",
+              "col-start-1 row-start-1 w-full",
+              "flex min-h-0 flex-col",
+              "data-[state=inactive]:invisible data-[state=inactive]:pointer-events-none",
+              "[&[hidden]]:flex",
+              fillHeight && "h-full",
             )}
           >
             <form
               onSubmit={handleSubmit}
               noValidate
-              className={cn(
-                "flex w-full flex-col",
-                fillHeight && "h-full min-h-0",
-              )}
+              className="flex h-full min-h-0 w-full flex-col"
             >
               <Card
                 variant="transparent"
                 className={cn(
-                  "w-full gap-4 py-4",
-                  fillHeight && "h-full min-h-0 overflow-hidden py-3",
+                  "h-full min-h-0 w-full gap-4 py-4",
+                  fillHeight && "overflow-hidden py-3",
                 )}
               >
                 <CardHeader className="shrink-0 px-0">
@@ -202,12 +257,13 @@ export function AuthForm({
                 </CardHeader>
                 <CardContent
                   className={cn(
-                    "flex-1 space-y-2 px-0",
-                    fillHeight && "min-h-0 overflow-y-auto overscroll-contain pr-4",
+                    "min-h-0 flex-1 space-y-2 px-0",
+                    fillHeight && "overflow-y-auto overscroll-contain pr-4",
                   )}
                 >
                   {config.fields.map((field) => {
-                    if (isSignUp && (field === "lastName" || field === "firstName" || field === "middleName")) {
+                    const fieldId = `${key}-${field}`;
+                    if (panelIsSignUp && (field === "lastName" || field === "firstName" || field === "middleName")) {
                       const labels: Record<string, string> = {
                         lastName: "Фамилия",
                         firstName: "Имя",
@@ -221,17 +277,18 @@ export function AuthForm({
 
                       return (
                         <div key={field} className="space-y-1 mb-4">
-                          <Label htmlFor={field} className="mb-2">
+                          <Label htmlFor={fieldId} className="mb-2">
                             {labels[field]} *
                           </Label>
                           <Input
-                            id={field}
+                            id={fieldId}
                             name={field}
                             type="text"
                             placeholder={placeholders[field]}
                             value={form[field]}
                             onChange={handleChange}
                             required
+                            tabIndex={key === tab ? undefined : -1}
                             className={`${errors[field] ? "border-red-500" : ""}`}
                           />
                           <div>
@@ -247,12 +304,12 @@ export function AuthForm({
 
                     return (
                       <div key={field} className="space-y-1 mb-4">
-                        <Label htmlFor={field} className="mb-2">
+                        <Label htmlFor={fieldId} className="mb-2">
                           {field === "email" ? "Эл. почта" : "Пароль"}
-                          {isSignUp ? " *" : ""}
+                          {panelIsSignUp ? " *" : ""}
                         </Label>
                         <Input
-                          id={field}
+                          id={fieldId}
                           name={field}
                           type={field === "password" ? "password" : "text"}
                           placeholder={
@@ -262,7 +319,8 @@ export function AuthForm({
                           }
                           value={form[field]}
                           onChange={handleChange}
-                          required={isSignUp}
+                          required={panelIsSignUp}
+                          tabIndex={key === tab ? undefined : -1}
                           className={`${errors[field] ? "border-red-500" : ""}`}
                         />
                         <div>
@@ -279,16 +337,17 @@ export function AuthForm({
 
                 <CardFooter
                   className={cn(
-                    "mt-4 flex flex-col items-stretch gap-3 px-0",
-                    fillHeight && "mt-0 shrink-0 border-t border-border pt-3",
+                    "mt-auto flex shrink-0 flex-col items-stretch gap-3 px-0",
+                    fillHeight ? "border-t border-border pt-3" : "mt-4",
                   )}
                 >
                   <Button
                     type="submit"
                     disabled={loading}
+                    tabIndex={key === tab ? undefined : -1}
                     className="h-11 w-full !border-0 shadow-none outline-none ring-0 sm:h-9"
                   >
-                    {isSignUp
+                    {panelIsSignUp
                       ? loading
                         ? "Регистрируем..."
                         : "Зарегистрироваться"
@@ -296,10 +355,11 @@ export function AuthForm({
                         ? "Входим..."
                         : "Войти"}
                   </Button>
-                  {!isSignUp && (
+                  {!panelIsSignUp && (
                     <UnderlinedLink
                       className="self-center dark:text-white"
                       href="#"
+                      tabIndex={key === tab ? undefined : -1}
                       onClick={(event) => {
                         event.preventDefault();
                         onForgotPassword?.(form.email);
@@ -312,7 +372,8 @@ export function AuthForm({
               </Card>
             </form>
           </TabsContent>
-        ))}
+          );
+        })}
       </div>
     </Tabs>
   );

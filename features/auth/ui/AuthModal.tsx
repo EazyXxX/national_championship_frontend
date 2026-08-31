@@ -1,17 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/shared/lib/auth";
 import { Modal } from "@/shared/ui/modal";
 import AuthForm from "./AuthForm";
 import ForgotPasswordDialog from "./ForgotPasswordDialog";
 import { useAuthModalStore } from "../model/authModal.store";
-import { accountHref } from "../model/safeNextPath";
 import { AUTH_DIALOG_CLASS } from "./authDialogClass";
 
 export function AuthModal() {
-  const router = useRouter();
   const isOpen = useAuthModalStore((s) => s.isOpen);
   const title = useAuthModalStore((s) => s.title);
   const close = useAuthModalStore((s) => s.close);
@@ -40,10 +37,6 @@ export function AuthModal() {
             setForgotEmail(email);
             close();
             window.setTimeout(() => setIsForgotOpen(true), 280);
-          }}
-          onSignUp={() => {
-            const next = useAuthModalStore.getState().next;
-            router.push(accountHref(next));
           }}
           onSignIn={() => {
             useAuthModalStore.getState().onSignIn?.();

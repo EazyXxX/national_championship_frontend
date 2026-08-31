@@ -14,7 +14,7 @@ import {
   type EventParticipant,
 } from "@/entities/event";
 import { useMe, usePermissionsStore } from "@/entities/user";
-import { accountHref, useAuthModalStore } from "@/features/auth";
+import { accountHref, useAuthModalStore, VerifyEmailNotice } from "@/features/auth";
 import { EditEventModal, toEventEditInitialData } from "@/features/manage-event";
 import { ApiError } from "@/shared/api/http";
 import { useAsyncResource } from "@/shared/hooks/useAsyncResource";
@@ -100,6 +100,7 @@ const Event = () => {
 
   const currentUserId = me?.id;
   const canManageEvent = Boolean(me?.isAdmin || me?.isSuperAdmin);
+  const emailUnverified = me?.emailVerified === false;
 
   const participants = participantsData ?? [];
 
@@ -267,6 +268,8 @@ const Event = () => {
             Отменить запись
           </Button>
         </>
+      ) : emailUnverified ? (
+        <VerifyEmailNotice email={me?.email ?? ""} compact />
       ) : (
         <Button
           type="button"

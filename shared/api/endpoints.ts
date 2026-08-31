@@ -26,6 +26,8 @@ export const endpoints = {
     signIn: "/auth/sign-in",
     signUp: "/auth/sign-up",
     me: "/auth/me",
+    verifyEmail: "/auth/verify-email",
+    resendVerification: "/auth/resend-verification",
   },
 
   users: {

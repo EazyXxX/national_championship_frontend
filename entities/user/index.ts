@@ -1,4 +1,4 @@
-export { signIn, signUp, getMe } from "./api/auth";
+export { signIn, signUp, verifyEmail, resendVerification, getMe } from "./api/auth";
 export type { SignUpInput, UserProfile } from "./api/auth";
 export {
   getPublicProfile,

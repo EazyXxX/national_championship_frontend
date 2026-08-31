@@ -21,8 +21,8 @@ export async function signIn(email: string, password: string): Promise<string> {
   return res.accessToken;
 }
 
-export async function signUp(input: SignUpInput): Promise<string> {
-  const res = await apiFetch<{ accessToken: string }>(endpoints.auth.signUp, {
+export async function signUp(input: SignUpInput): Promise<{ email: string }> {
+  return apiFetch<{ email: string }>(endpoints.auth.signUp, {
     method: "POST",
     auth: false,
     body: {
@@ -33,7 +33,26 @@ export async function signUp(input: SignUpInput): Promise<string> {
       middleName: input.middleName.trim(),
     },
   });
+}
+
+export async function verifyEmail(token: string): Promise<string> {
+  const res = await apiFetch<{ accessToken: string }>(
+    endpoints.auth.verifyEmail,
+    {
+      method: "POST",
+      auth: false,
+      body: { token },
+    },
+  );
   return res.accessToken;
+}
+
+export async function resendVerification(email: string): Promise<void> {
+  await apiFetch<{ ok: true }>(endpoints.auth.resendVerification, {
+    method: "POST",
+    auth: false,
+    body: { email: email.trim() },
+  });
 }
 
 export async function getMe(): Promise<UserProfile> {

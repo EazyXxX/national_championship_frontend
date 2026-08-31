@@ -7,6 +7,7 @@ export type UserProfile = {
   organization?: string | null;
   gender?: string | null;
   dateOfBirth?: string | null;
+  emailVerified: boolean;
   isSuperAdmin: boolean;
   isAdmin: boolean;
   isJudge: boolean;

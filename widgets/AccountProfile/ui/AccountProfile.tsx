@@ -13,7 +13,7 @@ import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
-import { AuthForm, ForgotPasswordDialog, resolveNextPath, useAuthStore } from "@/features/auth";
+import { AuthForm, ForgotPasswordDialog, resolveNextPath, useAuthStore, VerifyEmailNotice } from "@/features/auth";
 import { ConfirmModal } from "@/shared/ui/confirm-modal";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { formatDate, formatDateTimeRu } from "@/shared/lib/date/formatDate";
@@ -216,6 +216,11 @@ export default function Account() {
               >
                 Вернуться к событию
               </Link>
+            </div>
+          )}
+          {me.emailVerified === false && (
+            <div className="mb-6">
+              <VerifyEmailNotice email={email} />
             </div>
           )}
           <div className="flex items-center gap-6 mb-8 relative">

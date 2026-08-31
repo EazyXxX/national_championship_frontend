@@ -1,36 +1,19 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# National Championship frontend
 
-## Getting Started
+Next.js-приложение чемпионата. Dev-сервер: `npm run dev` → [http://localhost:4001](http://localhost:4001). API — соседний репозиторий `nc_nest_backend` (по умолчанию `http://localhost:3000`, см. `NEXT_PUBLIC_API_BASE_URL`).
 
-First, run the development server:
+## Подтверждение почты
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+Бэкенд подтверждает email сам (Nest + SMTP), не Auth0/Clerk. Подробности и переменные окружения — в README бэкенда.
+
+После `POST /auth/sign-up` токена нет: показывается экран «проверьте почту». Письмо ведёт на:
+
+```
+/verify-email?token=...
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Страница вызывает `POST /auth/verify-email` и сохраняет `accessToken`. Повторная отправка — `POST /auth/resend-verification`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Пока `emailVerified === false`, запись на событие на бэкенде запрещена (403). В кабинете и на странице события показывается баннер с повторной отправкой письма. Войти по паролю до подтверждения можно.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Локально, если SMTP не задан, ссылка пишется в консоль Nest, а не на почту.
