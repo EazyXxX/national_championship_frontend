@@ -13,8 +13,9 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
         "focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring",
         "aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
         "[&::-webkit-contacts-auto-fill-button]:hidden [&::-webkit-credentials-auto-fill-button]:hidden",
-        "[&:-webkit-autofill]:!bg-transparent [&:-webkit-autofill]:!shadow-[inset_0_0_0px_1000px_transparent]",
-        "[&:-webkit-autofill:hover]:!bg-transparent [&:-webkit-autofill:focus]:!bg-transparent [&:-webkit-autofill:active]:!bg-transparent",
+        "[&:-webkit-autofill]:[-webkit-text-fill-color:var(--foreground)] [&:-webkit-autofill]:[caret-color:var(--foreground)]",
+        "[&:-webkit-autofill]:!shadow-[inset_0_0_0_1000px_var(--background)]",
+        "[&:-webkit-autofill:hover]:!shadow-[inset_0_0_0_1000px_var(--background)] [&:-webkit-autofill:focus]:!shadow-[inset_0_0_0_1000px_var(--background)] [&:-webkit-autofill:active]:!shadow-[inset_0_0_0_1000px_var(--background)]",
         className
       )}
       {...props}

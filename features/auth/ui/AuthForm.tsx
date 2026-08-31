@@ -61,7 +61,7 @@ export function AuthForm({
   onSignIn,
   fillHeight = false,
 }: {
-  onForgotPassword?: () => void;
+  onForgotPassword?: (email: string) => void;
   onSignUp?: () => void;
   onSignIn?: () => void;
   fillHeight?: boolean;
@@ -299,7 +299,11 @@ export function AuthForm({
                   {!isSignUp && (
                     <UnderlinedLink
                       className="self-center dark:text-white"
-                      onClick={onForgotPassword}
+                      href="#"
+                      onClick={(event) => {
+                        event.preventDefault();
+                        onForgotPassword?.(form.email);
+                      }}
                     >
                       Забыли пароль?
                     </UnderlinedLink>

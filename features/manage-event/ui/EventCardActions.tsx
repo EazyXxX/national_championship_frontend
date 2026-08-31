@@ -101,10 +101,16 @@ export function EventCardActions({ event, onChanged }: EventCardActionsProps) {
           <Dialog open={isMenuOpen} onOpenChange={setIsMenuOpen}>
             <DialogContent className="!top-auto !right-0 !bottom-0 !left-0 !w-full !max-w-none !translate-x-0 !translate-y-0 rounded-b-none rounded-t-2xl border-x-0 border-b-0 p-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] duration-300 data-[state=closed]:slide-out-to-bottom data-[state=closed]:zoom-out-100 data-[state=open]:slide-in-from-bottom data-[state=open]:zoom-in-100">
               <div
-                className="mx-auto mb-2 h-1 w-10 shrink-0 rounded-full bg-muted-foreground/35"
+                data-sheet-grab
+                className="mx-auto mb-2 flex h-6 w-full shrink-0 touch-none items-center justify-center"
                 aria-hidden
-              />
-              <DialogHeader className="border-b border-border pr-10 pb-4 text-left">
+              >
+                <div className="h-1 w-10 rounded-full bg-muted-foreground/35" />
+              </div>
+              <DialogHeader
+                data-sheet-grab
+                className="border-b border-border pr-10 pb-4 text-left touch-none"
+              >
                 <DialogTitle className="line-clamp-2 text-xl tracking-tight">
                   {event.title}
                 </DialogTitle>

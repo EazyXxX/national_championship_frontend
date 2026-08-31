@@ -34,6 +34,7 @@ export default function Account() {
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const logout = useAuthStore((s) => s.logout);
   const [isForgotOpen, setIsForgotOpen] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState("");
   const [organization, setOrganization] = useState("");
   const [gender, setGender] = useState<"MALE" | "FEMALE" | "">("");
   const [dateOfBirth, setDateOfBirth] = useState<Date | undefined>(undefined);
@@ -129,9 +130,15 @@ export default function Account() {
     return (
       <main className="flex justify-center py-10 px-4">
         <div className="w-full max-w-[550px]">
-          <AuthForm onForgotPassword={() => setIsForgotOpen(true)} />
+          <AuthForm
+            onForgotPassword={(email) => {
+              setForgotEmail(email);
+              setIsForgotOpen(true);
+            }}
+          />
           <ForgotPasswordDialog
             open={isForgotOpen}
+            email={forgotEmail}
             onOpenChange={setIsForgotOpen}
           />
         </div>

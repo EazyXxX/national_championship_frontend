@@ -17,6 +17,7 @@ export function AuthModal() {
   const close = useAuthModalStore((s) => s.close);
   const isAuthorized = useAuthStore((s) => s.isAuthorized);
   const [isForgotOpen, setIsForgotOpen] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState("");
 
   useEffect(() => {
     if (isAuthorized) close();
@@ -35,8 +36,9 @@ export function AuthModal() {
       >
         <AuthForm
           fillHeight
-          onForgotPassword={() => {
+          onForgotPassword={(email) => {
             close();
+            setForgotEmail(email);
             setIsForgotOpen(true);
           }}
           onSignUp={() => {
@@ -48,7 +50,11 @@ export function AuthModal() {
           }}
         />
       </Modal>
-      <ForgotPasswordDialog open={isForgotOpen} onOpenChange={setIsForgotOpen} />
+      <ForgotPasswordDialog
+        open={isForgotOpen}
+        email={forgotEmail}
+        onOpenChange={setIsForgotOpen}
+      />
     </>
   );
 }

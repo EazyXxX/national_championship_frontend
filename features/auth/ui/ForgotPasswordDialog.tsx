@@ -3,19 +3,30 @@
 import { Modal, ModalActions } from "@/shared/ui/modal";
 import { Input } from "@/shared/ui/input";
 import { FieldError } from "@/shared/ui/field-error";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { validateEmail } from "@/shared/lib/validation";
-import { AUTH_DIALOG_CLASS } from "./authDialogClass";
 
 interface ForgotPasswordDialogProps {
   open: boolean;
+  email?: string;
   onOpenChange: (open: boolean) => void;
 }
 
-const ForgotPasswordDialog = ({ open, onOpenChange }: ForgotPasswordDialogProps) => {
-  const [email, setEmail] = useState("");
+const ForgotPasswordDialog = ({
+  open,
+  email: initialEmail = "",
+  onOpenChange,
+}: ForgotPasswordDialogProps) => {
+  const [email, setEmail] = useState(initialEmail);
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    setEmail(initialEmail);
+    setError("");
+    setSubmitted(false);
+  }, [open, initialEmail]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,7 +59,7 @@ const ForgotPasswordDialog = ({ open, onOpenChange }: ForgotPasswordDialogProps)
       onOpenChange={handleOpenChange}
       title="Восстановление пароля"
       description="Введите ваш email, и мы отправим ссылку для восстановления пароля"
-      contentClassName={AUTH_DIALOG_CLASS}
+      contentClassName="w-full sm:max-w-lg"
       footer={
         !submitted ? (
           <ModalActions
@@ -61,13 +72,26 @@ const ForgotPasswordDialog = ({ open, onOpenChange }: ForgotPasswordDialogProps)
       }
     >
       {submitted ? (
-        <div className="py-6 text-center">Инструкция по восстановлению пароля отправлена на указанный e-mail</div>
+        <div className="py-6 text-center">
+          Инструкция по восстановлению пароля отправлена на указанный e-mail
+        </div>
       ) : (
-        <form id="forgot-password-form" onSubmit={handleSubmit} className="space-y-4" noValidate>
+        <form
+          id="forgot-password-form"
+          onSubmit={handleSubmit}
+          className="space-y-4"
+          noValidate
+          autoComplete="off"
+        >
           <div className="space-y-2">
             <Input
+              id="recovery-email"
+              name="recovery-email"
               type="email"
-              autoComplete="email"
+              autoComplete="off"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               placeholder="Ваш e-mail"
               value={email}
               onChange={handleChange}
@@ -81,4 +105,4 @@ const ForgotPasswordDialog = ({ open, onOpenChange }: ForgotPasswordDialogProps)
   );
 };
 
-export default ForgotPasswordDialog; 
+export default ForgotPasswordDialog;

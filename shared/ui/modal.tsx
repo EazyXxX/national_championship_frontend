@@ -115,12 +115,16 @@ export const Modal = ({
         )}
       >
         <div
-          className="mx-auto mb-2 h-1 w-10 shrink-0 rounded-full bg-muted-foreground/35 sm:hidden"
+          data-sheet-grab
+          className="mx-auto mb-2 flex h-6 w-full shrink-0 touch-none items-center justify-center sm:hidden"
           aria-hidden
-        />
+        >
+          <div className="h-1 w-10 rounded-full bg-muted-foreground/35" />
+        </div>
         <DialogHeader
+          data-sheet-grab
           className={cn(
-            "shrink-0 pr-10 text-left",
+            "shrink-0 touch-none pr-10 text-left max-sm:cursor-grab max-sm:active:cursor-grabbing",
             hasBody && "border-b border-border pb-4",
             headerClassName,
           )}
