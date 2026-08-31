@@ -17,6 +17,7 @@ import { useState } from "react";
 import { useAuthStore } from "@/shared/lib/auth";
 import { signIn, signUp } from "@/entities/user";
 import { ApiError } from "@/shared/api/http";
+import { cn } from "@/shared/lib/utils";
 import { validateEmail, validatePassword, validateRequiredNamePart } from "@/shared/lib/validation";
 
 enum AuthTabs {
@@ -58,10 +59,12 @@ export function AuthForm({
   onForgotPassword,
   onSignUp,
   onSignIn,
+  fillHeight = false,
 }: {
   onForgotPassword?: () => void;
   onSignUp?: () => void;
   onSignIn?: () => void;
+  fillHeight?: boolean;
 }) {
   const [form, setForm] = useState<FormData>(initialForm);
   const [errors, setErrors] = useState(initialErrors);
@@ -147,29 +150,62 @@ export function AuthForm({
       defaultValue={AuthTabs.signIn}
       value={tab}
       onValueChange={(val) => setTab(val as AuthTabs)}
-      className="w-full min-w-0"
+      className={cn("w-full min-w-0", fillHeight && "flex h-full min-h-0 flex-col")}
     >
-      <TabsList className="grid w-full grid-cols-2">
-        <TabsTrigger value={AuthTabs.signIn}>Вход</TabsTrigger>
-        <TabsTrigger value={AuthTabs.signUp}>Регистрация</TabsTrigger>
+      <TabsList className="grid h-11 w-full shrink-0 grid-cols-2 bg-muted p-1 sm:h-10">
+        <TabsTrigger
+          value={AuthTabs.signIn}
+          className="border-0 shadow-none data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm dark:data-[state=active]:border-transparent dark:data-[state=active]:bg-background"
+        >
+          Вход
+        </TabsTrigger>
+        <TabsTrigger
+          value={AuthTabs.signUp}
+          className="border-0 shadow-none data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm dark:data-[state=active]:border-transparent dark:data-[state=active]:bg-background"
+        >
+          Регистрация
+        </TabsTrigger>
       </TabsList>
 
-      <div className="w-full min-w-0">
+      <div
+        className={cn(
+          "w-full min-w-0",
+          fillHeight && "flex min-h-0 flex-1 flex-col",
+        )}
+      >
         {Object.entries(authTabsConfig).map(([key, config]) => (
-          <TabsContent key={key} value={key} className="w-full">
+          <TabsContent
+            key={key}
+            value={key}
+            className={cn(
+              "w-full",
+              fillHeight && "flex h-full min-h-0 flex-col",
+            )}
+          >
             <form
               onSubmit={handleSubmit}
               noValidate
-              className="flex w-full flex-col"
+              className={cn(
+                "flex w-full flex-col",
+                fillHeight && "h-full min-h-0",
+              )}
             >
               <Card
                 variant="transparent"
-                className="w-full gap-4 py-4"
+                className={cn(
+                  "w-full gap-4 py-4",
+                  fillHeight && "h-full min-h-0 overflow-hidden py-3",
+                )}
               >
-                <CardHeader className="px-0">
+                <CardHeader className="shrink-0 px-0">
                   <CardDescription>{config.description}</CardDescription>
                 </CardHeader>
-                <CardContent className="flex-1 space-y-2 px-0">
+                <CardContent
+                  className={cn(
+                    "flex-1 space-y-2 px-0",
+                    fillHeight && "min-h-0 overflow-y-auto overscroll-contain pr-4",
+                  )}
+                >
                   {config.fields.map((field) => {
                     if (isSignUp && (field === "lastName" || field === "firstName" || field === "middleName")) {
                       const labels: Record<string, string> = {
@@ -241,8 +277,17 @@ export function AuthForm({
                   })}
                 </CardContent>
 
-                <CardFooter className="mt-4 flex justify-between px-0">
-                  <Button type="submit" disabled={loading}>
+                <CardFooter
+                  className={cn(
+                    "mt-4 flex flex-col items-stretch gap-3 px-0",
+                    fillHeight && "mt-0 shrink-0 border-t border-border pt-3",
+                  )}
+                >
+                  <Button
+                    type="submit"
+                    disabled={loading}
+                    className="h-11 w-full !border-0 shadow-none outline-none ring-0 sm:h-9"
+                  >
                     {isSignUp
                       ? loading
                         ? "Регистрируем..."
@@ -252,7 +297,10 @@ export function AuthForm({
                         : "Войти"}
                   </Button>
                   {!isSignUp && (
-                    <UnderlinedLink className="dark:text-white" onClick={onForgotPassword}>
+                    <UnderlinedLink
+                      className="self-center dark:text-white"
+                      onClick={onForgotPassword}
+                    >
                       Забыли пароль?
                     </UnderlinedLink>
                   )}

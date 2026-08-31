@@ -5,6 +5,7 @@ import { Input } from "@/shared/ui/input";
 import { FieldError } from "@/shared/ui/field-error";
 import { useState } from "react";
 import { validateEmail } from "@/shared/lib/validation";
+import { AUTH_DIALOG_CLASS } from "./authDialogClass";
 
 interface ForgotPasswordDialogProps {
   open: boolean;
@@ -32,20 +33,29 @@ const ForgotPasswordDialog = ({ open, onOpenChange }: ForgotPasswordDialogProps)
     setError("");
   };
 
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen) {
+      setEmail("");
+      setError("");
+      setSubmitted(false);
+    }
+    onOpenChange(nextOpen);
+  };
+
   return (
     <Modal
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={handleOpenChange}
       title="Восстановление пароля"
       description="Введите ваш email, и мы отправим ссылку для восстановления пароля"
-      contentClassName="sm:max-w-[400px]"
+      contentClassName={AUTH_DIALOG_CLASS}
       footer={
         !submitted ? (
           <ModalActions
             confirmLabel="Восстановить"
             confirmType="submit"
             confirmForm="forgot-password-form"
-            onCancel={() => onOpenChange(false)}
+            onCancel={() => handleOpenChange(false)}
           />
         ) : undefined
       }

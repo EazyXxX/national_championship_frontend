@@ -14,9 +14,9 @@ export const EVENT_CARD_SHELL_CLASS =
   `h-full min-h-0 w-full flex-1 gap-0 overflow-hidden ${EVENT_SURFACE_CLASS} py-0 transition-[box-shadow,border-color] duration-200 hover:shadow-[0px_4px_12px_rgba(0,0,0,0.12)] dark:hover:border-white/18 dark:hover:shadow-[0px_8px_24px_rgba(0,0,0,0.5)]`;
 
 export const EVENT_CARD_MEDIA_FRAME_CLASS =
-  "aspect-[600/373] w-full rounded-lg";
+  "aspect-[600/373] w-full rounded-t-lg";
 
-export const EVENT_CARD_BODY_CLASS = "flex min-h-0 flex-1 flex-col px-1 pt-3";
+export const EVENT_CARD_BODY_CLASS = "flex min-h-0 flex-1 flex-col px-1 pt-2.5";
 
 export const EVENT_CARD_TITLE_CLASS =
   "mb-3 line-clamp-2 h-[2lh] text-base font-semibold leading-snug text-foreground";

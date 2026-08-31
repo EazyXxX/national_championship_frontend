@@ -8,6 +8,7 @@ import AuthForm from "./AuthForm";
 import ForgotPasswordDialog from "./ForgotPasswordDialog";
 import { useAuthModalStore } from "../model/authModal.store";
 import { accountHref } from "../model/safeNextPath";
+import { AUTH_DIALOG_CLASS } from "./authDialogClass";
 
 export function AuthModal() {
   const router = useRouter();
@@ -29,9 +30,11 @@ export function AuthModal() {
           if (!open) close();
         }}
         title={title}
-        contentClassName="w-full sm:max-w-lg"
+        contentClassName={AUTH_DIALOG_CLASS}
+        pinEnd
       >
         <AuthForm
+          fillHeight
           onForgotPassword={() => {
             close();
             setIsForgotOpen(true);

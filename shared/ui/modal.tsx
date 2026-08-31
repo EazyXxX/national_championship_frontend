@@ -26,6 +26,8 @@ export interface ModalProps {
   footerClassName?: string;
   trigger?: ReactNode;
   defaultOpen?: boolean;
+  /** Keep children from scrolling so an inner footer can stay pinned. */
+  pinEnd?: boolean;
 }
 
 export type ModalActionsProps = {
@@ -79,6 +81,12 @@ export function ModalActions({
   );
 }
 
+const SHEET_MOBILE_CLASS =
+  "max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:max-h-[min(92dvh,calc(100dvh-env(safe-area-inset-top)))] max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none max-sm:rounded-t-2xl max-sm:border-x-0 max-sm:border-b-0 max-sm:p-4 max-sm:pt-2 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] max-sm:duration-300 max-sm:data-[state=closed]:slide-out-to-bottom max-sm:data-[state=closed]:zoom-out-100 max-sm:data-[state=open]:slide-in-from-bottom max-sm:data-[state=open]:zoom-in-100";
+
+const BODY_SCROLL_CLASS =
+  "overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:rgba(0,0,0,0.35)_transparent] dark:[scrollbar-color:rgba(255,255,255,0.35)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-black/35 dark:[&::-webkit-scrollbar-thumb]:bg-white/35 [&::-webkit-scrollbar-track]:bg-transparent";
+
 export const Modal = ({
   open,
   onOpenChange,
@@ -91,6 +99,7 @@ export const Modal = ({
   footerClassName,
   trigger,
   defaultOpen,
+  pinEnd = false,
 }: ModalProps) => {
   const hasBody = children != null && children !== false;
 
@@ -100,7 +109,7 @@ export const Modal = ({
       <DialogContent
         className={cn(
           "overflow-hidden",
-          "max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:max-h-[min(92dvh,calc(100dvh-env(safe-area-inset-top)))] max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none max-sm:rounded-t-2xl max-sm:border-x-0 max-sm:border-b-0 max-sm:p-4 max-sm:pt-2 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] max-sm:duration-300 max-sm:data-[state=closed]:slide-out-to-bottom max-sm:data-[state=closed]:zoom-out-100 max-sm:data-[state=open]:slide-in-from-bottom max-sm:data-[state=open]:zoom-in-100",
+          SHEET_MOBILE_CLASS,
           "sm:max-h-[min(90dvh,90vh)] sm:p-6",
           contentClassName,
         )}
@@ -120,8 +129,20 @@ export const Modal = ({
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
         {hasBody && (
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:rgba(0,0,0,0.35)_transparent] dark:[scrollbar-color:rgba(255,255,255,0.35)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-black/35 dark:[&::-webkit-scrollbar-thumb]:bg-white/35 [&::-webkit-scrollbar-track]:bg-transparent">
-            <div className="w-full min-w-0 pr-5">{children}</div>
+          <div
+            className={cn(
+              "min-h-0 flex-1",
+              pinEnd ? "flex flex-col overflow-hidden" : BODY_SCROLL_CLASS,
+            )}
+          >
+            <div
+              className={cn(
+                "w-full min-w-0",
+                pinEnd ? "flex h-full min-h-0 flex-col" : "pr-5",
+              )}
+            >
+              {children}
+            </div>
           </div>
         )}
         {footer && (
