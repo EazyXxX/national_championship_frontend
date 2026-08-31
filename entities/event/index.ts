@@ -44,4 +44,8 @@ export {
   EVENT_SURFACE_CLASS,
 } from "./ui/eventCardStyles";
 export { formatEventTitle } from "./lib/formatEventTitle";
+export {
+  isAlreadyRegisteredError,
+  eventRegistrationErrorMessage,
+} from "./lib/registrationError";
 export { withCoverFirst, eventImageSrcs, eventCoverSrc } from "./lib/orderEventGallery";

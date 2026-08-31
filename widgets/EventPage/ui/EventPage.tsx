@@ -7,6 +7,8 @@ import {
   unregisterFromEvent,
   useEvent,
   eventImageSrcs,
+  eventRegistrationErrorMessage,
+  isAlreadyRegisteredError,
   EVENT_PAGE_ROW_CLASS,
   EVENT_PAGE_SURFACE_CLASS,
   type EventParticipant,
@@ -134,13 +136,16 @@ const Event = () => {
       setOptimisticRegistered(null);
       setOptimisticNeedsPayment(null);
     } catch (error) {
+      if (isAlreadyRegisteredError(error)) {
+        setOptimisticRegistered(true);
+        notify.info("Вы уже записаны на это событие");
+        await refetchRegistrationState();
+        setOptimisticRegistered(null);
+        return;
+      }
       setOptimisticRegistered(null);
       setOptimisticNeedsPayment(null);
-      const message =
-        error instanceof ApiError
-          ? error.message
-          : "Не удалось зарегистрироваться на событие.";
-      notify.error(message);
+      notify.error(eventRegistrationErrorMessage(error));
     } finally {
       setIsRegistering(false);
     }

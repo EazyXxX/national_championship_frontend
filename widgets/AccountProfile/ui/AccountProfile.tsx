@@ -140,6 +140,7 @@ export default function Account() {
   }
 
   const { name, email, avatar, createdAt, idDoc } = me;
+  const profileIncomplete = !me.gender?.trim() || !me.dateOfBirth?.trim();
 
   const handleAvatarClick = () => {
     setIsAvatarPopoverOpen(true);
@@ -201,13 +202,10 @@ export default function Account() {
         <div className="bg-white dark:bg-zinc-900 shadow-lg rounded-2xl p-8 w-full max-w-3xl">
           {returnTo && (
             <div className="mb-6 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700 dark:border-gray-700 dark:bg-zinc-800 dark:text-gray-300">
-              <p>
-                Заполните данные профиля. Когда всё будет верно, вернитесь к
-                событию.
-              </p>
+              {profileIncomplete && <p>Заполните данные профиля.</p>}
               <Link
                 href={returnTo}
-                className="mt-2 inline-block text-blue-700 hover:underline dark:text-blue-300"
+                className={`${profileIncomplete ? "mt-2 " : ""}inline-block text-blue-700 hover:underline dark:text-blue-300`}
               >
                 Вернуться к событию
               </Link>
