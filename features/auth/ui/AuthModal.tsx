@@ -37,9 +37,9 @@ export function AuthModal() {
         <AuthForm
           fillHeight
           onForgotPassword={(email) => {
-            close();
             setForgotEmail(email);
-            setIsForgotOpen(true);
+            close();
+            window.setTimeout(() => setIsForgotOpen(true), 280);
           }}
           onSignUp={() => {
             const next = useAuthModalStore.getState().next;

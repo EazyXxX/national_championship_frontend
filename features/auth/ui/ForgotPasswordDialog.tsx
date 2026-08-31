@@ -60,6 +60,7 @@ const ForgotPasswordDialog = ({
       title="Восстановление пароля"
       description="Введите ваш email, и мы отправим ссылку для восстановления пароля"
       contentClassName="w-full sm:max-w-lg"
+      onOpenAutoFocus={(event) => event.preventDefault()}
       footer={
         !submitted ? (
           <ModalActions
@@ -81,20 +82,26 @@ const ForgotPasswordDialog = ({
           onSubmit={handleSubmit}
           className="space-y-4"
           noValidate
-          autoComplete="off"
         >
           <div className="space-y-2">
             <Input
               id="recovery-email"
               name="recovery-email"
-              type="email"
-              autoComplete="off"
+              type="text"
+              inputMode="email"
+              autoComplete="username"
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
               placeholder="Ваш e-mail"
               value={email}
               onChange={handleChange}
+              onFocus={(event) => {
+                const target = event.currentTarget;
+                window.setTimeout(() => {
+                  target.scrollIntoView({ block: "center", behavior: "smooth" });
+                }, 350);
+              }}
               aria-invalid={Boolean(error)}
             />
             <FieldError>{error}</FieldError>

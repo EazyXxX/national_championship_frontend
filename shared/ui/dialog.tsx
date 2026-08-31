@@ -8,6 +8,28 @@ import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
 import { useSheetDragDismiss } from "@/shared/hooks/useSheetDragDismiss";
 import { cn } from "@/shared/lib/utils";
 
+const SheetGrabContext = React.createContext<
+  ReturnType<typeof useSheetDragDismiss>["grabProps"] | null
+>(null);
+
+function SheetGrab({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<"div">) {
+  const grabProps = React.useContext(SheetGrabContext);
+  return (
+    <div
+      data-sheet-grab
+      className={className}
+      {...grabProps}
+      {...props}
+    >
+      {children}
+    </div>
+  );
+}
+
 function Dialog({
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Root>) {
@@ -52,10 +74,6 @@ function DialogContent({
   className,
   children,
   style,
-  onPointerDown,
-  onPointerMove,
-  onPointerUp,
-  onPointerCancel,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content>) {
   const closeRef = React.useRef<HTMLButtonElement>(null);
@@ -72,29 +90,16 @@ function DialogContent({
         data-slot="dialog-content"
         {...props}
         style={{ ...style, ...drag.sheetStyle }}
-        onPointerDown={(event) => {
-          onPointerDown?.(event);
-          drag.onPointerDown(event);
-        }}
-        onPointerMove={(event) => {
-          onPointerMove?.(event);
-          drag.onPointerMove(event);
-        }}
-        onPointerUp={(event) => {
-          onPointerUp?.(event);
-          drag.onPointerUp(event);
-        }}
-        onPointerCancel={(event) => {
-          onPointerCancel?.(event);
-          drag.onPointerCancel(event);
-        }}
         className={cn(
           "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 flex h-auto w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] flex-col gap-4 rounded-lg border p-6 shadow-lg duration-200 sm:max-w-lg",
+          "max-sm:translate-none",
           drag.isDragging && "max-sm:duration-0",
           className,
         )}
       >
-        {children}
+        <SheetGrabContext.Provider value={isMobile ? drag.grabProps : null}>
+          {children}
+        </SheetGrabContext.Provider>
         <DialogPrimitive.Close
           ref={closeRef}
           className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none cursor-pointer [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
@@ -108,10 +113,17 @@ function DialogContent({
 }
 
 function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
+  const grabProps = React.useContext(SheetGrabContext);
   return (
     <div
       data-slot="dialog-header"
-      className={cn("flex flex-col gap-2 text-center sm:text-left", className)}
+      data-sheet-grab={grabProps ? "" : undefined}
+      className={cn(
+        "flex flex-col gap-2 text-center sm:text-left",
+        grabProps && "max-sm:touch-none max-sm:cursor-grab max-sm:active:cursor-grabbing",
+        className,
+      )}
+      {...grabProps}
       {...props}
     />
   );
@@ -167,4 +179,5 @@ export {
   DialogPortal,
   DialogTitle,
   DialogTrigger,
+  SheetGrab,
 };

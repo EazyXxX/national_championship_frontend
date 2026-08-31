@@ -5,6 +5,13 @@ import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 
 const DISMISS_PX = 96;
 
+type GrabProps = {
+  onPointerDown: (event: ReactPointerEvent<HTMLElement>) => void;
+  onPointerMove: (event: ReactPointerEvent<HTMLElement>) => void;
+  onPointerUp: (event: ReactPointerEvent<HTMLElement>) => void;
+  onPointerCancel: (event: ReactPointerEvent<HTMLElement>) => void;
+};
+
 export function useSheetDragDismiss(options: {
   enabled: boolean;
   onDismiss: () => void;
@@ -28,10 +35,6 @@ export function useSheetDragDismiss(options: {
   const onPointerDown = useCallback(
     (event: ReactPointerEvent<HTMLElement>) => {
       if (!enabled || event.button !== 0) return;
-      const target = event.target;
-      if (!(target instanceof Element)) return;
-      if (!target.closest("[data-sheet-grab]")) return;
-
       dragging.current = true;
       startY.current = event.clientY;
       setIsDragging(true);
@@ -61,6 +64,13 @@ export function useSheetDragDismiss(options: {
     [onDismiss],
   );
 
+  const grabProps: GrabProps = {
+    onPointerDown,
+    onPointerMove,
+    onPointerUp,
+    onPointerCancel: onPointerUp,
+  };
+
   const sheetStyle: CSSProperties | undefined =
     enabled && offset > 0
       ? { translate: `0 ${offset}px`, transition: "none" }
@@ -71,9 +81,6 @@ export function useSheetDragDismiss(options: {
   return {
     isDragging,
     sheetStyle,
-    onPointerDown,
-    onPointerMove,
-    onPointerUp,
-    onPointerCancel: onPointerUp,
+    grabProps,
   };
 }

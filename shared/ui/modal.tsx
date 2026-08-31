@@ -12,6 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  SheetGrab,
 } from "@/shared/ui/dialog";
 
 export interface ModalProps {
@@ -28,6 +29,7 @@ export interface ModalProps {
   defaultOpen?: boolean;
   /** Keep children from scrolling so an inner footer can stay pinned. */
   pinEnd?: boolean;
+  onOpenAutoFocus?: (event: Event) => void;
 }
 
 export type ModalActionsProps = {
@@ -82,7 +84,7 @@ export function ModalActions({
 }
 
 const SHEET_MOBILE_CLASS =
-  "max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:max-h-[min(92dvh,calc(100dvh-env(safe-area-inset-top)))] max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none max-sm:rounded-t-2xl max-sm:border-x-0 max-sm:border-b-0 max-sm:p-4 max-sm:pt-2 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] max-sm:duration-300 max-sm:data-[state=closed]:slide-out-to-bottom max-sm:data-[state=closed]:zoom-out-100 max-sm:data-[state=open]:slide-in-from-bottom max-sm:data-[state=open]:zoom-in-100";
+  "max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:max-h-[min(92dvh,calc(100dvh-env(safe-area-inset-top)))] max-sm:w-full max-sm:max-w-none max-sm:translate-none max-sm:rounded-b-none max-sm:rounded-t-2xl max-sm:border-x-0 max-sm:border-b-0 max-sm:p-4 max-sm:pt-2 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] max-sm:duration-300 max-sm:data-[state=closed]:slide-out-to-bottom max-sm:data-[state=closed]:zoom-out-100 max-sm:data-[state=open]:slide-in-from-bottom max-sm:data-[state=open]:zoom-in-100";
 
 const BODY_SCROLL_CLASS =
   "overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:rgba(0,0,0,0.35)_transparent] dark:[scrollbar-color:rgba(255,255,255,0.35)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-black/35 dark:[&::-webkit-scrollbar-thumb]:bg-white/35 [&::-webkit-scrollbar-track]:bg-transparent";
@@ -100,6 +102,7 @@ export const Modal = ({
   trigger,
   defaultOpen,
   pinEnd = false,
+  onOpenAutoFocus,
 }: ModalProps) => {
   const hasBody = children != null && children !== false;
 
@@ -107,6 +110,7 @@ export const Modal = ({
     <Dialog open={open} onOpenChange={onOpenChange} defaultOpen={defaultOpen}>
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
       <DialogContent
+        onOpenAutoFocus={onOpenAutoFocus}
         className={cn(
           "overflow-hidden",
           SHEET_MOBILE_CLASS,
@@ -114,17 +118,15 @@ export const Modal = ({
           contentClassName,
         )}
       >
-        <div
-          data-sheet-grab
-          className="mx-auto mb-2 flex h-6 w-full shrink-0 touch-none items-center justify-center sm:hidden"
+        <SheetGrab
           aria-hidden
+          className="mx-auto mb-2 flex h-6 w-full shrink-0 items-center justify-center sm:hidden"
         >
           <div className="h-1 w-10 rounded-full bg-muted-foreground/35" />
-        </div>
+        </SheetGrab>
         <DialogHeader
-          data-sheet-grab
           className={cn(
-            "shrink-0 touch-none pr-10 text-left max-sm:cursor-grab max-sm:active:cursor-grabbing",
+            "shrink-0 pr-10 text-left",
             hasBody && "border-b border-border pb-4",
             headerClassName,
           )}

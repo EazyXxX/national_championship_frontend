@@ -9,6 +9,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  SheetGrab,
 } from "@/shared/ui/dialog";
 import { MEDIA_CONTROL_CLASS } from "@/shared/ui/media-frame";
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
@@ -99,18 +100,11 @@ export function EventCardActions({ event, onChanged }: EventCardActionsProps) {
             <MoreHorizontal className="h-4 w-4" />
           </Button>
           <Dialog open={isMenuOpen} onOpenChange={setIsMenuOpen}>
-            <DialogContent className="!top-auto !right-0 !bottom-0 !left-0 !w-full !max-w-none !translate-x-0 !translate-y-0 rounded-b-none rounded-t-2xl border-x-0 border-b-0 p-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] duration-300 data-[state=closed]:slide-out-to-bottom data-[state=closed]:zoom-out-100 data-[state=open]:slide-in-from-bottom data-[state=open]:zoom-in-100">
-              <div
-                data-sheet-grab
-                className="mx-auto mb-2 flex h-6 w-full shrink-0 touch-none items-center justify-center"
-                aria-hidden
-              >
+            <DialogContent className="!top-auto !right-0 !bottom-0 !left-0 !w-full !max-w-none !translate-none rounded-b-none rounded-t-2xl border-x-0 border-b-0 p-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] duration-300 data-[state=closed]:slide-out-to-bottom data-[state=closed]:zoom-out-100 data-[state=open]:slide-in-from-bottom data-[state=open]:zoom-in-100">
+              <SheetGrab className="mx-auto mb-2 flex h-6 w-full shrink-0 items-center justify-center">
                 <div className="h-1 w-10 rounded-full bg-muted-foreground/35" />
-              </div>
-              <DialogHeader
-                data-sheet-grab
-                className="border-b border-border pr-10 pb-4 text-left touch-none"
-              >
+              </SheetGrab>
+              <DialogHeader className="border-b border-border pr-10 pb-4 text-left">
                 <DialogTitle className="line-clamp-2 text-xl tracking-tight">
                   {event.title}
                 </DialogTitle>
