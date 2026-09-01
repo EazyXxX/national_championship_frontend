@@ -287,12 +287,12 @@ export const EditEventModal = ({
         </div>
         <div className="space-y-2">
           <Label htmlFor="date" required>
-            Дата
+            Дата и время
           </Label>
           <DateTimePicker
             date={formData.date}
             onSelect={(date) => setFormData({ ...formData, date: date })}
-            placeholder="Выберите дату и время события"
+            placeholder="Выберите дату события"
           />
         </div>
         <div className="space-y-2">

@@ -204,7 +204,7 @@ function Calendar({
             defaultClassNames.outside,
           ),
           disabled: cn("text-muted-foreground", defaultClassNames.disabled),
-          hidden: cn("invisible", defaultClassNames.hidden),
+          hidden: "invisible pointer-events-none",
           ...classNames,
         }}
         components={{
@@ -286,7 +286,7 @@ function CalendarDayButton({
         isWeekend && !modifiers.selected && "text-red-600/80 dark:text-red-400/85",
         modifiers.today &&
           !modifiers.selected &&
-          "bg-white/10 font-medium text-white",
+          "bg-accent font-medium text-foreground",
         modifiers.selected &&
           "!bg-[var(--main-red)] text-white hover:!bg-[var(--main-red)] hover:!text-white",
         modifiers.outside &&

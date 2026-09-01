@@ -292,7 +292,11 @@ export function AuthForm({
       setErrors(initialErrors);
     } catch (err) {
       const description =
-        err instanceof ApiError ? err.message : "Проверьте введённые данные и попробуйте снова";
+        err instanceof ApiError && (err.status === 401 || err.message === "Invalid credentials")
+          ? "Неверный email или пароль"
+          : err instanceof ApiError
+            ? err.message
+            : "Проверьте введённые данные и попробуйте снова";
       notify.error(description);
       console.error(err);
     } finally {

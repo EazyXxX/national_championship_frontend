@@ -171,11 +171,11 @@ export const CreateEventModal = ({
             name="date"
             render={({ field, fieldState }) => (
               <FormItem className="gap-1.5">
-                <FormLabel required>Дата</FormLabel>
+                <FormLabel required>Дата и время</FormLabel>
                 <DateTimePicker
                   date={field.value}
                   onSelect={field.onChange}
-                  placeholder="Выберите дату и время события"
+                  placeholder="Выберите дату события"
                   minDate={startOfTomorrow()}
                   error={!!fieldState.error}
                 />
