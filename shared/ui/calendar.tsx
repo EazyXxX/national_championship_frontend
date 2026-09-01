@@ -103,10 +103,10 @@ function CustomCaption(props: MonthCaptionProps) {
           value={currentMonthIndex.toString()}
           onValueChange={handleMonthChange}
         >
-          <SelectTrigger className="h-8 flex-1">
+          <SelectTrigger className="h-8 w-full min-w-0 flex-1">
             <SelectValue>{months[currentMonthIndex]}</SelectValue>
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className="min-w-[var(--radix-select-trigger-width)]">
             {months.map((month, index) => (
               <SelectItem
                 key={index}
@@ -123,10 +123,10 @@ function CustomCaption(props: MonthCaptionProps) {
           value={currentYear.toString()}
           onValueChange={handleYearChange}
         >
-          <SelectTrigger className="h-8 w-[100px]">
+          <SelectTrigger className="h-8 w-[6.5rem] shrink-0">
             <SelectValue>{currentYear}</SelectValue>
           </SelectTrigger>
-          <SelectContent className="max-h-[200px]">
+          <SelectContent className="max-h-60 min-w-[var(--radix-select-trigger-width)]">
             {years.map((year) => (
               <SelectItem key={year} value={year.toString()}>
                 {year}
@@ -173,8 +173,8 @@ function Calendar({
           className,
         )}
         classNames={{
-          root: cn("w-full h-full", defaultClassNames.root),
-          months: cn("relative flex flex-col gap-4 md:flex-row", defaultClassNames.months),
+          root: cn("w-full", defaultClassNames.root),
+          months: cn("relative flex w-full flex-col", defaultClassNames.months),
           month: cn("flex w-full flex-col gap-2", defaultClassNames.month),
           nav: cn("hidden", defaultClassNames.nav),
           button_previous: cn("hidden", defaultClassNames.button_previous),
@@ -183,14 +183,17 @@ function Calendar({
             "flex h-auto w-full items-center justify-center",
             defaultClassNames.month_caption,
           ),
-          table: "w-full border-collapse",
-          weekdays: cn("flex", defaultClassNames.weekdays),
+          month_grid: cn("w-full table-fixed border-collapse", defaultClassNames.month_grid),
+          weekdays: cn("w-full", defaultClassNames.weekdays),
           weekday: cn(
-            "text-muted-foreground flex-1 select-none rounded-md text-sm font-medium",
+            "text-muted-foreground h-8 w-[14.2857%] select-none text-center text-sm font-medium",
+            "[&:nth-child(6)]:text-red-600/80 dark:[&:nth-child(6)]:text-red-400/80",
+            "[&:nth-child(7)]:text-red-600/80 dark:[&:nth-child(7)]:text-red-400/80",
             defaultClassNames.weekday,
           ),
-          week: cn("flex w-full", defaultClassNames.week),
-          day: "relative flex h-9 w-9 items-center justify-center p-0 text-center select-none overflow-visible",
+          weeks: cn("w-full", defaultClassNames.weeks),
+          week: cn("w-full", defaultClassNames.week),
+          day: "relative h-9 w-[14.2857%] p-0 text-center align-middle",
           selected: "bg-transparent",
           range_start: cn("rounded-l-md", defaultClassNames.range_start),
           range_middle: cn("rounded-none", defaultClassNames.range_middle),
@@ -262,10 +265,11 @@ function CalendarDayButton({
   modifiers,
   ...props
 }: React.ComponentProps<typeof DayButton>) {
+  const isWeekend = day.date.getDay() === 0 || day.date.getDay() === 6
+
   return (
     <Button
       variant="ghost"
-      size="icon"
       data-day={day.date.toLocaleDateString()}
       data-selected-single={
         modifiers.selected &&
@@ -275,16 +279,21 @@ function CalendarDayButton({
       }
       data-today={modifiers.today || undefined}
       className={cn(
-        "box-border h-8 w-8 rounded-md border-0 font-normal text-foreground shadow-none ring-0 outline-none",
+        "mx-auto box-border size-8 rounded-md border-0 p-0 font-normal text-foreground shadow-none ring-0 outline-none",
         "hover:!bg-[color-mix(in_oklch,var(--main-red)_78%,white)] hover:!text-white",
         "focus-visible:border-0 focus-visible:ring-0 focus-visible:ring-offset-0",
         "transition-colors duration-150",
+        isWeekend && !modifiers.selected && "text-red-600/80 dark:text-red-400/85",
         modifiers.today &&
           !modifiers.selected &&
           "bg-white/10 font-medium text-white",
         modifiers.selected &&
           "!bg-[var(--main-red)] text-white hover:!bg-[var(--main-red)] hover:!text-white",
-        modifiers.outside && !modifiers.selected && "text-muted-foreground/50",
+        modifiers.outside &&
+          !modifiers.selected &&
+          (isWeekend
+            ? "text-red-600/35 dark:text-red-400/35"
+            : "text-muted-foreground/50"),
         modifiers.disabled &&
           "pointer-events-none text-muted-foreground/30 opacity-100 hover:!bg-transparent",
         className,

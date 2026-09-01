@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { AuthForm, ForgotPasswordDialog, resolveNextPath, useAuthStore, VerifyEmailNotice } from "@/features/auth";
 import { ConfirmModal } from "@/shared/ui/confirm-modal";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
-import { formatDate, formatDateTimeRu } from "@/shared/lib/date/formatDate";
+import { formatDateTimeRu } from "@/shared/lib/date/formatDate";
 import { normalizeMediaUrl } from "@/shared/config/api";
 import {
   getMyEventRegistrations,
@@ -120,15 +120,15 @@ export default function Account() {
 
   if (loading && !me) {
     return (
-      <main className="flex justify-center items-center min-h-[50vh]">
+      <main className="flex min-h-[50vh] items-center justify-center px-4">
         <Loader size="lg" label="Загрузка профиля..." />
       </main>
     );
   }
-  if (error) return <main>Ошибка: {error.message}</main>;
+  if (error) return <main className="px-4 py-6">Ошибка: {error.message}</main>;
   if (!me) {
     return (
-      <main className="flex justify-center py-10 px-4">
+      <main className="flex justify-center px-4 py-6 sm:px-6 sm:py-10">
         <div className="w-full max-w-[550px]">
           <AuthForm
             onForgotPassword={(email) => {
@@ -146,7 +146,7 @@ export default function Account() {
     );
   }
 
-  const { name, email, avatar, createdAt, idDoc } = me;
+  const { name, email, avatar, idDoc } = me;
   const profileIncomplete = !me.gender?.trim() || !me.dateOfBirth?.trim();
 
   const handleAvatarClick = () => {
@@ -204,26 +204,26 @@ export default function Account() {
   };
 
   return (
-    <main className="p-10 flex justify-center">
-      <div>
-        <div className="bg-white dark:bg-zinc-900 shadow-lg rounded-2xl p-8 w-full max-w-3xl">
-          {me.emailVerified === false && (
-            <div className="mb-6">
-              <VerifyEmailNotice email={email} />
-            </div>
-          )}
-          {returnTo && me.emailVerified && (
-            <div className="mb-6 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700 dark:border-gray-700 dark:bg-zinc-800 dark:text-gray-300">
-              {profileIncomplete && <p>Заполните данные профиля.</p>}
+    <main className="flex justify-center px-4 py-6 sm:px-6 sm:py-8 lg:p-10">
+      <div className="w-full max-w-3xl space-y-6 sm:space-y-8">
+        {me.emailVerified === false && (
+          <VerifyEmailNotice email={email} />
+        )}
+        {me.emailVerified && (profileIncomplete || returnTo) && (
+          <div className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700 dark:border-gray-700 dark:bg-zinc-800 dark:text-gray-300">
+            {profileIncomplete && <p>Заполните данные профиля.</p>}
+            {returnTo && (
               <Link
                 href={returnTo}
                 className={`${profileIncomplete ? "mt-2 " : ""}inline-block text-blue-700 hover:underline dark:text-blue-300`}
               >
                 Вернуться к событию
               </Link>
-            </div>
-          )}
-          <div className="flex items-center gap-6 mb-8 relative">
+            )}
+          </div>
+        )}
+        <div className="rounded-xl bg-white p-4 shadow-lg dark:bg-zinc-900 sm:rounded-2xl sm:p-6 lg:p-8">
+          <div className="relative mb-6 flex items-center gap-4 sm:mb-8 sm:gap-6">
             <input
               type="file"
               accept="image/*"
@@ -234,7 +234,7 @@ export default function Account() {
             <Popover open={isAvatarPopoverOpen} onOpenChange={setIsAvatarPopoverOpen}>
               <PopoverTrigger asChild>
                 <div
-                  className="relative cursor-pointer group w-24 h-24"
+                  className="relative h-16 w-16 shrink-0 cursor-pointer group sm:h-24 sm:w-24"
                   onClick={handleAvatarClick}
                   onMouseEnter={() => setIsHovering(true)}
                   onMouseLeave={() => setIsHovering(false)}
@@ -247,13 +247,13 @@ export default function Account() {
                       className="rounded-full object-cover"
                     />
                   ) : (
-                    <div className="w-full h-full rounded-full bg-gray-300 dark:bg-zinc-700 flex items-center justify-center">
-                      <User className="w-12 h-12 text-white opacity-80" />
+                    <div className="flex h-full w-full items-center justify-center rounded-full bg-gray-300 dark:bg-zinc-700">
+                      <User className="h-8 w-8 text-white opacity-80 sm:h-12 sm:w-12" />
                     </div>
                   )}
                   {(isHovering || isAvatarPopoverOpen) && (
-                    <div className="absolute inset-0 bg-black bg-opacity-40 rounded-full flex items-center justify-center">
-                      <Pencil className="text-white w-6 h-6" />
+                    <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40">
+                      <Pencil className="h-5 w-5 text-white sm:h-6 sm:w-6" />
                     </div>
                   )}
                 </div>
@@ -271,7 +271,7 @@ export default function Account() {
                   {avatar && (
                     <Button
                       variant="ghost"
-                      className="justify-start gap-2 text-red-600 hover:text-red-700 hover:bg-red-50"
+                      className="justify-start gap-2 text-red-600 hover:bg-red-50 hover:text-red-700"
                       onClick={handleDeleteAvatar}
                     >
                       <Trash2 className="h-4 w-4" />
@@ -281,34 +281,30 @@ export default function Account() {
                 </div>
               </PopoverContent>
             </Popover>
-            <div>
-              <h1 className="text-2xl font-bold">{name}</h1>
-              <p className="text-gray-500 dark:text-gray-400">{email}</p>
+            <div className="min-w-0">
+              <h1 className="text-xl font-bold break-words sm:text-2xl">{name}</h1>
+              <p className="break-all text-sm text-gray-500 dark:text-gray-400 sm:text-base">{email}</p>
             </div>
           </div>
-          <div className="space-y-4 text-gray-700 dark:text-gray-300">
-            <div className="flex justify-between">
-              <span className="font-semibold">Дата регистрации:</span>
-              <span>{formatDate(createdAt, { day: "2-digit", month: "2-digit", year: "numeric" })}</span>
+          <div className="space-y-5 border-t border-gray-200 pt-6 text-gray-700 dark:border-gray-700 dark:text-gray-300">
+            <div>
+              <Label htmlFor="organization" className="mb-2">Организация</Label>
+              <Input
+                id="organization"
+                value={organization}
+                onChange={(e) => setOrganization(e.target.value)}
+                placeholder="Название организации/клуба"
+                className="mt-1"
+              />
             </div>
-            <div className="space-y-4 pt-4 border-t border-gray-200 dark:border-gray-700">
-              <div>
-                <Label htmlFor="organization" className="mb-2">Организация</Label>
-                <Input
-                  id="organization"
-                  value={organization}
-                  onChange={(e) => setOrganization(e.target.value)}
-                  placeholder="Название организации/клуба"
-                  className="mt-1"
-                />
-              </div>
-              <div>
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <div className="min-w-0">
                 <Label htmlFor="gender" className="mb-2">Пол</Label>
                 <Select
                   value={gender}
                   onValueChange={(value) => setGender(value as "MALE" | "FEMALE" | "")}
                 >
-                  <SelectTrigger className="mt-1">
+                  <SelectTrigger id="gender" className="mt-1 w-full">
                     <SelectValue placeholder="Выберите пол" />
                   </SelectTrigger>
                   <SelectContent>
@@ -317,9 +313,10 @@ export default function Account() {
                   </SelectContent>
                 </Select>
               </div>
-              <div>
+              <div className="min-w-0">
                 <Label htmlFor="dateOfBirth" className="mb-2">Дата рождения</Label>
                 <DatePicker
+                  id="dateOfBirth"
                   date={dateOfBirth}
                   onSelect={(date) => {
                     startTransition(() => {
@@ -330,27 +327,28 @@ export default function Account() {
                   className="mt-1"
                 />
               </div>
+            </div>
+            <div className="flex flex-col gap-3 pt-2">
               <Button
-                variant="sameOutline"
                 onClick={handleSaveProfile}
-                className="mt-2 disabled:cursor-not-allowed"
+                className="h-11 w-full !border-0 bg-zinc-900 text-white shadow-none outline-none ring-0 hover:bg-zinc-800 disabled:cursor-not-allowed dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200 sm:h-9"
                 disabled={!hasChanges}
               >
                 Сохранить изменения
               </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setIsLogoutModalOpen(true)}
+                className="h-auto self-center px-0 text-sm font-normal text-red-600 hover:bg-transparent hover:text-red-700 hover:underline dark:text-red-400 dark:hover:bg-transparent dark:hover:text-red-300"
+              >
+                Выйти из учётной записи
+              </Button>
             </div>
           </div>
-          <Button
-            onClick={() => setIsLogoutModalOpen(true)}
-            variant='destructive'
-            className="mt-8 ml-auto block"
-          >
-            Выйти из учётной записи
-          </Button>
         </div>
-        {/* Мои регистрации */}
-        <div className="bg-white dark:bg-zinc-900 shadow-lg rounded-2xl p-8 w-full max-w-3xl mt-8">
-          <h2 className="text-xl font-bold mb-6">Мои регистрации:</h2>
+        <div className="rounded-xl bg-white p-4 shadow-lg dark:bg-zinc-900 sm:rounded-2xl sm:p-6 lg:p-8">
+          <h2 className="mb-3 text-lg font-bold sm:text-xl">Мои регистрации:</h2>
           {registrations === undefined ? (
             <div className="flex justify-center py-4">
               <Loader size="md" label="Загрузка регистраций..." />
@@ -366,12 +364,12 @@ export default function Account() {
                     key={reg.id}
                     className="group py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-2 rounded-lg transition bg-transparent hover:bg-blue-50/70 dark:hover:bg-blue-950/40 cursor-pointer"
                   >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <Calendar className="w-5 h-5 text-blue-500 shrink-0" />
+                    <div className="flex min-w-0 items-center gap-3">
+                      <Calendar className="h-5 w-5 shrink-0 text-blue-500" />
                       {(() => {
                         const { date, time } = formatDateTimeRu(reg.event.date ?? "");
                         return (
-                          <span className="flex flex-col items-center justify-center bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 text-xs font-semibold px-2 py-1 rounded mr-2 min-h-[2.5em] text-center align-middle leading-tight">
+                          <span className="mr-0 flex min-h-[2.5em] shrink-0 flex-col items-center justify-center rounded bg-blue-100 px-2 py-1 text-center text-xs font-semibold leading-tight text-blue-800 dark:bg-blue-900 dark:text-blue-200 sm:mr-2">
                             <span>{date}</span>
                             <span>{time}</span>
                           </span>
@@ -379,16 +377,15 @@ export default function Account() {
                       })()}
                       <a
                         href={`/events/${reg.event.id}`}
-                        className="break-words whitespace-pre-line text-lg font-semibold text-blue-700 dark:text-blue-300 group-hover:underline"
-                        style={{ wordBreak: 'break-word', maxWidth: '100%' }}
+                        className="min-w-0 break-words text-base font-semibold text-blue-700 group-hover:underline dark:text-blue-300 sm:text-lg"
                         title={reg.event.title}
                       >
                         {reg.event.title}
                       </a>
                     </div>
-                    <div className="flex items-center gap-2 text-gray-500 dark:text-gray-400 text-sm mt-1 sm:mt-0">
-                      <MapPin className="w-4 h-4 text-green-500" />
-                      <span className="truncate max-w-[180px]" title={reg.event.location}>{reg.event.location}</span>
+                    <div className="flex min-w-0 items-center gap-2 text-sm text-gray-500 dark:text-gray-400 sm:mt-0">
+                      <MapPin className="h-4 w-4 shrink-0 text-green-500" />
+                      <span className="truncate" title={reg.event.location}>{reg.event.location}</span>
                     </div>
                   </li>
                 );

@@ -5,10 +5,12 @@ import { format, parse, isValid } from "date-fns"
 import { ru } from "date-fns/locale"
 import { Calendar as CalendarIcon } from "lucide-react"
 
+import { useMediaQuery } from "@/shared/hooks/useMediaQuery"
 import { cn } from "@/shared/lib/utils"
 import { Button } from "@/shared/ui/button"
 import { Calendar } from "@/shared/ui/calendar"
 import { Input } from "@/shared/ui/input"
+import { Modal, ModalActions } from "@/shared/ui/modal"
 import {
   Popover,
   PopoverContent,
@@ -22,6 +24,7 @@ interface DatePickerProps {
   className?: string
   disabled?: boolean
   error?: boolean
+  id?: string
 }
 
 export function DatePicker({
@@ -31,18 +34,18 @@ export function DatePicker({
   className,
   disabled = false,
   error = false,
+  id,
 }: DatePickerProps) {
+  const isDesktop = useMediaQuery("(min-width: 640px)")
   const [open, setOpen] = React.useState(false)
   const [inputValue, setInputValue] = React.useState("")
   const [tempSelectedDate, setTempSelectedDate] = React.useState<Date | undefined>(date)
 
-  // Используем ref для хранения последнего значения date, чтобы избежать лишних обновлений
   const dateRef = React.useRef(date)
   React.useEffect(() => {
     dateRef.current = date
   }, [date])
 
-  // Обновляем inputValue при изменении date
   React.useEffect(() => {
     if (date) {
       setInputValue(format(date, "dd.MM.yyyy", { locale: ru }))
@@ -51,7 +54,6 @@ export function DatePicker({
     }
   }, [date])
 
-  // Синхронизируем tempSelectedDate с date только при открытии popover
   React.useEffect(() => {
     if (open) {
       setTempSelectedDate(dateRef.current)
@@ -62,7 +64,6 @@ export function DatePicker({
     const value = e.target.value
     setInputValue(value)
 
-    // Пытаемся распарсить дату в формате dd.MM.yyyy
     const parsedDate = parse(value, "dd.MM.yyyy", new Date(), { locale: ru })
 
     if (isValid(parsedDate) && value.length === 10) {
@@ -73,32 +74,21 @@ export function DatePicker({
   }
 
   const handleInputBlur = () => {
-    // При потере фокуса проверяем и форматируем дату
     if (inputValue && inputValue.length > 0) {
       const parsedDate = parse(inputValue, "dd.MM.yyyy", new Date(), { locale: ru })
       if (isValid(parsedDate)) {
         setInputValue(format(parsedDate, "dd.MM.yyyy", { locale: ru }))
         onSelect?.(parsedDate)
+      } else if (date) {
+        setInputValue(format(date, "dd.MM.yyyy", { locale: ru }))
       } else {
-        // Если невалидная дата, возвращаем к последней валидной
-        if (date) {
-          setInputValue(format(date, "dd.MM.yyyy", { locale: ru }))
-        } else {
-          setInputValue("")
-        }
+        setInputValue("")
       }
     }
   }
 
-  // Мемоизируем обработчик выбора даты для избежания лишних ре-рендеров
-  // Используем прямой вызов setState без дополнительных оберток
   const handleDateSelect = useCallback((newDate: Date | undefined) => {
-    // Прямое обновление состояния - React должен обработать это синхронно
-    if (newDate) {
-      setTempSelectedDate(newDate)
-    } else {
-      setTempSelectedDate(undefined)
-    }
+    setTempSelectedDate(newDate)
   }, [])
 
   const handleApply = () => {
@@ -116,15 +106,41 @@ export function DatePicker({
 
   const handleOpenChange = (newOpen: boolean) => {
     setOpen(newOpen)
-    // При закрытии поповера сбрасываем tempSelectedDate к исходному значению
     if (!newOpen) {
       setTempSelectedDate(dateRef.current)
     }
   }
 
+  const calendar = (
+    <Calendar
+      mode="single"
+      selected={tempSelectedDate}
+      onSelect={handleDateSelect}
+      fixedWeeks
+    />
+  )
+
+  const triggerButton = (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      disabled={disabled}
+      className={cn(
+        "absolute top-1/2 right-0.5 z-10 h-8 w-8 -translate-y-1/2 text-muted-foreground hover:text-foreground",
+        error && "text-red-500"
+      )}
+      aria-label="Открыть календарь"
+      onClick={isDesktop ? undefined : () => !disabled && setOpen(true)}
+    >
+      <CalendarIcon className="h-4 w-4" />
+    </Button>
+  )
+
   return (
-    <div className={cn("flex gap-2", className)}>
+    <div className={cn("relative w-full", className)}>
       <Input
+        id={id}
         type="text"
         value={inputValue}
         onChange={handleInputChange}
@@ -137,60 +153,66 @@ export function DatePicker({
         spellCheck="false"
         data-form-type="other"
         className={cn(
-          "flex-1",
+          "pr-10",
           error && "border-red-500 focus-visible:ring-red-500"
         )}
       />
-      <Popover open={open} onOpenChange={handleOpenChange}>
-        <PopoverTrigger asChild>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            disabled={disabled}
-            className={cn(
-              error && "border-red-500 focus-visible:ring-red-500"
-            )}
+      {isDesktop ? (
+        <Popover open={open} onOpenChange={handleOpenChange}>
+          <PopoverTrigger asChild>{triggerButton}</PopoverTrigger>
+          <PopoverContent
+            className="w-auto max-w-[calc(100vw-2rem)] border p-0 shadow-lg"
+            align="end"
+            side="bottom"
+            collisionPadding={8}
           >
-            <CalendarIcon className="h-4 w-4" />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent
-          className="w-auto p-0 border shadow-lg"
-          align="start"
-          side="bottom"
-          collisionPadding={8}
-        >
-          {/* Фиксированная высота поповера: календарь займет всё доступное пространство, кнопки будут прижаты вниз */}
-          <div className="flex min-w-[330px] flex-col">
-            <Calendar
-              mode="single"
-              selected={tempSelectedDate}
-              onSelect={(newDate) => {
-                setTempSelectedDate(newDate || undefined)
-              }}
-            />
-            <div className="flex justify-end gap-2 p-3 border-t bg-background">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleCancel}
-              >
-                Отмена
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                onClick={handleApply}
-                disabled={!tempSelectedDate}
-              >
-                Применить
-              </Button>
+            <div className="flex w-[min(22rem,calc(100vw-2rem))] flex-col">
+              {calendar}
+              <div className="grid grid-cols-2 gap-2 border-t bg-background p-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-9 w-full"
+                  onClick={handleCancel}
+                >
+                  Отмена
+                </Button>
+                <Button
+                  type="button"
+                  className="h-9 w-full !border-0 shadow-none outline-none ring-0"
+                  onClick={handleApply}
+                  disabled={!tempSelectedDate}
+                >
+                  Применить
+                </Button>
+              </div>
             </div>
-          </div>
-        </PopoverContent>
-      </Popover>
+          </PopoverContent>
+        </Popover>
+      ) : (
+        <>
+          {triggerButton}
+          <Modal
+            open={open}
+            onOpenChange={handleOpenChange}
+            title={placeholder}
+            pinEnd
+            contentClassName="sm:max-w-[22rem]"
+            onOpenAutoFocus={(event) => event.preventDefault()}
+            footer={
+              <ModalActions
+                cancelLabel="Отмена"
+                confirmLabel="Применить"
+                disabled={!tempSelectedDate}
+                onCancel={handleCancel}
+                onConfirm={handleApply}
+              />
+            }
+          >
+            <div className="flex justify-center">{calendar}</div>
+          </Modal>
+        </>
+      )}
     </div>
   )
 }

@@ -41,7 +41,7 @@ export function VerifyEmailNotice({ email }: { email: string }) {
   return (
     <div
       id="confirm-email"
-      className="scroll-mt-6 rounded-xl border border-amber-300/80 bg-amber-50 px-4 py-3.5 text-amber-950 dark:border-amber-700/70 dark:bg-amber-950/50 dark:text-amber-50"
+      className="scroll-mt-6 rounded-xl border border-amber-300/80 bg-amber-50 px-4 py-3.5 text-amber-950 dark:border-amber-700/70 dark:bg-amber-950/40 dark:text-amber-50"
     >
       <div className="flex flex-col gap-3">
         <div className="flex min-w-0 items-start gap-2.5">

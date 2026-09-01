@@ -47,10 +47,10 @@ export default function IdDocumentUploader({
     : null;
 
   return (
-    <div className="bg-white dark:bg-zinc-900 shadow-lg rounded-2xl p-6 w-full max-w-3xl mt-8">
+    <div className="w-full rounded-xl bg-white p-4 shadow-lg dark:bg-zinc-900 sm:rounded-2xl sm:p-6 lg:p-8">
       <div className="flex min-w-0 items-center gap-2">
         <FileText className="h-5 w-5 shrink-0" />
-        <h3 className="text-lg font-semibold">Документ, удостоверяющий личность</h3>
+        <h3 className="text-lg font-bold sm:text-xl">Документ, удостоверяющий личность</h3>
       </div>
       {disabled && (
         <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
@@ -73,7 +73,7 @@ export default function IdDocumentUploader({
           variant="outline"
           disabled={disabled}
           onClick={() => setIsOpen(true)}
-          className="h-9 w-full sm:w-auto"
+          className="h-11 w-full sm:h-9 sm:w-auto"
         >
           {disabled && <Lock className="h-4 w-4" />}
           Загрузить/Обновить
