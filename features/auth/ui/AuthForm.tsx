@@ -10,7 +10,7 @@ import {
 } from "@/shared/ui/card";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import UnderlinedLink from "@/shared/ui/underlinedLink";
 import { notify } from "@/shared/ui/notify";
 import { useState } from "react";
@@ -40,6 +40,21 @@ const authTabsConfig: Record<AuthTabs, TabConfig> = {
   },
 };
 
+const NAME_LABELS: Record<"lastName" | "firstName" | "middleName", string> = {
+  lastName: "Фамилия",
+  firstName: "Имя",
+  middleName: "Отчество",
+};
+
+const NAME_PLACEHOLDERS: Record<
+  "lastName" | "firstName" | "middleName",
+  string
+> = {
+  lastName: "Введите фамилию",
+  firstName: "Введите имя",
+  middleName: "Введите отчество",
+};
+
 const initialForm: FormData = {
   lastName: "",
   firstName: "",
@@ -54,6 +69,140 @@ const initialErrors: Record<Field, string> = {
   email: "",
   password: "",
 };
+
+function scrollFieldIntoView(target: HTMLElement) {
+  window.setTimeout(() => {
+    target.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, 350);
+}
+
+function AuthFieldsCard({
+  tabKey,
+  form,
+  errors,
+  onChange,
+}: {
+  tabKey: AuthTabs;
+  form: FormData;
+  errors: Record<Field, string>;
+  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+}) {
+  const { fields, description } = authTabsConfig[tabKey];
+  const isSignUp = tabKey === AuthTabs.signUp;
+
+  return (
+    <Card variant="transparent" className="w-full gap-4 py-4">
+      <CardHeader className="shrink-0 px-0">
+        <CardDescription>{description}</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-2 px-0">
+        {fields.map((field) => {
+          const fieldId = `${tabKey}-${field}`;
+          const isNameField =
+            field === "lastName" ||
+            field === "firstName" ||
+            field === "middleName";
+
+          return (
+            <div key={field} className="mb-4 space-y-1">
+              <Label htmlFor={fieldId} className="mb-2">
+                {isNameField
+                  ? `${NAME_LABELS[field]} *`
+                  : field === "email"
+                    ? `Эл. почта${isSignUp ? " *" : ""}`
+                    : `Пароль${isSignUp ? " *" : ""}`}
+              </Label>
+              <Input
+                id={fieldId}
+                name={field}
+                type={field === "password" ? "password" : "text"}
+                inputMode={field === "email" ? "email" : undefined}
+                autoComplete={
+                  field === "email"
+                    ? "username"
+                    : field === "password"
+                      ? isSignUp
+                        ? "new-password"
+                        : "current-password"
+                      : field === "lastName"
+                        ? "family-name"
+                        : field === "firstName"
+                          ? "given-name"
+                          : field === "middleName"
+                            ? "additional-name"
+                            : undefined
+                }
+                autoCapitalize={
+                  field === "email" || field === "password" ? "none" : "words"
+                }
+                autoCorrect="off"
+                spellCheck={false}
+                enterKeyHint={
+                  fields.indexOf(field) === fields.length - 1 ? "done" : "next"
+                }
+                value={form[field]}
+                onChange={onChange}
+                onFocus={(event) => {
+                  scrollFieldIntoView(event.currentTarget);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter") return;
+                  const index = fields.indexOf(field);
+                  if (index < 0 || index >= fields.length - 1) return;
+                  event.preventDefault();
+                  document
+                    .getElementById(`${tabKey}-${fields[index + 1]}`)
+                    ?.focus();
+                }}
+                required={isSignUp}
+                className={errors[field] ? "border-red-500" : ""}
+              />
+              <div>
+                {errors[field] ? (
+                  <p className="text-sm text-red-500">{errors[field]}</p>
+                ) : null}
+              </div>
+            </div>
+          );
+        })}
+      </CardContent>
+    </Card>
+  );
+}
+
+function SignupHeightSizer() {
+  const { fields, description } = authTabsConfig[AuthTabs.signUp];
+
+  return (
+    <Card variant="transparent" className="w-full gap-4 py-4">
+      <CardHeader className="shrink-0 px-0">
+        <CardDescription>{description}</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-2 px-0">
+        {fields.map((field) => {
+          const isNameField =
+            field === "lastName" ||
+            field === "firstName" ||
+            field === "middleName";
+
+          return (
+            <div key={field} className="mb-4 space-y-1">
+              <Label className="mb-2">
+                {isNameField
+                  ? `${NAME_LABELS[field]} *`
+                  : field === "email"
+                    ? "Эл. почта *"
+                    : "Пароль *"}
+              </Label>
+              <div className="h-9 w-full rounded-md border border-input" />
+              <div />
+            </div>
+          );
+        })}
+      </CardContent>
+    </Card>
+  );
+}
 
 export function AuthForm({
   onForgotPassword,
@@ -157,50 +306,41 @@ export function AuthForm({
     }
   };
 
-  if (pendingEmail) {
-    return (
-      <div
-        className={cn(
-          "flex w-full flex-col gap-4 py-2",
-          fillHeight && "h-full min-h-0 justify-center",
-        )}
-      >
-        <p>
-          Мы отправили ссылку на{" "}
-          <span className="font-medium break-all">{pendingEmail}</span>.
-        </p>
-        <p className="text-sm text-muted-foreground">
-          Перейдите по ссылке в письме, чтобы подтвердить почту. После этого
-          можно войти и записываться на события.
-        </p>
-        <Button
-          type="button"
-          disabled={resending}
-          onClick={() => void handleResend()}
-          className="h-11 w-full !border-0 shadow-none outline-none ring-0 sm:h-9"
-        >
-          {resending ? "Отправляем…" : "Отправить письмо ещё раз"}
-        </Button>
-        <UnderlinedLink
-          className="self-center dark:text-white"
-          href="#"
-          onClick={(event) => {
-            event.preventDefault();
-            setPendingEmail("");
-            setTab(AuthTabs.signIn);
-          }}
-        >
-          Вернуться ко входу
-        </UnderlinedLink>
-      </div>
-    );
-  }
+  const frameClass = cn(
+    "flex w-full min-w-0 flex-col",
+    fillHeight && "min-h-0 flex-1",
+  );
+
+  const fieldsSlotClass = cn(
+    "relative min-w-0",
+    fillHeight && "min-h-0 flex-1 overflow-hidden",
+  );
+
+  const fieldsPaneClass = cn(
+    "min-w-0",
+    fillHeight &&
+      "absolute inset-0 overflow-y-auto overscroll-contain pr-3 [scrollbar-width:thin]",
+  );
+
+  const signupSizer = (
+    <div className="invisible pointer-events-none select-none" aria-hidden>
+      <SignupHeightSizer />
+    </div>
+  );
+
+  const footerClass = cn(
+    "flex shrink-0 flex-col items-stretch gap-3 px-0",
+    fillHeight ? "mt-auto border-t border-border pt-3" : "mt-4",
+  );
 
   return (
     <Tabs
-      defaultValue={AuthTabs.signIn}
       value={tab}
-      onValueChange={(val) => setTab(val as AuthTabs)}
+      onValueChange={(val) => {
+        setTab(val as AuthTabs);
+        setPendingEmail("");
+        setErrors(initialErrors);
+      }}
       className={cn("w-full min-w-0", fillHeight && "flex h-full min-h-0 flex-col")}
     >
       <TabsList className="grid h-11 w-full shrink-0 grid-cols-2 bg-muted p-1 sm:h-10">
@@ -218,163 +358,93 @@ export function AuthForm({
         </TabsTrigger>
       </TabsList>
 
-      <div
-        className={cn(
-          "grid w-full min-w-0",
-          fillHeight && "min-h-0 flex-1",
-        )}
-      >
-        {Object.entries(authTabsConfig).map(([key, config]) => {
-          const panelIsSignUp = key === AuthTabs.signUp;
-          return (
-          <TabsContent
-            key={key}
-            value={key}
-            forceMount
-            inert={key !== tab || undefined}
-            className={cn(
-              "col-start-1 row-start-1 w-full",
-              "flex min-h-0 flex-col",
-              "data-[state=inactive]:invisible data-[state=inactive]:pointer-events-none",
-              "[&[hidden]]:flex",
-              fillHeight && "h-full",
-            )}
-          >
-            <form
-              onSubmit={handleSubmit}
-              noValidate
-              className="flex h-full min-h-0 w-full flex-col"
+      {pendingEmail ? (
+        <div key="check-email" className={frameClass}>
+          <div className={fieldsSlotClass}>
+            {signupSizer}
+            <div className={cn(fieldsPaneClass, "flex flex-col justify-center py-4")}>
+              <p>
+                Мы отправили ссылку на{" "}
+                <span className="font-medium break-all">{pendingEmail}</span>.
+              </p>
+              <p className="mt-4 text-sm text-muted-foreground">
+                Перейдите по ссылке в письме, чтобы подтвердить почту. После
+                этого можно войти и записываться на события.
+              </p>
+            </div>
+          </div>
+          <CardFooter className={footerClass}>
+            <Button
+              type="button"
+              disabled={resending}
+              onClick={() => void handleResend()}
+              className="h-11 w-full !border-0 shadow-none outline-none ring-0 sm:h-9"
             >
-              <Card
-                variant="transparent"
-                className={cn(
-                  "h-full min-h-0 w-full gap-4 py-4",
-                  fillHeight && "overflow-hidden py-3",
-                )}
-              >
-                <CardHeader className="shrink-0 px-0">
-                  <CardDescription>{config.description}</CardDescription>
-                </CardHeader>
-                <CardContent
-                  className={cn(
-                    "min-h-0 flex-1 space-y-2 px-0",
-                    fillHeight && "overflow-y-auto overscroll-contain pr-4",
-                  )}
-                >
-                  {config.fields.map((field) => {
-                    const fieldId = `${key}-${field}`;
-                    if (panelIsSignUp && (field === "lastName" || field === "firstName" || field === "middleName")) {
-                      const labels: Record<string, string> = {
-                        lastName: "Фамилия",
-                        firstName: "Имя",
-                        middleName: "Отчество",
-                      };
-                      const placeholders: Record<string, string> = {
-                        lastName: "Введите фамилию",
-                        firstName: "Введите имя",
-                        middleName: "Введите отчество",
-                      };
-
-                      return (
-                        <div key={field} className="space-y-1 mb-4">
-                          <Label htmlFor={fieldId} className="mb-2">
-                            {labels[field]} *
-                          </Label>
-                          <Input
-                            id={fieldId}
-                            name={field}
-                            type="text"
-                            placeholder={placeholders[field]}
-                            value={form[field]}
-                            onChange={handleChange}
-                            required
-                            tabIndex={key === tab ? undefined : -1}
-                            className={`${errors[field] ? "border-red-500" : ""}`}
-                          />
-                          <div>
-                            {errors[field] && (
-                              <p className="text-red-500 text-sm">
-                                {errors[field]}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    }
-
-                    return (
-                      <div key={field} className="space-y-1 mb-4">
-                        <Label htmlFor={fieldId} className="mb-2">
-                          {field === "email" ? "Эл. почта" : "Пароль"}
-                          {panelIsSignUp ? " *" : ""}
-                        </Label>
-                        <Input
-                          id={fieldId}
-                          name={field}
-                          type={field === "password" ? "password" : "text"}
-                          placeholder={
-                            field === "email"
-                              ? "E-mail пользователя"
-                              : "Не менее 6 символов"
-                          }
-                          value={form[field]}
-                          onChange={handleChange}
-                          required={panelIsSignUp}
-                          tabIndex={key === tab ? undefined : -1}
-                          className={`${errors[field] ? "border-red-500" : ""}`}
-                        />
-                        <div>
-                          {errors[field] && (
-                            <p className="text-red-500 text-sm">
-                              {errors[field]}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </CardContent>
-
-                <CardFooter
-                  className={cn(
-                    "mt-auto flex shrink-0 flex-col items-stretch gap-3 px-0",
-                    fillHeight ? "border-t border-border pt-3" : "mt-4",
-                  )}
-                >
-                  <Button
-                    type="submit"
-                    disabled={loading}
-                    tabIndex={key === tab ? undefined : -1}
-                    className="h-11 w-full !border-0 shadow-none outline-none ring-0 sm:h-9"
-                  >
-                    {panelIsSignUp
-                      ? loading
-                        ? "Регистрируем..."
-                        : "Зарегистрироваться"
-                      : loading
-                        ? "Входим..."
-                        : "Войти"}
-                  </Button>
-                  {!panelIsSignUp && (
-                    <UnderlinedLink
-                      className="self-center dark:text-white"
-                      href="#"
-                      tabIndex={key === tab ? undefined : -1}
-                      onClick={(event) => {
-                        event.preventDefault();
-                        onForgotPassword?.(form.email);
-                      }}
-                    >
-                      Забыли пароль?
-                    </UnderlinedLink>
-                  )}
-                </CardFooter>
-              </Card>
-            </form>
-          </TabsContent>
-          );
-        })}
-      </div>
+              {resending ? "Отправляем…" : "Отправить письмо ещё раз"}
+            </Button>
+            <UnderlinedLink
+              className="self-center dark:text-white"
+              href="#"
+              onClick={(event) => {
+                event.preventDefault();
+                setPendingEmail("");
+                setTab(AuthTabs.signIn);
+              }}
+            >
+              Вернуться ко входу
+            </UnderlinedLink>
+          </CardFooter>
+        </div>
+      ) : (
+        <form
+          key="auth-form"
+          onSubmit={handleSubmit}
+          noValidate
+          className={frameClass}
+        >
+          <div className={fieldsSlotClass}>
+            {signupSizer}
+            <div className={fieldsPaneClass}>
+              <AuthFieldsCard
+                tabKey={tab}
+                form={form}
+                errors={errors}
+                onChange={handleChange}
+              />
+            </div>
+          </div>
+          <CardFooter className={footerClass}>
+            <Button
+              type="submit"
+              disabled={loading}
+              className="h-11 w-full !border-0 shadow-none outline-none ring-0 sm:h-9"
+            >
+              {isSignUp
+                ? loading
+                  ? "Регистрируем..."
+                  : "Зарегистрироваться"
+                : loading
+                  ? "Входим..."
+                  : "Войти"}
+            </Button>
+            <UnderlinedLink
+              className={cn(
+                "self-center dark:text-white",
+                isSignUp && "hidden",
+              )}
+              href="#"
+              tabIndex={isSignUp ? -1 : undefined}
+              onClick={(event) => {
+                event.preventDefault();
+                if (isSignUp) return;
+                onForgotPassword?.(form.email);
+              }}
+            >
+              Забыли пароль?
+            </UnderlinedLink>
+          </CardFooter>
+        </form>
+      )}
     </Tabs>
   );
 }

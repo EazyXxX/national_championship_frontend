@@ -25,26 +25,24 @@ const AuthButton = () => {
 
   return (
     <>
-      {showAuthorized ? (
-        <div className="flex gap-2">
-          {showJudgeButton && (
-            <Link href="/admin">
-              <Button variant="headerButtonAlt">
-                Панель судьи
-              </Button>
+      <div className="flex gap-2">
+        {showAuthorized ? (
+          <>
+            {showJudgeButton && (
+              <Link href="/admin">
+                <Button variant="headerButtonAlt">Панель судьи</Button>
+              </Link>
+            )}
+            <Link href="/account">
+              <Button variant="headerButton">Личный кабинет</Button>
             </Link>
-          )}
-          <Link href="/account">
-            <Button variant="headerButton">
-              Личный кабинет
-            </Button>
-          </Link>
-        </div>
-      ) : (
-        <Button variant="headerButton" onClick={() => openAuth()}>
-          Войти
-        </Button>
-      )}
+          </>
+        ) : (
+          <Button variant="headerButton" onClick={() => openAuth()}>
+            Войти
+          </Button>
+        )}
+      </div>
       <AuthModal />
     </>
   );
