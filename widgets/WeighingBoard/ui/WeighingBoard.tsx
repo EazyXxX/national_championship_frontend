@@ -589,7 +589,7 @@ export default function WeighingPage() {
   }, [visibleRegistrationsCount, filteredRegistrations.length]);
 
   return (
-    <div className="p-8 mx-auto w-fit">
+    <div className="mx-auto w-fit">
       <h1 className="text-3xl font-bold mb-6">Взвешивание спортсменов</h1>
 
       <Card className="max-w-5xl">
@@ -1026,7 +1026,7 @@ export default function WeighingPage() {
         onOpenChange={(open) => !open && setEditingRegistration(null)}
         title="Редактирование данных спортсмена"
         description="Измените данные спортсмена и переопределите весовую категорию при необходимости"
-        contentClassName="max-w-[calc(100%-2rem)] sm:max-w-5xl max-h-[90vh] overflow-y-auto"
+        contentClassName="max-w-[calc(100%-2rem)] sm:max-w-5xl"
         footer={
           <div className="flex w-full flex-row justify-end gap-2">
             <Button

@@ -14,6 +14,12 @@ import {
 } from "@/shared/ui/tooltip";
 import { useMe } from "@/entities/user";
 import { useEvent } from "@/entities/event";
+import {
+  ORG_LEGAL_FORM,
+  ORG_RIGHTS_RESERVED,
+  ORG_SHORT_NAME,
+} from "@/shared/config/org";
+import { PAGE_SHELL_CLASS } from "@/shared/config/layout";
 
 export default function AdminLayout({
   children,
@@ -61,7 +67,7 @@ export default function AdminLayout({
             <h1 className="text-lg font-bold text-[var(--common-white)]" style={{
               textShadow: "1px 1px 2px rgba(0, 0, 0, 0.3)",
             }}>
-              Федерация Панкратиона
+              {ORG_SHORT_NAME}
             </h1>
           </div>
         </div>
@@ -123,16 +129,14 @@ export default function AdminLayout({
           <ThemeToggle />
         </div>
       </header>
-      <div className="min-h-screen bg-gray-50 dark:bg-zinc-900">{children}</div>
-      <footer className="bg-gradient-to-br from-[var(--main-blue)] to-[var(--secondary-blue)] px-5 py-6 text-center">
-        <div className="flex flex-col items-center gap-3">
-          <p className="text-white text-sm font-normal">
-            Административная панель - Федерация Панкратиона
+      <div className={`min-h-dvh bg-gray-50 dark:bg-zinc-900 ${PAGE_SHELL_CLASS}`}>{children}</div>
+      <footer className="bg-gradient-to-br from-[var(--main-blue)] to-[var(--secondary-blue)] px-5 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center">
+        <div className="mx-auto max-w-lg text-xs leading-relaxed text-[var(--common-white-80)]">
+          <p>
+            © {new Date().getFullYear()} {ORG_LEGAL_FORM}
           </p>
-          <p className="text-xs text-[var(--common-white-80)]">
-            © {new Date().getFullYear().toString()} Ростовская областная спортивная общественная организация
-            &quot;Федерация Панкратиона&quot;. Все права защищены
-          </p>
+          <p>«{ORG_SHORT_NAME}».</p>
+          <p>{ORG_RIGHTS_RESERVED}</p>
         </div>
       </footer>
     </>

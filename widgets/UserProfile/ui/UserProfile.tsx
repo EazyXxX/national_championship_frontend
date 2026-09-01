@@ -73,9 +73,8 @@ const UserProfile = () => {
   }
 
   return (
-    <div className="min-h-screen py-12">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg overflow-hidden">
+    <div>
+      <div className="overflow-hidden rounded-lg bg-white shadow-lg dark:bg-gray-800">
           <div className="relative h-48 bg-[var(--card-background)]">
             <div className="absolute bottom-0 left-0 right-0 p-8">
               <div className="flex items-center space-x-6">
@@ -194,7 +193,6 @@ const UserProfile = () => {
                 </div>
               </div>
             </div>
-          </div>
         </div>
       </div>
     </div>

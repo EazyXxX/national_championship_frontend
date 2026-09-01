@@ -42,7 +42,7 @@ const MobileMenu = ({ routes }: MobileMenuProps) => {
    </Button>
 
    {isOpen && (
-    <div className="absolute top-40 left-0 right-0 bg-gradient-to-br from-[var(--main-red)]/85 to-[var(--secondary-red)]/85 backdrop-blur-sm px-4 z-50">
+    <div className="absolute top-full left-0 right-0 bg-gradient-to-br from-[var(--main-red)]/85 to-[var(--secondary-red)]/85 backdrop-blur-sm px-4 z-50">
      <nav className="flex flex-col">
       {routes.map((route, index) => (
        <React.Fragment key={route.name}>

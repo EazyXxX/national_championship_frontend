@@ -5,7 +5,7 @@ import { IdDocumentUploader, useMe, removeAvatar, updateProfile, uploadAvatar } 
 import { notify } from "@/shared/ui/notify";
 import Image from "next/image";
 import Link from "next/link";
-import { Pencil, User, Upload, Trash2, Calendar, MapPin } from "lucide-react";
+import { Pencil, User, Trash2, MapPin, Info } from "lucide-react";
 import { Loader } from "@/shared/ui/loader";
 import { DatePicker } from "@/shared/ui/date-picker";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -15,10 +15,10 @@ import { Label } from "@/shared/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { AuthForm, ForgotPasswordDialog, resolveNextPath, useAuthStore, VerifyEmailNotice } from "@/features/auth";
 import { ConfirmModal } from "@/shared/ui/confirm-modal";
-import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { formatDateTimeRu } from "@/shared/lib/date/formatDate";
 import { normalizeMediaUrl } from "@/shared/config/api";
 import {
+  formatEventTitle,
   getMyEventRegistrations,
   type EventRegistrationDto,
 } from "@/entities/event";
@@ -27,8 +27,6 @@ import { mapGender, toApiGender } from "@/shared/lib/mapGender";
 export default function Account() {
   const { me, loading, error, refetch } = useMe();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [isHovering, setIsHovering] = useState(false);
-  const [isAvatarPopoverOpen, setIsAvatarPopoverOpen] = useState(false);
   const router = useRouter();
   const returnTo = resolveNextPath(useSearchParams().get("next"));
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
@@ -120,15 +118,15 @@ export default function Account() {
 
   if (loading && !me) {
     return (
-      <main className="flex min-h-[50vh] items-center justify-center px-4">
+      <main className="flex min-h-[50vh] items-center justify-center">
         <Loader size="lg" label="Загрузка профиля..." />
       </main>
     );
   }
-  if (error) return <main className="px-4 py-6">Ошибка: {error.message}</main>;
+  if (error) return <main>Ошибка: {error.message}</main>;
   if (!me) {
     return (
-      <main className="flex justify-center px-4 py-6 sm:px-6 sm:py-10">
+      <main className="flex justify-center">
         <div className="w-full max-w-[550px]">
           <AuthForm
             onForgotPassword={(email) => {
@@ -149,10 +147,6 @@ export default function Account() {
   const { name, email, avatar, idDoc } = me;
   const profileIncomplete = !me.gender?.trim() || !me.dateOfBirth?.trim();
 
-  const handleAvatarClick = () => {
-    setIsAvatarPopoverOpen(true);
-  };
-
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -161,7 +155,6 @@ export default function Account() {
       await uploadAvatar(file);
       notify.success("Аватар обновлён!");
       await refetch();
-      setIsAvatarPopoverOpen(false);
     } catch (err) {
       notify.error("Ошибка при загрузке аватара");
       console.error(err);
@@ -175,7 +168,6 @@ export default function Account() {
       await removeAvatar();
       notify.success("Аватар удалён!");
       await refetch();
-      setIsAvatarPopoverOpen(false);
     } catch (err) {
       notify.error("Ошибка при удалении аватара");
       console.error(err);
@@ -204,22 +196,30 @@ export default function Account() {
   };
 
   return (
-    <main className="flex justify-center px-4 py-6 sm:px-6 sm:py-8 lg:p-10">
-      <div className="w-full max-w-3xl space-y-6 sm:space-y-8">
+    <main>
+      <div className="w-full space-y-6 sm:space-y-8">
         {me.emailVerified === false && (
           <VerifyEmailNotice email={email} />
         )}
         {me.emailVerified && (profileIncomplete || returnTo) && (
-          <div className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700 dark:border-gray-700 dark:bg-zinc-800 dark:text-gray-300">
-            {profileIncomplete && <p>Заполните данные профиля.</p>}
-            {returnTo && (
-              <Link
-                href={returnTo}
-                className={`${profileIncomplete ? "mt-2 " : ""}inline-block text-blue-700 hover:underline dark:text-blue-300`}
-              >
-                Вернуться к событию
-              </Link>
-            )}
+          <div className="rounded-xl border border-blue-300/80 bg-blue-50 px-4 py-3 text-sm text-blue-950 dark:border-blue-700/70 dark:bg-blue-950/40 dark:text-blue-50">
+            <div className="flex min-w-0 items-start gap-2.5">
+              <Info
+                className="mt-0.5 h-4 w-4 shrink-0 text-blue-700 dark:text-blue-200"
+                aria-hidden
+              />
+              <div className="min-w-0">
+                {profileIncomplete && <p>Заполните данные профиля.</p>}
+                {returnTo && (
+                  <Link
+                    href={returnTo}
+                    className={`${profileIncomplete ? "mt-2 " : ""}inline-block text-blue-800 underline-offset-2 hover:underline dark:text-blue-200`}
+                  >
+                    Вернуться к событию
+                  </Link>
+                )}
+              </div>
+            </div>
           </div>
         )}
         <div className="rounded-xl bg-white p-4 shadow-lg dark:bg-zinc-900 sm:rounded-2xl sm:p-6 lg:p-8">
@@ -231,56 +231,40 @@ export default function Account() {
               onChange={handleFileChange}
               className="hidden"
             />
-            <Popover open={isAvatarPopoverOpen} onOpenChange={setIsAvatarPopoverOpen}>
-              <PopoverTrigger asChild>
-                <div
-                  className="relative h-16 w-16 shrink-0 cursor-pointer group sm:h-24 sm:w-24"
-                  onClick={handleAvatarClick}
-                  onMouseEnter={() => setIsHovering(true)}
-                  onMouseLeave={() => setIsHovering(false)}
+            <div className="relative h-16 w-16 shrink-0 sm:h-24 sm:w-24">
+              <button
+                type="button"
+                className="group relative h-full w-full cursor-pointer rounded-full"
+                onClick={() => fileInputRef.current?.click()}
+                aria-label="Загрузить аватар"
+              >
+                {avatar ? (
+                  <Image
+                    src={normalizeMediaUrl(avatar) || avatar}
+                    alt="Аватар пользователя"
+                    fill
+                    className="rounded-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center rounded-full bg-gray-300 dark:bg-zinc-700">
+                    <User className="h-8 w-8 text-white opacity-80 sm:h-12 sm:w-12" />
+                  </div>
+                )}
+                <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                  <Pencil className="h-5 w-5 text-white sm:h-6 sm:w-6" />
+                </div>
+              </button>
+              {avatar && (
+                <button
+                  type="button"
+                  className="absolute -right-0.5 -bottom-0.5 flex size-7 items-center justify-center rounded-full bg-red-600 text-white shadow hover:bg-red-700"
+                  onClick={() => void handleDeleteAvatar()}
+                  aria-label="Удалить аватар"
                 >
-                  {avatar ? (
-                    <Image
-                      src={normalizeMediaUrl(avatar) || avatar}
-                      alt="Аватар пользователя"
-                      fill
-                      className="rounded-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center rounded-full bg-gray-300 dark:bg-zinc-700">
-                      <User className="h-8 w-8 text-white opacity-80 sm:h-12 sm:w-12" />
-                    </div>
-                  )}
-                  {(isHovering || isAvatarPopoverOpen) && (
-                    <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40">
-                      <Pencil className="h-5 w-5 text-white sm:h-6 sm:w-6" />
-                    </div>
-                  )}
-                </div>
-              </PopoverTrigger>
-              <PopoverContent className="w-48 p-2">
-                <div className="flex flex-col gap-1">
-                  <Button
-                    variant="ghost"
-                    className="justify-start gap-2"
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    <Upload className="h-4 w-4" />
-                    Загрузить аватар
-                  </Button>
-                  {avatar && (
-                    <Button
-                      variant="ghost"
-                      className="justify-start gap-2 text-red-600 hover:bg-red-50 hover:text-red-700"
-                      onClick={handleDeleteAvatar}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                      Удалить аватар
-                    </Button>
-                  )}
-                </div>
-              </PopoverContent>
-            </Popover>
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
             <div className="min-w-0">
               <h1 className="text-xl font-bold break-words sm:text-2xl">{name}</h1>
               <p className="break-all text-sm text-gray-500 dark:text-gray-400 sm:text-base">{email}</p>
@@ -328,10 +312,10 @@ export default function Account() {
                 />
               </div>
             </div>
-            <div className="flex flex-col gap-3 pt-2">
+            <div className="flex w-full flex-col items-center gap-3 pt-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
               <Button
                 onClick={handleSaveProfile}
-                className="h-11 w-full !border-0 bg-zinc-900 text-white shadow-none outline-none ring-0 hover:bg-zinc-800 disabled:cursor-not-allowed dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200 sm:h-9"
+                className="h-11 w-full max-w-md !border-0 bg-zinc-900 text-white shadow-none outline-none ring-0 hover:bg-zinc-800 disabled:cursor-not-allowed dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200 sm:h-9 sm:w-auto sm:max-w-none sm:px-6"
                 disabled={!hasChanges}
               >
                 Сохранить изменения
@@ -340,7 +324,7 @@ export default function Account() {
                 type="button"
                 variant="ghost"
                 onClick={() => setIsLogoutModalOpen(true)}
-                className="h-auto self-center px-0 text-sm font-normal text-red-600 hover:bg-transparent hover:text-red-700 hover:underline dark:text-red-400 dark:hover:bg-transparent dark:hover:text-red-300"
+                className="h-auto shrink-0 px-0 text-sm font-normal text-red-600 hover:bg-transparent hover:text-red-700 hover:underline dark:text-red-400 dark:hover:bg-transparent dark:hover:text-red-300"
               >
                 Выйти из учётной записи
               </Button>
@@ -348,7 +332,7 @@ export default function Account() {
           </div>
         </div>
         <div className="rounded-xl bg-white p-4 shadow-lg dark:bg-zinc-900 sm:rounded-2xl sm:p-6 lg:p-8">
-          <h2 className="mb-3 text-lg font-bold sm:text-xl">Мои регистрации:</h2>
+          <h2 className="mb-4 text-base font-bold sm:text-xl">Мои регистрации</h2>
           {registrations === undefined ? (
             <div className="flex justify-center py-4">
               <Loader size="md" label="Загрузка регистраций..." />
@@ -359,34 +343,38 @@ export default function Account() {
             <ul className="divide-y divide-gray-200 dark:divide-gray-700">
               {registrations.map((reg) => {
                 if (!reg.event) return null;
+                const { date, time } = formatDateTimeRu(reg.event.date ?? "");
                 return (
-                  <li
-                    key={reg.id}
-                    className="group py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-2 rounded-lg transition bg-transparent hover:bg-blue-50/70 dark:hover:bg-blue-950/40 cursor-pointer"
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <Calendar className="h-5 w-5 shrink-0 text-blue-500" />
-                      {(() => {
-                        const { date, time } = formatDateTimeRu(reg.event.date ?? "");
-                        return (
-                          <span className="mr-0 flex min-h-[2.5em] shrink-0 flex-col items-center justify-center rounded bg-blue-100 px-2 py-1 text-center text-xs font-semibold leading-tight text-blue-800 dark:bg-blue-900 dark:text-blue-200 sm:mr-2">
-                            <span>{date}</span>
-                            <span>{time}</span>
+                  <li key={reg.id}>
+                    <Link
+                      href={`/events/${reg.event.id}`}
+                      className="group flex min-h-11 touch-manipulation flex-col gap-2.5 rounded-lg py-3.5 [-webkit-tap-highlight-color:transparent] transition-colors hover:bg-blue-50/70 active:bg-blue-100/80 dark:hover:bg-blue-950/40 dark:active:bg-blue-950/60 md:flex-row md:items-start md:gap-3 md:px-2"
+                    >
+                      <span className="inline-flex w-fit shrink-0 items-center gap-2 rounded-md bg-blue-100 px-3 py-1.5 dark:bg-blue-900 md:h-12 md:w-[4.75rem] md:flex-col md:justify-center md:gap-0 md:px-1.5 md:py-0">
+                        <span className="text-sm font-semibold leading-tight text-blue-800 dark:text-blue-200 md:text-xs">
+                          {date}
+                        </span>
+                        {time ? (
+                          <span className="text-sm font-medium leading-tight text-blue-800 dark:text-blue-200 md:mt-0.5 md:text-[11px] md:font-semibold">
+                            <span className="md:hidden">в {time}</span>
+                            <span className="hidden md:inline">{time}</span>
                           </span>
-                        );
-                      })()}
-                      <a
-                        href={`/events/${reg.event.id}`}
-                        className="min-w-0 break-words text-base font-semibold text-blue-700 group-hover:underline dark:text-blue-300 sm:text-lg"
-                        title={reg.event.title}
-                      >
-                        {reg.event.title}
-                      </a>
-                    </div>
-                    <div className="flex min-w-0 items-center gap-2 text-sm text-gray-500 dark:text-gray-400 sm:mt-0">
-                      <MapPin className="h-4 w-4 shrink-0 text-green-500" />
-                      <span className="truncate" title={reg.event.location}>{reg.event.location}</span>
-                    </div>
+                        ) : null}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold leading-snug text-blue-700 [overflow-wrap:anywhere] group-hover:underline group-active:underline dark:text-blue-300 sm:text-base">
+                          {formatEventTitle(reg.event.title)}
+                        </span>
+                        {reg.event.location ? (
+                          <span className="mt-1.5 flex items-start gap-1.5 text-sm leading-snug text-gray-500 dark:text-gray-400">
+                            <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-green-500" aria-hidden />
+                            <span className="min-w-0 [overflow-wrap:anywhere]">
+                              {reg.event.location}
+                            </span>
+                          </span>
+                        ) : null}
+                      </span>
+                    </Link>
                   </li>
                 );
               })}

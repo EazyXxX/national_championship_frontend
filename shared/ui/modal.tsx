@@ -84,7 +84,7 @@ export function ModalActions({
 }
 
 const SHEET_MOBILE_CLASS =
-  "max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:max-h-[min(92dvh,calc(100dvh-env(safe-area-inset-top)))] max-sm:w-full max-sm:max-w-none max-sm:translate-none max-sm:rounded-b-none max-sm:rounded-t-2xl max-sm:border-x-0 max-sm:border-b-0 max-sm:p-4 max-sm:pt-2 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] max-sm:duration-300 max-sm:data-[state=closed]:slide-out-to-bottom max-sm:data-[state=closed]:zoom-out-100 max-sm:data-[state=open]:slide-in-from-bottom max-sm:data-[state=open]:zoom-in-100";
+  "max-sm:!inset-x-0 max-sm:!top-auto max-sm:!bottom-0 max-sm:!left-0 max-sm:!w-full max-sm:!max-w-none max-sm:!max-h-[92svh] max-sm:rounded-b-none max-sm:rounded-t-2xl max-sm:border-x-0 max-sm:border-b-0 max-sm:p-4 max-sm:pt-2 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] max-sm:data-[state=open]:duration-300 max-sm:data-[state=closed]:duration-300 max-sm:data-[state=closed]:slide-out-to-bottom max-sm:data-[state=closed]:zoom-out-100 max-sm:data-[state=open]:slide-in-from-bottom max-sm:data-[state=open]:zoom-in-100";
 
 const BODY_SCROLL_CLASS =
   "overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:rgba(0,0,0,0.35)_transparent] dark:[scrollbar-color:rgba(255,255,255,0.35)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-black/35 dark:[&::-webkit-scrollbar-thumb]:bg-white/35 [&::-webkit-scrollbar-track]:bg-transparent";
@@ -109,6 +109,7 @@ export const Modal = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange} defaultOpen={defaultOpen}>
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
+      {open !== false && (
       <DialogContent
         onOpenAutoFocus={onOpenAutoFocus}
         className={cn(
@@ -136,9 +137,10 @@ export const Modal = ({
         </DialogHeader>
         {hasBody && (
           <div
+            data-sheet-scroll={!pinEnd ? "" : undefined}
             className={cn(
               pinEnd
-                ? "flex min-h-0 flex-col overflow-hidden"
+                ? "flex min-h-0 flex-1 flex-col overflow-hidden"
                 : cn("min-h-0 flex-1", BODY_SCROLL_CLASS),
             )}
           >
@@ -154,6 +156,7 @@ export const Modal = ({
         )}
         {footer && (
           <DialogFooter
+            data-sheet-footer
             className={cn(
               "shrink-0",
               hasBody ? "border-t border-border pt-4" : "pt-1",
@@ -164,6 +167,7 @@ export const Modal = ({
           </DialogFooter>
         )}
       </DialogContent>
+      )}
     </Dialog>
   );
 };

@@ -215,7 +215,7 @@ export default function ManagementPage() {
 
   if (meLoading || matsLoading || judgesLoading || eventJudgesLoading) {
     return (
-      <div className="p-8 flex justify-center items-center min-h-[40vh]">
+      <div className="flex min-h-[40vh] items-center justify-center">
         <Loader size="lg" label="Загрузка..." />
       </div>
     );
@@ -226,7 +226,7 @@ export default function ManagementPage() {
   const eventJudges: Judge[] = eventJudgesData || [];
 
   return (
-    <div className="p-8">
+    <div>
       <div className="mb-6">
         <h1 className="text-3xl font-bold mb-2">Управление соревнованием</h1>
         <p className="text-gray-600 dark:text-gray-400">

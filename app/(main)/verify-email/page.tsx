@@ -46,7 +46,7 @@ function VerifyEmailContent() {
   }, [token, setToken]);
 
   return (
-    <main className="flex justify-center px-4 py-16">
+    <main className="flex justify-center">
       <div className="w-full max-w-lg rounded-2xl bg-white p-8 shadow-lg dark:bg-zinc-900">
         {status === "pending" ? (
           <Loader size="lg" label="Подтверждаем почту…" />

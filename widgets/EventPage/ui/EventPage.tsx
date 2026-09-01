@@ -300,8 +300,7 @@ const Event = () => {
   );
 
   return (
-    <div className="py-6 sm:py-12">
-      <div className="mx-auto max-w-4xl px-4 sm:px-6">
+    <>
         <div className={`overflow-hidden rounded-lg ${EVENT_PAGE_SURFACE_CLASS}`}>
           <div
             className={`group relative w-full ${
@@ -498,7 +497,6 @@ const Event = () => {
             )}
           </div>
         )}
-      </div>
 
       <ConfirmModal
         open={isUnregisterModalOpen}
@@ -539,7 +537,7 @@ const Event = () => {
         initialData={toEventEditInitialData(event)}
         onSuccess={() => refetchEvent()}
       />
-    </div>
+    </>
   );
 };
 

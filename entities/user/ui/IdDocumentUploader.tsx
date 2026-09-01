@@ -48,32 +48,36 @@ export default function IdDocumentUploader({
 
   return (
     <div className="w-full rounded-xl bg-white p-4 shadow-lg dark:bg-zinc-900 sm:rounded-2xl sm:p-6 lg:p-8">
-      <div className="flex min-w-0 items-center gap-2">
-        <FileText className="h-5 w-5 shrink-0" />
-        <h3 className="text-lg font-bold sm:text-xl">Документ, удостоверяющий личность</h3>
-      </div>
-      {disabled && (
-        <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
-          Загрузка станет доступна после подтверждения почты.
-        </p>
-      )}
-      {(resolvedUrl || !disabled) && (
-        <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
-          {resolvedUrl ? (
-            <a href={resolvedUrl} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline dark:text-blue-400">
-              Открыть загруженный документ
-            </a>
-          ) : (
-            "Документ не загружен"
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+        <div className="min-w-0">
+          <div className="flex min-w-0 items-start gap-2.5">
+            <FileText className="mt-1 h-5 w-5 shrink-0" />
+            <h3 className="min-w-0 text-pretty text-base font-bold leading-snug sm:text-xl">
+              Документ, удостоверяющий личность
+            </h3>
+          </div>
+          {disabled && (
+            <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
+              Загрузка станет доступна после подтверждения почты.
+            </p>
           )}
-        </p>
-      )}
-      <div className="mt-4 flex sm:justify-center">
+          {(resolvedUrl || !disabled) && (
+            <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
+              {resolvedUrl ? (
+                <a href={resolvedUrl} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline dark:text-blue-400">
+                  Открыть загруженный документ
+                </a>
+              ) : (
+                "Документ не загружен"
+              )}
+            </p>
+          )}
+        </div>
         <Button
           variant="outline"
           disabled={disabled}
           onClick={() => setIsOpen(true)}
-          className="h-11 w-full sm:h-9 sm:w-auto"
+          className="h-11 w-full shrink-0 sm:mt-0.5 sm:h-9 sm:w-auto"
         >
           {disabled && <Lock className="h-4 w-4" />}
           Загрузить/Обновить

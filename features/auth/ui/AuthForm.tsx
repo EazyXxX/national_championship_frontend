@@ -13,7 +13,7 @@ import { Label } from "@/shared/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import UnderlinedLink from "@/shared/ui/underlinedLink";
 import { notify } from "@/shared/ui/notify";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuthStore } from "@/shared/lib/auth";
 import { signIn, signUp, resendVerification } from "@/entities/user";
 import { ApiError } from "@/shared/api/http";
@@ -50,15 +50,6 @@ const NAME_LABELS: Record<"lastName" | "firstName" | "middleName", string> = {
   middleName: "Отчество",
 };
 
-const NAME_PLACEHOLDERS: Record<
-  "lastName" | "firstName" | "middleName",
-  string
-> = {
-  lastName: "Введите фамилию",
-  firstName: "Введите имя",
-  middleName: "Введите отчество",
-};
-
 const initialForm: FormData = {
   lastName: "",
   firstName: "",
@@ -73,12 +64,6 @@ const initialErrors: Record<Field, string> = {
   email: "",
   password: "",
 };
-
-function scrollFieldIntoView(target: HTMLElement) {
-  window.setTimeout(() => {
-    target.scrollIntoView({ block: "center", behavior: "smooth" });
-  }, 350);
-}
 
 function AuthFieldsCard({
   tabKey,
@@ -146,9 +131,6 @@ function AuthFieldsCard({
                 }
                 value={form[field]}
                 onChange={onChange}
-                onFocus={(event) => {
-                  scrollFieldIntoView(event.currentTarget);
-                }}
                 onKeyDown={(event) => {
                   if (event.key !== "Enter") return;
                   const index = fields.indexOf(field);
@@ -232,6 +214,23 @@ export function AuthForm({
 
   const isSignUp = tab === AuthTabs.signUp;
   const { fields } = authTabsConfig[tab];
+  const scrollPaneRef = useRef<HTMLDivElement>(null);
+
+  const resetSheetScroll = () => {
+    const pane = scrollPaneRef.current;
+    if (!pane) return;
+    pane.querySelectorAll("[data-sheet-kb-spacer]").forEach((node) => {
+      node.remove();
+    });
+    pane.scrollTop = 0;
+    requestAnimationFrame(() => {
+      pane.scrollTop = 0;
+    });
+  };
+
+  useEffect(() => {
+    resetSheetScroll();
+  }, [tab]);
 
   const validators: Record<Field, (value: string) => string> = {
     lastName: (v) => validateRequiredNamePart(v, "Фамилия"),
@@ -326,24 +325,28 @@ export function AuthForm({
   );
 
   const fieldsSlotClass = cn(
-    "relative min-w-0",
-    fillHeight && "min-h-0 flex-1 overflow-hidden",
+    "min-w-0",
+    fillHeight &&
+      "grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] overflow-hidden",
   );
 
   const fieldsPaneClass = cn(
     "min-w-0",
     fillHeight &&
-      "absolute inset-0 overflow-y-auto overscroll-contain pr-3 [scrollbar-width:thin]",
+      "relative z-[1] col-start-1 row-start-1 h-full min-h-0 overflow-y-auto overscroll-contain overflow-anchor-none touch-pan-y scroll-pt-3 scroll-pb-4 pr-3 [scrollbar-width:thin]",
   );
 
-  const signupSizer = (
-    <div className="invisible pointer-events-none select-none" aria-hidden>
+  const signupSizer = fillHeight ? (
+    <div
+      className="invisible pointer-events-none col-start-1 row-start-1 min-h-0 overflow-hidden select-none"
+      aria-hidden
+    >
       <SignupHeightSizer />
     </div>
-  );
+  ) : null;
 
   const footerClass = cn(
-    "flex shrink-0 flex-col items-stretch gap-3 px-0",
+    "flex shrink-0 flex-col items-stretch gap-2 px-0 [.border-t]:pt-3",
     fillHeight ? "mt-auto border-t border-border pt-3" : "mt-4",
   );
 
@@ -354,6 +357,11 @@ export function AuthForm({
         setTab(val as AuthTabs);
         setPendingEmail("");
         setErrors(initialErrors);
+        const focused = document.activeElement;
+        if (focused instanceof HTMLElement && focused.closest("[data-sheet-scroll]")) {
+          focused.blur();
+        }
+        resetSheetScroll();
       }}
       className={cn("w-full min-w-0", fillHeight && "flex h-full min-h-0 flex-col")}
     >
@@ -376,7 +384,11 @@ export function AuthForm({
         <div key="check-email" className={frameClass}>
           <div className={fieldsSlotClass}>
             {signupSizer}
-            <div className={cn(fieldsPaneClass, "flex flex-col justify-center py-4")}>
+            <div
+              ref={scrollPaneRef}
+              data-sheet-scroll
+              className={cn(fieldsPaneClass, "flex flex-col justify-center py-4")}
+            >
               <p>
                 Мы отправили ссылку на{" "}
                 <span className="font-medium break-all">{pendingEmail}</span>.
@@ -387,7 +399,7 @@ export function AuthForm({
               </p>
             </div>
           </div>
-          <CardFooter className={footerClass}>
+          <CardFooter data-sheet-footer className={footerClass}>
             <Button
               type="button"
               disabled={resending || resendCooling}
@@ -411,7 +423,7 @@ export function AuthForm({
         >
           <div className={fieldsSlotClass}>
             {signupSizer}
-            <div className={fieldsPaneClass}>
+            <div ref={scrollPaneRef} data-sheet-scroll className={fieldsPaneClass}>
               <AuthFieldsCard
                 tabKey={tab}
                 form={form}
@@ -420,7 +432,23 @@ export function AuthForm({
               />
             </div>
           </div>
-          <CardFooter className={footerClass}>
+          <CardFooter data-sheet-footer className={footerClass}>
+            <UnderlinedLink
+              className={cn(
+                "h-auto min-h-0 self-center p-0 dark:text-white",
+                isSignUp && "invisible pointer-events-none",
+              )}
+              href="#"
+              tabIndex={isSignUp ? -1 : undefined}
+              aria-hidden={isSignUp || undefined}
+              onClick={(event) => {
+                event.preventDefault();
+                if (isSignUp) return;
+                onForgotPassword?.(form.email);
+              }}
+            >
+              Забыли пароль?
+            </UnderlinedLink>
             <Button
               type="submit"
               disabled={loading}
@@ -434,21 +462,6 @@ export function AuthForm({
                   ? "Входим..."
                   : "Войти"}
             </Button>
-            <UnderlinedLink
-              className={cn(
-                "self-center dark:text-white",
-                isSignUp && "hidden",
-              )}
-              href="#"
-              tabIndex={isSignUp ? -1 : undefined}
-              onClick={(event) => {
-                event.preventDefault();
-                if (isSignUp) return;
-                onForgotPassword?.(form.email);
-              }}
-            >
-              Забыли пароль?
-            </UnderlinedLink>
           </CardFooter>
         </form>
       )}

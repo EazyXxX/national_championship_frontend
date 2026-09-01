@@ -96,12 +96,6 @@ const ForgotPasswordDialog = ({
               placeholder="Ваш e-mail"
               value={email}
               onChange={handleChange}
-              onFocus={(event) => {
-                const target = event.currentTarget;
-                window.setTimeout(() => {
-                  target.scrollIntoView({ block: "center", behavior: "smooth" });
-                }, 350);
-              }}
               aria-invalid={Boolean(error)}
             />
             <FieldError>{error}</FieldError>

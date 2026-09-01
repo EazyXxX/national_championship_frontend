@@ -6,7 +6,7 @@ import { XIcon } from "lucide-react";
 
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
 import { useSheetDragDismiss } from "@/shared/hooks/useSheetDragDismiss";
-import { useVisualViewportInset } from "@/shared/hooks/useVisualViewportInset";
+import { useSheetKeyboardInset } from "@/shared/hooks/useSheetKeyboardInset";
 import { cn } from "@/shared/lib/utils";
 
 const SheetGrabContext = React.createContext<
@@ -22,7 +22,7 @@ function SheetGrab({
   return (
     <div
       data-sheet-grab
-      className={className}
+      className={cn(grabProps && "max-sm:touch-none", className)}
       {...grabProps}
       {...props}
     >
@@ -64,7 +64,7 @@ function DialogOverlay({
       data-slot="dialog-overlay"
       className={cn(
         "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-black/50",
-        className
+        className,
       )}
       {...props}
     />
@@ -75,15 +75,26 @@ function DialogContent({
   className,
   children,
   style,
+  onOpenAutoFocus,
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content>) {
   const closeRef = React.useRef<HTMLButtonElement>(null);
   const isMobile = useMediaQuery("(max-width: 639px)");
-  const viewportInset = useVisualViewportInset(isMobile);
   const drag = useSheetDragDismiss({
     enabled: isMobile,
     onDismiss: () => closeRef.current?.click(),
   });
+  useSheetKeyboardInset(isMobile);
+
+  React.useEffect(
+    () => () => {
+      if (!document.querySelector('[data-slot="dialog-overlay"]')) {
+        document.body.style.removeProperty("pointer-events");
+      }
+    },
+    [],
+  );
 
   return (
     <DialogPortal data-slot="dialog-portal">
@@ -91,20 +102,29 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         {...props}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          if (isMobile) {
+            (event.target as HTMLElement).focus({ preventScroll: true });
+          }
+          onOpenAutoFocus?.(event);
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          onCloseAutoFocus?.(event);
+        }}
         style={{
           ...style,
           ...drag.sheetStyle,
-          ...(isMobile && viewportInset.maxHeight
-            ? {
-                maxHeight: viewportInset.maxHeight,
-                bottom: viewportInset.bottom,
-              }
-            : undefined),
         }}
         className={cn(
-          "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 flex h-auto w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] flex-col gap-4 rounded-lg border p-6 shadow-lg duration-200 sm:max-w-lg",
-          "max-sm:translate-none",
-          drag.isDragging && "max-sm:duration-0",
+          "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed z-50 flex h-auto min-h-0 w-full flex-col gap-4 rounded-lg border p-6 shadow-lg duration-200",
+          "max-sm:inset-x-0 max-sm:top-auto max-sm:right-0 max-sm:bottom-0 max-sm:left-0 max-sm:max-h-[92svh] max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:transition-none",
+          "max-sm:[&[data-keyboard-open]_[data-sheet-footer]]:hidden",
+          "max-sm:[&[data-keyboard-open-yandex]_[data-sheet-footer]]:invisible max-sm:[&[data-keyboard-open-yandex]_[data-sheet-footer]]:pointer-events-none",
+          "sm:top-[50%] sm:left-[50%] sm:max-w-[calc(100%-2rem)] sm:max-w-lg sm:translate-x-[-50%] sm:translate-y-[-50%] sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:zoom-in-95",
+          drag.isDragging && "max-sm:!duration-0 max-sm:!transition-none",
+          drag.isClosing && "max-sm:pointer-events-none",
           className,
         )}
       >
@@ -113,7 +133,7 @@ function DialogContent({
         </SheetGrabContext.Provider>
         <DialogPrimitive.Close
           ref={closeRef}
-          className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none cursor-pointer [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+          className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 right-4 cursor-pointer rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
         >
           <XIcon />
           <span className="sr-only">Close</span>
@@ -131,7 +151,8 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
       data-sheet-grab={grabProps ? "" : undefined}
       className={cn(
         "flex flex-col gap-2 text-center sm:text-left",
-        grabProps && "max-sm:touch-none max-sm:cursor-grab max-sm:active:cursor-grabbing",
+        grabProps &&
+          "max-sm:cursor-grab max-sm:touch-none max-sm:active:cursor-grabbing",
         className,
       )}
       {...grabProps}
@@ -146,7 +167,7 @@ function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
       data-slot="dialog-footer"
       className={cn(
         "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
-        className
+        className,
       )}
       {...props}
     />

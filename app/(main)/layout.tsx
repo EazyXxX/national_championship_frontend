@@ -1,5 +1,6 @@
 import Header from "@/widgets/Header";
 import Footer from "@/widgets/Footer";
+import { PAGE_SHELL_CLASS } from "@/shared/config/layout";
 
 export default function MainLayout({
   children,
@@ -7,10 +8,10 @@ export default function MainLayout({
   children: React.ReactNode;
 }) {
   return (
-    <>
+    <div className="flex min-h-dvh flex-col overflow-x-clip">
       <Header />
-      <div className="min-h-screen" suppressHydrationWarning>{children}</div>
+      <div className={`min-h-screen ${PAGE_SHELL_CLASS}`}>{children}</div>
       <Footer />
-    </>
+    </div>
   );
 }

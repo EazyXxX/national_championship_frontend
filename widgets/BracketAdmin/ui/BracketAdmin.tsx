@@ -109,8 +109,7 @@ export default function EventAdminPage() {
   const weighedCount = competitionRegistrations?.length || 0;
 
   return (
-    <div className="p-8">
-      <div className="max-w-7xl mx-auto">
+    <div>
         <div className="mb-8 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg shadow-lg p-6">
           <div className="flex items-start gap-3 mb-4">
             <Info className="w-5 h-5 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
@@ -290,7 +289,6 @@ export default function EventAdminPage() {
           variant="destructive"
           onConfirm={() => void handleEndEvent()}
         />
-      </div>
     </div>
   );
 }

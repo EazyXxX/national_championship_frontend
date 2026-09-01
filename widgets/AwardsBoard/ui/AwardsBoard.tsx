@@ -209,16 +209,14 @@ export default function AwardsPage() {
 
   if (error) {
     return (
-      <div className="p-8">
-        <div className="bg-red-100 dark:bg-red-900/30 border border-red-400 dark:border-red-700 text-red-700 dark:text-red-200 px-4 py-3 rounded">
-          Ошибка при загрузке данных: {error.message}
-        </div>
+      <div className="rounded border border-red-400 bg-red-100 px-4 py-3 text-red-700 dark:border-red-700 dark:bg-red-900/30 dark:text-red-200">
+        Ошибка при загрузке данных: {error.message}
       </div>
     );
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-6 py-8">
+    <div>
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
           Награждение

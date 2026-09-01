@@ -108,13 +108,11 @@ export default function JudgeMatsPage() {
 
   if (matsError || fightsError) {
     return (
-      <div className="p-8">
-        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
-          <p>
-            Ошибка при загрузке ковров:{' '}
-            {(matsError || fightsError)?.message}
-          </p>
-        </div>
+      <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
+        <p>
+          Ошибка при загрузке ковров:{' '}
+          {(matsError || fightsError)?.message}
+        </p>
       </div>
     );
   }
@@ -124,8 +122,7 @@ export default function JudgeMatsPage() {
   };
 
   return (
-    <div className="p-8">
-      <div className="max-w-7xl mx-auto">
+    <div>
         <div className="mb-8">
           <h1 className="text-3xl font-bold mb-2">Мои ковры</h1>
           <p className="text-gray-600 dark:text-gray-400">
@@ -248,7 +245,6 @@ export default function JudgeMatsPage() {
             })}
           </div>
         )}
-      </div>
     </div>
   );
 }

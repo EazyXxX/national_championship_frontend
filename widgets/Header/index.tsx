@@ -1,3 +1,5 @@
+"use client";
+
 import Image from "next/image";
 import { ThemeToggle } from "@/features/theme";
 import Link from "next/link";
@@ -5,41 +7,37 @@ import { AuthButton } from "@/features/auth";
 
 const Header = () => {
   return (
-    <header 
-      className="h-40 bg-gradient-to-br from-[var(--main-red)] to-[var(--secondary-red)] px-5 flex items-center justify-between"
-      suppressHydrationWarning
-    >
-      <div className="flex items-center gap-6 text-lg" suppressHydrationWarning>
-        <Link href="/" className="shrink-0" suppressHydrationWarning>
+    <header className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-x-3 bg-gradient-to-br from-[var(--main-red)] to-[var(--secondary-red)] px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:flex sm:h-32 sm:gap-3 sm:px-5 sm:py-0 sm:pt-0 lg:h-40">
+      <div className="col-start-1 z-10 flex items-center justify-self-start sm:order-3 sm:col-auto sm:justify-self-auto">
+        <ThemeToggle />
+      </div>
+      <div className="col-start-2 flex min-w-0 items-center gap-3 justify-self-center sm:order-1 sm:col-auto sm:mr-auto sm:gap-6 sm:justify-self-auto">
+        <Link href="/" className="shrink-0">
           <Image
             width="140"
             height="140"
-            alt="logo"
+            alt="Федерация Панкратиона"
             src="/pankr_logo.png"
-            className="max-w-[120px] lg:max-w-[140px] transition-opacity duration-200 hover:opacity-88"
+            className="h-auto w-20 transition-opacity duration-200 hover:opacity-88 sm:w-[6.25rem] lg:w-[8.75rem]"
             priority
-            suppressHydrationWarning
           />
         </Link>
         <div
-          className="pb-2 hidden sm:block"
+          className="hidden min-w-0 sm:block sm:pb-2"
           style={{
             textShadow: "2px 2px 4px rgba(0, 0, 0, 0.3)",
           }}
-          suppressHydrationWarning
         >
-          <span className="text-sm text-[var(--common-white-80)] italic" suppressHydrationWarning>
+          <span className="hidden text-sm text-[var(--common-white-80)] italic md:block">
             Ростовская областная спортивная общественная организация
           </span>
-          <h1 className="max-w-[420px] text-md sm:text-xl md:text-2xl lg:text-[32px] font-extrabold leading-tight tracking-tight text-[var(--common-white)] bg-clip-text" suppressHydrationWarning>
+          <h1 className="text-xl font-extrabold leading-tight tracking-tight text-[var(--common-white)] md:text-2xl lg:max-w-[420px] lg:text-[32px]">
             Федерация Панкратиона
           </h1>
         </div>
       </div>
-      {/* <MainNavigation /> */}
-      <div className="flex gap-5" suppressHydrationWarning>
+      <div className="col-start-3 z-10 flex shrink-0 items-center justify-end justify-self-end sm:order-2 sm:col-auto sm:justify-self-auto">
         <AuthButton />
-        <ThemeToggle />
       </div>
     </header>
   );

@@ -423,7 +423,7 @@ export default function JudgeFightPage() {
 
   if ((error && !fight) || !fight) {
     return (
-      <div className="p-8">
+      <div>
         <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
           <p>
             {error
@@ -458,7 +458,7 @@ export default function JudgeFightPage() {
     <div className="min-h-screen bg-gray-50 dark:bg-zinc-900">
       {/* Хедер с таймером и управлением */}
       <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 shadow-sm sticky top-0 z-10">
-        <div className="max-w-7xl mx-auto px-6 py-4">
+        <div className="py-4">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <Button
@@ -610,7 +610,7 @@ export default function JudgeFightPage() {
       </div>
 
       {/* Основной контент - карточки бойцов */}
-      <div className="max-w-7xl mx-auto px-6 py-8">
+      <div className="py-8">
         <div className="grid grid-cols-1 gap-6">
           {/* Участник 1 - сверху */}
           <div className="bg-red-50 dark:bg-red-900/30 rounded-lg shadow-lg border-2 border-red-300 dark:border-red-700 p-8">

@@ -4,13 +4,7 @@ import { useState } from "react";
 import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  SheetGrab,
-} from "@/shared/ui/dialog";
+import { Modal } from "@/shared/ui/modal";
 import { MEDIA_CONTROL_CLASS } from "@/shared/ui/media-frame";
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
 import { toEventEditInitialData } from "../model/toEventEditInitialData";
@@ -99,37 +93,31 @@ export function EventCardActions({ event, onChanged }: EventCardActionsProps) {
           >
             <MoreHorizontal className="h-4 w-4" />
           </Button>
-          <Dialog open={isMenuOpen} onOpenChange={setIsMenuOpen}>
-            <DialogContent className="!top-auto !right-0 !bottom-0 !left-0 !w-full !max-w-none !translate-none rounded-b-none rounded-t-2xl border-x-0 border-b-0 p-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] duration-300 data-[state=closed]:slide-out-to-bottom data-[state=closed]:zoom-out-100 data-[state=open]:slide-in-from-bottom data-[state=open]:zoom-in-100">
-              <SheetGrab className="mx-auto mb-2 flex h-6 w-full shrink-0 items-center justify-center">
-                <div className="h-1 w-10 rounded-full bg-muted-foreground/35" />
-              </SheetGrab>
-              <DialogHeader className="border-b border-border pr-10 pb-4 text-left">
-                <DialogTitle className="line-clamp-2 text-xl tracking-tight">
-                  {event.title}
-                </DialogTitle>
-              </DialogHeader>
-              <div className="flex flex-col gap-2">
-                <Button
-                  type="button"
-                  className="h-11 w-full !border-0 bg-black/10 text-foreground shadow-none hover:bg-black/16 dark:bg-white/14 dark:text-white dark:hover:bg-white/22"
-                  onClick={openEdit}
-                >
-                  <Pencil className="h-4 w-4" />
-                  Редактировать
-                </Button>
-                <Button
-                  type="button"
-                  variant="destructive"
-                  className="h-11 w-full !border-0 shadow-none"
-                  onClick={openDelete}
-                >
-                  <Trash2 className="h-4 w-4" />
-                  Удалить
-                </Button>
-              </div>
-            </DialogContent>
-          </Dialog>
+          <Modal
+            open={isMenuOpen}
+            onOpenChange={setIsMenuOpen}
+            title={event.title}
+          >
+            <div className="flex flex-col gap-2">
+              <Button
+                type="button"
+                className="h-11 w-full !border-0 bg-black/10 text-foreground shadow-none hover:bg-black/16 dark:bg-white/14 dark:text-white dark:hover:bg-white/22"
+                onClick={openEdit}
+              >
+                <Pencil className="h-4 w-4" />
+                Редактировать
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                className="h-11 w-full !border-0 shadow-none"
+                onClick={openDelete}
+              >
+                <Trash2 className="h-4 w-4" />
+                Удалить
+              </Button>
+            </div>
+          </Modal>
         </>
       )}
 

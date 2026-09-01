@@ -30,6 +30,7 @@ export function AuthModal() {
         title={title}
         contentClassName={AUTH_DIALOG_CLASS}
         pinEnd
+        onOpenAutoFocus={(event) => event.preventDefault()}
       >
         <AuthForm
           fillHeight
