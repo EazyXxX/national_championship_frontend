@@ -13,8 +13,8 @@ import {
   EVENT_PAGE_SURFACE_CLASS,
   type EventParticipant,
 } from "@/entities/event";
-import { useMe, usePermissionsStore } from "@/entities/user";
-import { accountHref, useAuthModalStore, VerifyEmailNotice } from "@/features/auth";
+import { getMe, useMe, usePermissionsStore } from "@/entities/user";
+import { accountHref, useAuthModalStore } from "@/features/auth";
 import { EditEventModal, toEventEditInitialData } from "@/features/manage-event";
 import { ApiError } from "@/shared/api/http";
 import { useAsyncResource } from "@/shared/hooks/useAsyncResource";
@@ -242,7 +242,15 @@ const Event = () => {
               title: "Войдите, чтобы записаться",
               next: `/events/${id}`,
               onSignIn: () => {
-                void handleRegisterRef.current();
+                void (async () => {
+                  try {
+                    const profile = await getMe();
+                    if (!profile.emailVerified) return;
+                  } catch {
+                    return;
+                  }
+                  await handleRegisterRef.current();
+                })();
               },
             })
           }
@@ -269,7 +277,15 @@ const Event = () => {
           </Button>
         </>
       ) : emailUnverified ? (
-        <VerifyEmailNotice email={me?.email ?? ""} compact />
+        <div className="w-full rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700 dark:border-gray-700 dark:bg-zinc-800 dark:text-gray-300">
+          <p>Чтобы записаться, подтвердите почту в личном кабинете.</p>
+          <Link
+            href={accountHref(`/events/${id}`)}
+            className="mt-2 inline-block text-blue-700 hover:underline dark:text-blue-300"
+          >
+            Перейти в личный кабинет
+          </Link>
+        </div>
       ) : (
         <Button
           type="button"

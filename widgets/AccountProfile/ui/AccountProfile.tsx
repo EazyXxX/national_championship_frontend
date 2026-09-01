@@ -207,7 +207,12 @@ export default function Account() {
     <main className="p-10 flex justify-center">
       <div>
         <div className="bg-white dark:bg-zinc-900 shadow-lg rounded-2xl p-8 w-full max-w-3xl">
-          {returnTo && (
+          {me.emailVerified === false && (
+            <div className="mb-6">
+              <VerifyEmailNotice email={email} />
+            </div>
+          )}
+          {returnTo && me.emailVerified && (
             <div className="mb-6 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700 dark:border-gray-700 dark:bg-zinc-800 dark:text-gray-300">
               {profileIncomplete && <p>Заполните данные профиля.</p>}
               <Link
@@ -216,11 +221,6 @@ export default function Account() {
               >
                 Вернуться к событию
               </Link>
-            </div>
-          )}
-          {me.emailVerified === false && (
-            <div className="mb-6">
-              <VerifyEmailNotice email={email} />
             </div>
           )}
           <div className="flex items-center gap-6 mb-8 relative">
@@ -398,6 +398,7 @@ export default function Account() {
         </div>
         <IdDocumentUploader
           currentUrl={idDoc}
+          disabled={me.emailVerified === false}
           onUpdated={() => {
             void refetch();
           }}

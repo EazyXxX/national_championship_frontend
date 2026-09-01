@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Modal, ModalActions } from "@/shared/ui/modal";
-import { FileText } from "lucide-react";
+import { FileText, Lock } from "lucide-react";
 import { notify } from "@/shared/ui/notify";
 import { uploadIdDoc } from "../api/profile";
 import { normalizeMediaUrl } from "@/shared/config/api";
@@ -11,9 +11,14 @@ import { normalizeMediaUrl } from "@/shared/config/api";
 type Props = {
   currentUrl?: string | null;
   onUpdated?: () => void;
+  disabled?: boolean;
 };
 
-export default function IdDocumentUploader({ currentUrl, onUpdated }: Props) {
+export default function IdDocumentUploader({
+  currentUrl,
+  onUpdated,
+  disabled = false,
+}: Props) {
   const [isOpen, setIsOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -43,26 +48,45 @@ export default function IdDocumentUploader({ currentUrl, onUpdated }: Props) {
 
   return (
     <div className="bg-white dark:bg-zinc-900 shadow-lg rounded-2xl p-6 w-full max-w-3xl mt-8">
-      <div className="flex flex-col items-right justify-between gap-4">
-        <div className="flex items-center gap-2">
-          <FileText className="w-5 h-5" />
-          <h3 className="text-lg font-semibold">Документ, удостоверяющий личность</h3>
-        </div>
-        <Button variant="outline" onClick={() => setIsOpen(true)}>
+      <div className="flex min-w-0 items-center gap-2">
+        <FileText className="h-5 w-5 shrink-0" />
+        <h3 className="text-lg font-semibold">Документ, удостоверяющий личность</h3>
+      </div>
+      {disabled && (
+        <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
+          Загрузка станет доступна после подтверждения почты.
+        </p>
+      )}
+      {(resolvedUrl || !disabled) && (
+        <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
+          {resolvedUrl ? (
+            <a href={resolvedUrl} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline dark:text-blue-400">
+              Открыть загруженный документ
+            </a>
+          ) : (
+            "Документ не загружен"
+          )}
+        </p>
+      )}
+      <div className="mt-4 flex sm:justify-center">
+        <Button
+          variant="outline"
+          disabled={disabled}
+          onClick={() => setIsOpen(true)}
+          className="h-9 w-full sm:w-auto"
+        >
+          {disabled && <Lock className="h-4 w-4" />}
           Загрузить/Обновить
         </Button>
       </div>
 
-      <div className="mt-4 text-sm text-gray-600 dark:text-gray-300">
-        {resolvedUrl ? (
-          <a href={resolvedUrl} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline">
-            Открыть текущий документ
-          </a>
-        ) : (
-          <span>Документ не загружен</span>
-        )}
-      </div>
-
+      <input
+        type="file"
+        accept="image/*"
+        className="hidden"
+        ref={fileInputRef}
+        onChange={handleUpload}
+      />
       <Modal
         open={isOpen}
         onOpenChange={setIsOpen}
@@ -77,15 +101,7 @@ export default function IdDocumentUploader({ currentUrl, onUpdated }: Props) {
             onConfirm={() => fileInputRef.current?.click()}
           />
         }
-      >
-        <input
-          type="file"
-          accept="image/*"
-          className="hidden"
-          ref={fileInputRef}
-          onChange={handleUpload}
-        />
-      </Modal>
+      />
     </div>
   );
 }

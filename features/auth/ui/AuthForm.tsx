@@ -19,6 +19,10 @@ import { signIn, signUp, resendVerification } from "@/entities/user";
 import { ApiError } from "@/shared/api/http";
 import { cn } from "@/shared/lib/utils";
 import { validateEmail, validatePassword, validateRequiredNamePart } from "@/shared/lib/validation";
+import {
+  formatResendWait,
+  useResendCooldown,
+} from "../model/useResendCooldown";
 
 enum AuthTabs {
   signIn = "sign-in",
@@ -220,6 +224,11 @@ export function AuthForm({
   const [tab, setTab] = useState<AuthTabs>(AuthTabs.signIn);
   const [pendingEmail, setPendingEmail] = useState("");
   const [resending, setResending] = useState(false);
+  const {
+    secondsLeft: resendSecondsLeft,
+    cooling: resendCooling,
+    start: startResendCooldown,
+  } = useResendCooldown(pendingEmail);
 
   const isSignUp = tab === AuthTabs.signUp;
   const { fields } = authTabsConfig[tab];
@@ -270,6 +279,7 @@ export function AuthForm({
           middleName: form.middleName,
         });
         setPendingEmail(email);
+        startResendCooldown(email);
         notify.success("Проверьте почту, чтобы подтвердить аккаунт");
         setForm(initialForm);
         setErrors(initialErrors);
@@ -292,12 +302,16 @@ export function AuthForm({
   };
 
   const handleResend = async () => {
-    if (!pendingEmail) return;
+    if (!pendingEmail || resending || resendCooling) return;
     setResending(true);
     try {
       await resendVerification(pendingEmail);
+      startResendCooldown(pendingEmail);
       notify.success("Письмо отправлено. Проверьте почту.");
     } catch (err) {
+      if (err instanceof ApiError && err.status === 429) {
+        startResendCooldown(pendingEmail);
+      }
       notify.error(
         err instanceof ApiError ? err.message : "Не удалось отправить письмо",
       );
@@ -376,23 +390,16 @@ export function AuthForm({
           <CardFooter className={footerClass}>
             <Button
               type="button"
-              disabled={resending}
+              disabled={resending || resendCooling}
               onClick={() => void handleResend()}
               className="h-11 w-full !border-0 shadow-none outline-none ring-0 sm:h-9"
             >
-              {resending ? "Отправляем…" : "Отправить письмо ещё раз"}
+              {resending
+                ? "Отправляем…"
+                : resendCooling
+                  ? formatResendWait(resendSecondsLeft)
+                  : "Отправить письмо ещё раз"}
             </Button>
-            <UnderlinedLink
-              className="self-center dark:text-white"
-              href="#"
-              onClick={(event) => {
-                event.preventDefault();
-                setPendingEmail("");
-                setTab(AuthTabs.signIn);
-              }}
-            >
-              Вернуться ко входу
-            </UnderlinedLink>
           </CardFooter>
         </div>
       ) : (
