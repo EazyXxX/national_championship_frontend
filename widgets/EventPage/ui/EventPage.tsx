@@ -23,6 +23,7 @@ import { useSwipeGallery } from "@/shared/hooks/useSwipeGallery";
 import { formatDate } from "@/shared/lib/date/formatDate";
 import { DEFAULT_IMAGE, resolveMediaSrc } from "@/shared/lib/media/imageUrl";
 import { Button } from "@/shared/ui/button";
+import { NoticeBanner } from "@/shared/ui/notice-banner";
 import { ConfirmModal } from "@/shared/ui/confirm-modal";
 import {
   Calendar,
@@ -300,15 +301,13 @@ const Event = () => {
           </Button>
         </>
       ) : emailUnverified ? (
-        <div className="w-full rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700 dark:border-gray-700 dark:bg-zinc-800 dark:text-gray-300">
-          <p>Чтобы записаться, подтвердите почту в личном кабинете.</p>
-          <Link
-            href={accountHref(`/events/${id}`)}
-            className="mt-2 inline-block text-blue-700 hover:underline dark:text-blue-300"
-          >
-            Перейти в личный кабинет
-          </Link>
-        </div>
+        <NoticeBanner
+          variant="required"
+          className="w-full"
+          message="Чтобы записаться, подтвердите почту в личном кабинете."
+          href={accountHref(`/events/${id}`)}
+          linkLabel="Перейти в личный кабинет"
+        />
       ) : (
         <Button
           type="button"
@@ -459,15 +458,12 @@ const Event = () => {
               <>
                 {registrationActions}
                 {isRegistered && profileIncomplete && (
-                  <div className="mt-3 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700 dark:border-gray-700 dark:bg-zinc-800 dark:text-gray-300">
-                    <p>Заполните данные в личном кабинете.</p>
-                    <Link
-                      href={accountHref(`/events/${id}`)}
-                      className="mt-2 inline-block text-blue-700 hover:underline dark:text-blue-300"
-                    >
-                      Перейти в личный кабинет
-                    </Link>
-                  </div>
+                  <NoticeBanner
+                    variant="recommended"
+                    className="mt-3 w-full"
+                    message="Заполните данные в личном кабинете."
+                    href={accountHref(`/events/${id}`)}
+                  />
                 )}
               </>
             )}

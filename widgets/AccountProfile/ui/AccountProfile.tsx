@@ -3,9 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Info } from "lucide-react";
 import { IdDocumentUploader, useMe } from "@/entities/user";
 import { Loader } from "@/shared/ui/loader";
+import { NoticeBanner, noticeBannerLinkClassName } from "@/shared/ui/notice-banner";
 import { ConfirmModal } from "@/shared/ui/confirm-modal";
 import {
   AuthForm,
@@ -72,25 +72,24 @@ export default function Account() {
           <VerifyEmailNotice email={email} />
         )}
         {me.emailVerified && (profileIncomplete || returnTo) && (
-          <div className="rounded-xl border border-blue-300/80 bg-blue-50 px-4 py-3 text-sm text-blue-950 dark:border-blue-700/70 dark:bg-blue-950/40 dark:text-blue-50">
-            <div className="flex min-w-0 items-start gap-2.5">
-              <Info
-                className="mt-0.5 h-4 w-4 shrink-0 text-blue-700 dark:text-blue-200"
-                aria-hidden
-              />
-              <div className="min-w-0">
-                {profileIncomplete && <p>Заполните данные профиля.</p>}
-                {returnTo && (
-                  <Link
-                    href={returnTo}
-                    className={`${profileIncomplete ? "mt-2 " : ""}inline-block text-blue-800 underline-offset-2 hover:underline dark:text-blue-200`}
-                  >
-                    Вернуться к событию
-                  </Link>
-                )}
-              </div>
-            </div>
-          </div>
+          <NoticeBanner
+            variant="recommended"
+            message={
+              profileIncomplete
+                ? "Заполните данные профиля."
+                : "Вы можете вернуться к событию."
+            }
+            action={
+              returnTo ? (
+                <Link
+                  href={returnTo}
+                  className={noticeBannerLinkClassName("recommended")}
+                >
+                  Вернуться к событию
+                </Link>
+              ) : null
+            }
+          />
         )}
         <div className="rounded-xl bg-white p-4 shadow-lg dark:bg-zinc-900 sm:rounded-2xl sm:p-6 lg:p-8">
           <ProfileAvatar
