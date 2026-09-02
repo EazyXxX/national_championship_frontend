@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { ChevronLeft } from "lucide-react";
+import { Award, Calendar, ChevronLeft, LayoutGrid, Scale, Settings } from "lucide-react";
 import { ThemeToggle } from "@/features/theme";
 import { useParams, useSearchParams } from "next/navigation";
 import { Button } from "@/shared/ui/button";
@@ -20,6 +20,8 @@ import {
   ORG_SHORT_NAME,
 } from "@/shared/config/org";
 import { PAGE_SHELL_CLASS } from "@/shared/config/layout";
+import MobileMenu from "@/widgets/Header/ui/MobileMenu";
+import type { HeaderNavItem } from "@/widgets/Header/lib/headerNavItems";
 
 export default function AdminLayout({
   children,
@@ -38,6 +40,18 @@ export default function AdminLayout({
   const isCreator = event?.createdBy?.id === user?.id || event?.userId === user?.id;
   const showManagementLink = isAdmin || isCreator;
 
+  const navItems: HeaderNavItem[] = eventId
+    ? [
+        { name: "Событие", href: `/admin/${eventId}`, match: "exact", icon: Calendar },
+        { name: "Взвешивание", href: `/admin/${eventId}/weighing`, icon: Scale },
+        { name: "Ковры", href: `/admin/${eventId}/mats`, icon: LayoutGrid },
+        { name: "Награждение", href: `/admin/${eventId}/awards`, icon: Award },
+        ...(showManagementLink
+          ? [{ name: "Управление", href: `/admin/${eventId}/management`, icon: Settings }]
+          : []),
+      ]
+    : [];
+
   if (isFullscreen) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-zinc-900">
@@ -48,8 +62,8 @@ export default function AdminLayout({
 
   return (
     <>
-      <header className="h-20 bg-gradient-to-br from-[var(--main-red)] to-[var(--secondary-red)] px-5 flex items-center justify-between">
-        <div className="flex items-center gap-4">
+      <header className="relative flex h-20 items-center justify-between gap-3 bg-gradient-to-br from-[var(--main-red)] to-[var(--secondary-red)] px-4 sm:px-5">
+        <div className="flex min-w-0 items-center gap-3 sm:gap-4">
           <Link href="/" className="shrink-0">
             <Image
               width="60"
@@ -60,72 +74,55 @@ export default function AdminLayout({
               priority
             />
           </Link>
-          <div className="pb-1">
-            <span className="text-xs text-[var(--common-white-80)] italic">
+          <div className="min-w-0 pb-1">
+            <span className="hidden text-xs text-[var(--common-white-80)] italic sm:block">
               Административная панель
             </span>
-            <h1 className="text-lg font-bold text-[var(--common-white)]" style={{
-              textShadow: "1px 1px 2px rgba(0, 0, 0, 0.3)",
-            }}>
+            <h1
+              className="truncate text-lg font-bold text-[var(--common-white)]"
+              style={{
+                textShadow: "1px 1px 2px rgba(0, 0, 0, 0.3)",
+              }}
+            >
               {ORG_SHORT_NAME}
             </h1>
           </div>
         </div>
-        <div className="flex items-center gap-6">
-          <nav className="flex gap-4 items-center">
-            <TooltipProvider>
-              <Tooltip delayDuration={500}>
-                <TooltipTrigger asChild>
-                  <Button
-                    asChild
-                    variant="ghost"
-                    size="icon"
-                    className="rounded-full bg-white/20 hover:bg-white/30 text-white border-0"
-                  >
-                    <Link href={`/events/${eventId}`}>
-                      <ChevronLeft className="h-5 w-5" />
-                      <span className="sr-only">Возврат к странице события</span>
-                    </Link>
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent light side="bottom">
-                  <p>Возврат к странице события</p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-            <Link
-              href={`/admin/${eventId}`}
-              className="text-white hover:text-[var(--common-white-80)] transition-colors duration-200 font-medium"
-            >
-              Событие
-            </Link>
-            <Link
-              href={`/admin/${eventId}/weighing`}
-              className="text-white hover:text-[var(--common-white-80)] transition-colors duration-200 font-medium"
-            >
-              Взвешивание
-            </Link>
-            <Link
-              href={`/admin/${eventId}/mats`}
-              className="text-white hover:text-[var(--common-white-80)] transition-colors duration-200 font-medium"
-            >
-              Ковры
-            </Link>
-            <Link
-              href={`/admin/${eventId}/awards`}
-              className="text-white hover:text-[var(--common-white-80)] transition-colors duration-200 font-medium"
-            >
-              Награждение
-            </Link>
-            {showManagementLink && (
+        <div className="flex shrink-0 items-center gap-2 sm:gap-4 lg:gap-6">
+          <TooltipProvider>
+            <Tooltip delayDuration={500}>
+              <TooltipTrigger asChild>
+                <Button
+                  asChild
+                  variant="ghost"
+                  size="icon"
+                  className="rounded-full border-0 bg-white/20 text-white hover:bg-white/30"
+                >
+                  <Link href={`/events/${eventId}`}>
+                    <ChevronLeft className="h-5 w-5" />
+                    <span className="sr-only">Возврат к странице события</span>
+                  </Link>
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent light side="bottom">
+                <p>Возврат к странице события</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+          <nav className="hidden items-center gap-4 lg:flex">
+            {navItems.map((item) => (
               <Link
-                href={`/admin/${eventId}/management`}
-                className="text-white hover:text-[var(--common-white-80)] transition-colors duration-200 font-medium"
+                key={item.href}
+                href={item.href}
+                className="font-medium text-white transition-colors duration-200 hover:text-[var(--common-white-80)]"
               >
-                Управление
+                {item.name}
               </Link>
-            )}
+            ))}
           </nav>
+          <div className="lg:hidden">
+            <MobileMenu routes={navItems} label="Разделы панели" />
+          </div>
           <ThemeToggle />
         </div>
       </header>

@@ -4,26 +4,26 @@ import { useEffect } from "react";
 import { useMe, usePermissionsStore } from "@/entities/user";
 
 export const MePrefetcher = () => {
- const { me } = useMe();
+  const { me, loading } = useMe();
 
- useEffect(() => {
-  if (me) {
-   usePermissionsStore.setState({
-    isAdmin: Boolean(me.isAdmin),
-    isSuperAdmin: Boolean(me.isSuperAdmin),
-    isJudge: Boolean(me.isJudge),
-   });
-  } else {
-   // Сбрасываем права, если пользователь не авторизован
-   usePermissionsStore.setState({
-    isAdmin: false,
-    isSuperAdmin: false,
-    isJudge: false,
-   });
-  }
- }, [me]);
+  useEffect(() => {
+    if (loading) return;
 
- return null;
+    if (me) {
+      usePermissionsStore.setState({
+        isAdmin: Boolean(me.isAdmin),
+        isSuperAdmin: Boolean(me.isSuperAdmin),
+        isJudge: Boolean(me.isJudge),
+      });
+      return;
+    }
+
+    usePermissionsStore.setState({
+      isAdmin: false,
+      isSuperAdmin: false,
+      isJudge: false,
+    });
+  }, [me, loading]);
+
+  return null;
 };
-
-// Used for prefetching user permissions (isAdmin, isSuperAdmin, isJudge)

@@ -1,11 +1,27 @@
 "use client";
 
 import Image from "next/image";
-import { ThemeToggle } from "@/features/theme";
 import Link from "next/link";
+import { ThemeToggle } from "@/features/theme";
 import { AuthButton } from "@/features/auth";
+import { useAuthStore } from "@/shared/lib/auth";
+import { useAuthReady, usePermissionsStore } from "@/entities/user";
+import MainNavigation from "./ui/MainNavigation";
+import {
+  getHeaderNavItems,
+  headerNavHasExtras,
+} from "./lib/headerNavItems";
 
 const Header = () => {
+  const { isAuthorized } = useAuthStore();
+  const { isJudge } = usePermissionsStore();
+  const ready = useAuthReady();
+
+  const navItems = ready
+    ? getHeaderNavItems({ isAuthorized, isJudge })
+    : [];
+  const collapseAuthorizedNav = headerNavHasExtras(navItems);
+
   return (
     <header className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-x-3 bg-gradient-to-br from-[var(--main-red)] to-[var(--secondary-red)] px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:flex sm:h-32 sm:gap-3 sm:px-5 sm:py-0 sm:pt-0 lg:h-40">
       <div className="col-start-1 z-10 flex items-center justify-self-start sm:order-3 sm:col-auto sm:justify-self-auto">
@@ -36,8 +52,9 @@ const Header = () => {
           </h1>
         </div>
       </div>
-      <div className="col-start-3 z-10 flex shrink-0 items-center justify-end justify-self-end sm:order-2 sm:col-auto sm:justify-self-auto">
-        <AuthButton />
+      <div className="col-start-3 z-10 flex shrink-0 items-center justify-end gap-1 justify-self-end sm:order-2 sm:col-auto sm:gap-2 sm:justify-self-auto">
+        <MainNavigation items={navItems} />
+        <AuthButton collapseAuthorizedNav={collapseAuthorizedNav} />
       </div>
     </header>
   );

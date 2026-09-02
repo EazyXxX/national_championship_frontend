@@ -1,66 +1,141 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
-import { Button } from "@/shared/ui/button";
-import { Menu } from "lucide-react";
+import { Fragment, useEffect, useState } from "react";
 import Link from "next/link";
-
-type Route = {
- name: string;
- href: string;
-};
+import { usePathname } from "next/navigation";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { Menu, X } from "lucide-react";
+import { useDrawerDragDismiss } from "@/shared/hooks/useDrawerDragDismiss";
+import { Button } from "@/shared/ui/button";
+import { cn } from "@/shared/lib/utils";
+import {
+  Dialog,
+  DialogClose,
+  DialogOverlay,
+  DialogPortal,
+  DialogTitle,
+  DialogTrigger,
+} from "@/shared/ui/dialog";
+import type { HeaderNavItem } from "../lib/headerNavItems";
 
 type MobileMenuProps = {
- routes: Route[];
+  routes: HeaderNavItem[];
+  label?: string;
 };
 
-const MobileMenu = ({ routes }: MobileMenuProps) => {
- const [isOpen, setIsOpen] = useState(false);
- const menuRef = useRef<HTMLDivElement>(null);
+const MobileMenu = ({ routes, label = "Меню" }: MobileMenuProps) => {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const drag = useDrawerDragDismiss({
+    enabled: open,
+    onDismiss: () => setOpen(false),
+  });
 
- useEffect(() => {
-  const handleClickOutside = (event: MouseEvent) => {
-   if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-    setIsOpen(false);
-   }
-  };
+  useEffect(
+    () => () => {
+      if (!document.querySelector('[data-slot="dialog-overlay"]')) {
+        document.body.style.removeProperty("pointer-events");
+      }
+    },
+    [],
+  );
 
-  document.addEventListener("mousedown", handleClickOutside);
-  return () => {
-   document.removeEventListener("mousedown", handleClickOutside);
-  };
- }, []);
+  if (routes.length === 0) return null;
 
- return (
-  <div className="min-[1152px]:hidden" ref={menuRef}>
-   <Button
-    variant="ghost"
-    className="text-[var(--common-white)] size-16"
-    onClick={() => setIsOpen(!isOpen)}
-   >
-    {<Menu size={46} />}
-   </Button>
-
-   {isOpen && (
-    <div className="absolute top-full left-0 right-0 bg-gradient-to-br from-[var(--main-red)]/85 to-[var(--secondary-red)]/85 backdrop-blur-sm px-4 z-50">
-     <nav className="flex flex-col">
-      {routes.map((route, index) => (
-       <React.Fragment key={route.name}>
-        {index !== 0 && <div className="h-[1px] bg-white/10 -mx-4" />}
-        <Link
-         href={route.href}
-         className="text-[var(--common-white)] text-lg transition-all hover:bg-white/5 active:bg-white/15 p-4 -mx-4"
-         onClick={() => setIsOpen(false)}
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button
+          variant="sameOutline"
+          size="icon"
+          className="size-8 sm:size-9"
+          aria-label={label}
         >
-         {route.name}
-        </Link>
-       </React.Fragment>
-      ))}
-     </nav>
-    </div>
-   )}
-  </div>
- );
+          <Menu className="size-[1.2rem] text-white" />
+        </Button>
+      </DialogTrigger>
+      <DialogPortal>
+        <DialogOverlay
+          className={cn(
+            "bg-black/50 dark:bg-black/70 data-[state=open]:duration-300 data-[state=closed]:duration-300",
+            drag.isClosing &&
+              "data-[state=closed]:!animate-none data-[state=closed]:!duration-0 data-[state=closed]:!fade-out-0",
+          )}
+          style={drag.overlayStyle}
+        />
+        <DialogPrimitive.Content
+          ref={drag.panelRef}
+          aria-describedby={undefined}
+          onPointerDown={drag.onPointerDown}
+          onOpenAutoFocus={(event) => event.preventDefault()}
+          onCloseAutoFocus={(event) => event.preventDefault()}
+          style={drag.sheetStyle}
+          className={cn(
+            "fixed inset-y-0 right-0 z-50 flex w-[min(20rem,86vw)] flex-col overflow-hidden outline-none touch-pan-y",
+            "rounded-l-2xl border-l border-white/15",
+            "bg-gradient-to-br from-[var(--main-red)] to-[var(--secondary-red)]",
+            "text-[var(--common-white)] shadow-[-12px_0_32px_rgba(0,0,0,0.28)]",
+            "pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]",
+            "data-[state=open]:animate-in data-[state=closed]:animate-out",
+            "data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right",
+            "data-[state=open]:duration-300 data-[state=closed]:duration-300",
+            drag.isDragging && "!animate-none !duration-0 !transition-none touch-none",
+            drag.isClosing &&
+              "pointer-events-none !animate-none data-[state=closed]:!animate-none data-[state=closed]:!duration-0 data-[state=closed]:!fade-out-0 data-[state=closed]:!slide-out-to-right-0",
+          )}
+        >
+          <div className="flex shrink-0 items-center justify-between gap-3 px-4 py-3">
+            <DialogTitle className="text-lg font-bold tracking-tight">
+              {label}
+            </DialogTitle>
+            <DialogClose asChild>
+              <Button
+                variant="sameOutline"
+                size="icon"
+                className="size-8 sm:size-9"
+                aria-label="Закрыть"
+              >
+                <X className="size-[1.2rem] text-white" />
+              </Button>
+            </DialogClose>
+          </div>
+          <div className="h-px bg-white/15" />
+          <nav className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+            {routes.map((route, index) => {
+              const Icon = route.icon;
+              const isActive =
+                route.match === "exact"
+                  ? pathname === route.href
+                  : pathname === route.href ||
+                    pathname.startsWith(`${route.href}/`);
+
+              return (
+                <Fragment key={route.href}>
+                  {index > 0 ? <div className="h-px bg-white/15" /> : null}
+                  <DialogClose asChild>
+                    <Link
+                      href={route.href}
+                      aria-current={isActive ? "page" : undefined}
+                      className={cn(
+                        "flex min-h-14 items-center gap-3 px-5 text-base font-medium transition-colors",
+                        "hover:bg-white/10 active:bg-white/16",
+                        isActive && "bg-white/12",
+                      )}
+                    >
+                      {Icon ? (
+                        <Icon className="size-5 shrink-0 opacity-90" />
+                      ) : null}
+                      {route.name}
+                    </Link>
+                  </DialogClose>
+                </Fragment>
+              );
+            })}
+          </nav>
+        </DialogPrimitive.Content>
+      </DialogPortal>
+    </Dialog>
+  );
 };
 
-export default MobileMenu; 
+export default MobileMenu;

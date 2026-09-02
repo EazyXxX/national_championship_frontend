@@ -1,0 +1,43 @@
+import type { LucideIcon } from "lucide-react";
+import { Gavel, User } from "lucide-react";
+
+export type HeaderNavItem = {
+  name: string;
+  href: string;
+  icon?: LucideIcon;
+  extra?: boolean;
+  match?: "exact" | "prefix";
+};
+
+export function getHeaderNavItems({
+  isAuthorized,
+  isJudge,
+}: {
+  isAuthorized: boolean;
+  isJudge: boolean;
+}): HeaderNavItem[] {
+  if (!isAuthorized) return [];
+
+  const items: HeaderNavItem[] = [];
+
+  if (isJudge) {
+    items.push({
+      name: "Панель судьи",
+      href: "/admin",
+      icon: Gavel,
+      extra: true,
+    });
+  }
+
+  items.push({
+    name: "Личный кабинет",
+    href: "/account",
+    icon: User,
+  });
+
+  return items;
+}
+
+export function headerNavHasExtras(items: HeaderNavItem[]): boolean {
+  return items.some((item) => item.extra);
+}
