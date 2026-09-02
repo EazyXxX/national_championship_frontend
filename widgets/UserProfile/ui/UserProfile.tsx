@@ -3,12 +3,12 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Image from "next/image";
-import { CheckCircle, AlertCircle, Trophy } from "lucide-react";
-import {
-  getPublicProfile,
-  type PublicUserProfile,
-} from "@/entities/user";
+import { Building2, User } from "lucide-react";
+import { EVENT_PAGE_SURFACE_CLASS } from "@/entities/event";
+import { getPublicProfile, type PublicUserProfile } from "@/entities/user";
 import { normalizeMediaUrl } from "@/shared/config/api";
+import { Loader } from "@/shared/ui/loader";
+import { ProfileMetaList } from "./ProfileMetaList";
 import { UserAwards } from "./UserAwards";
 
 const UserProfile = () => {
@@ -47,16 +47,16 @@ const UserProfile = () => {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <div className="h-12 w-12 animate-spin rounded-full border-t-2 border-b-2 border-blue-500"></div>
+      <div className="flex min-h-[40vh] items-center justify-center">
+        <Loader size="lg" label="Загрузка профиля..." />
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="flex min-h-screen items-center justify-center px-4">
-        <div className="rounded-lg border border-red-400 bg-red-100 px-4 py-3 text-red-700">
+      <div className="flex min-h-[40vh] items-center justify-center px-4">
+        <div className="rounded-xl border border-red-300/80 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-800/70 dark:bg-red-950/40 dark:text-red-200">
           <p>Ошибка: {error}</p>
         </div>
       </div>
@@ -65,112 +65,64 @@ const UserProfile = () => {
 
   if (!user) {
     return (
-      <div className="flex min-h-screen items-center justify-center px-4">
-        <div className="rounded-lg border border-yellow-400 bg-yellow-100 px-4 py-3 text-yellow-700">
+      <div className="flex min-h-[40vh] items-center justify-center px-4">
+        <div className="rounded-xl border border-amber-300/80 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-700/70 dark:bg-amber-950/40 dark:text-amber-50">
           <p>Пользователь не найден</p>
         </div>
       </div>
     );
   }
 
-  const isEmailVerified = "emailVerified" in user && user.emailVerified;
+  const avatarSrc = normalizeMediaUrl(user.avatar) || "/pankr_mock.png";
 
   return (
-    <div className="space-y-3 sm:space-y-4">
-      {/* Header Card */}
-      <div className="overflow-hidden rounded-lg bg-white shadow-sm dark:bg-gray-800 sm:rounded-xl">
-        <div className="relative bg-gradient-to-br from-[var(--main-blue)] to-[var(--secondary-blue)] px-4 py-6 sm:px-6 sm:py-8">
-          <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6">
-            <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full border-4 border-white shadow-md sm:h-20 sm:w-20 dark:border-gray-700">
+    <>
+      <div className={`overflow-hidden rounded-lg ${EVENT_PAGE_SURFACE_CLASS}`}>
+        <div className="p-4 sm:p-6 lg:p-8">
+          <div className="mb-6 flex flex-col items-center gap-4 text-center sm:flex-row sm:items-center sm:gap-6 sm:text-left">
+            <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full ring-1 ring-black/15 dark:ring-white/20 sm:h-20 sm:w-20">
               <Image
-                src={normalizeMediaUrl(user.avatar) || "/pankr_mock.png"}
+                src={avatarSrc}
                 alt={user.name || "Пользователь"}
                 fill
                 className="object-cover"
                 priority
               />
             </div>
-            <div className="min-w-0 flex-1">
-              <h1 className="text-base font-bold text-white sm:text-lg">
+
+            <div className="min-w-0">
+              <h1 className="text-2xl font-bold break-words text-foreground sm:text-3xl">
                 {user.name || "Без имени"}
               </h1>
-              {user.organization && (
-                <p className="truncate text-xs text-white/75 sm:text-sm">
-                  {user.organization}
+              {user.organization ? (
+                <p className="mt-2 flex items-start justify-center gap-2 text-foreground/80 sm:justify-start">
+                  <Building2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                  <span className="min-w-0 break-words">{user.organization}</span>
+                </p>
+              ) : (
+                <p className="mt-2 flex items-start justify-center gap-2 text-foreground/80 sm:justify-start">
+                  <User className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                  <span>Участник</span>
                 </p>
               )}
             </div>
           </div>
+
+          <ProfileMetaList user={user} />
         </div>
       </div>
 
-      {/* Info Grid */}
-      <div className="grid gap-3 sm:grid-cols-2">
-        {/* Email */}
-        <div className="flex flex-col gap-2 rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-800">
-          <p className="text-xs text-gray-600 dark:text-gray-400">Email</p>
-          <p className="truncate text-sm font-medium text-gray-900 dark:text-white">
-            {user.email}
-          </p>
-          {typeof isEmailVerified === "boolean" && (
-            <div
-              className={`flex items-center gap-1 text-xs font-medium ${
-                isEmailVerified
-                  ? "text-green-600 dark:text-green-400"
-                  : "text-amber-600 dark:text-amber-400"
-              }`}
-            >
-                {isEmailVerified ? (
-                  <>
-                    <CheckCircle className="h-3 w-3" />
-                    Подтвержден
-                  </>
-                ) : (
-                  <>
-                    <AlertCircle className="h-3 w-3" />
-                    Не подтвержден
-                  </>
-                )}
-              </div>
-            )}
-        </div>
+      {/* Отдельные секции (справки, файлы) — по аналогии с «Награды» ниже. */}
 
-        {/* ID Document Status */}
-        <div className="flex flex-col gap-2 rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-800">
-          <p className="text-xs text-gray-600 dark:text-gray-400">Документ</p>
-          <div className="flex items-center gap-1.5">
-              {user.idDoc ? (
-                <>
-                  <CheckCircle className="h-3 w-3 text-green-600 dark:text-green-400" />
-                  <span className="text-xs font-medium text-green-600 dark:text-green-400">
-                    Загружен
-                  </span>
-                </>
-              ) : (
-                <>
-                  <AlertCircle className="h-3 w-3 text-amber-600 dark:text-amber-400" />
-                  <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
-                    Не загружен
-                  </span>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-
-      {/* Awards Section */}
-      <div className="rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
-        <div className="flex items-center gap-2.5 border-b border-gray-200 px-3 py-2.5 dark:border-gray-700 sm:px-4 sm:py-3">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-100 dark:bg-amber-900/40">
-            <Trophy className="h-4 w-4 text-amber-700 dark:text-amber-300" />
-          </div>
-          <h2 className="text-sm font-bold text-gray-900 dark:text-white">Награды</h2>
-        </div>
-        <div className="p-3 sm:p-4">
-          <UserAwards userId={user.id} userName={user.name} />
-        </div>
+      <div
+        className={`mt-6 rounded-lg p-4 sm:mt-8 sm:p-6 lg:p-8 ${EVENT_PAGE_SURFACE_CLASS}`}
+      >
+        <h2 className="mb-4 text-xl font-semibold text-foreground sm:text-2xl">
+          Награды
+        </h2>
+        <UserAwards userId={user.id} userName={user.name} />
       </div>
-    </div>
+    </>
   );
 };
 
