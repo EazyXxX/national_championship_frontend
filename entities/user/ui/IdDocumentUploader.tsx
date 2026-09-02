@@ -227,12 +227,12 @@ function IdDocumentLightbox({
           className="shrink-0 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 sm:hidden"
           onClick={(event) => event.stopPropagation()}
         >
-          <div className="flex gap-2">
+          <div className="flex flex-col gap-2">
             <Button
               type="button"
               disabled={downloading}
               onClick={(event) => void handleDownload(event)}
-              className="h-11 flex-1 !border-0 bg-[var(--main-red)] text-white shadow-none hover:bg-[var(--secondary-red)]"
+              className="h-11 !border-0 bg-[var(--main-red)] text-white shadow-none hover:bg-[var(--secondary-red)]"
             >
               <Download className="h-4 w-4" />
               {downloading ? "Скачивание…" : "Скачать"}
@@ -243,8 +243,7 @@ function IdDocumentLightbox({
                 event.stopPropagation();
                 onClose();
               }}
-              variant="outline"
-              className="h-11 flex-1"
+              className="h-11 !border-0 bg-black/70 text-white shadow-none hover:bg-black/85"
             >
               Отмена
             </Button>

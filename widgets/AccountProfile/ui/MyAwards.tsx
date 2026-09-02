@@ -77,7 +77,7 @@ export function MyAwards({ userId, userName, email }: MyAwardsProps) {
           <Loader size="md" label="Загрузка наград..." />
         </div>
       ) : awards.length === 0 ? (
-        <p className="text-gray-500 dark:text-gray-400">Пока нет грамот.</p>
+        <p className="text-gray-500 dark:text-gray-400">Пока нет наград.</p>
       ) : (
         <ul className="divide-y divide-gray-200 dark:divide-gray-700">
           {awards.map((doc) => (
