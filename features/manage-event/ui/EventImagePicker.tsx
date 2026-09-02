@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, GripVertical, Upload, X } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
+import { cn } from "@/shared/lib/utils";
+import { useSwipeGallery } from "@/shared/hooks/useSwipeGallery";
 import {
   MEDIA_CONTROL_CLASS,
   MEDIA_DOT_THEME_ACTIVE_CLASS,
@@ -24,6 +26,9 @@ type EventImagePickerProps = {
   onPickError: (message: string) => void;
 };
 
+const DROP_LINE_CLASS =
+  "pointer-events-none absolute inset-x-6 z-10 h-1 rounded-full bg-[var(--main-blue)]";
+
 export function EventImagePicker({
   files,
   onChange,
@@ -33,12 +38,26 @@ export function EventImagePicker({
 }: EventImagePickerProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+  const [dropTarget, setDropTarget] = useState<{
+    index: number;
+    edge: "before" | "after";
+  } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const current = files[currentIndex];
+  const gallerySwipe = useSwipeGallery({
+    enabled: files.length > 1,
+    onPrev: () =>
+      setCurrentIndex((prev) => (prev === 0 ? files.length - 1 : prev - 1)),
+    onNext: () =>
+      setCurrentIndex((prev) =>
+        prev === files.length - 1 ? 0 : prev + 1,
+      ),
+  });
 
   useEffect(() => {
     setCurrentIndex(0);
     setDraggedIndex(null);
+    setDropTarget(null);
   }, [resetKey]);
 
   useEffect(() => {
@@ -76,15 +95,39 @@ export function EventImagePicker({
 
   const canReorder = files.length > 1 && !disabled;
 
+  const handleDragOverRow = (event: React.DragEvent, index: number) => {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    if (draggedIndex === null || draggedIndex === index) {
+      setDropTarget(null);
+      return;
+    }
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const edge: "before" | "after" =
+      event.clientY < rect.top + rect.height / 2 ? "before" : "after";
+    setDropTarget((prev) =>
+      prev?.index === index && prev.edge === edge ? prev : { index, edge },
+    );
+  };
+
   const handleDrop = (event: React.DragEvent, dropIndex: number) => {
     event.preventDefault();
-    if (!canReorder || draggedIndex === null || draggedIndex === dropIndex) {
+    const edge =
+      dropTarget?.index === dropIndex ? dropTarget.edge : "before";
+    setDropTarget(null);
+    if (!canReorder || draggedIndex === null) {
+      setDraggedIndex(null);
+      return;
+    }
+    let insertIndex = edge === "before" ? dropIndex : dropIndex + 1;
+    if (draggedIndex < insertIndex) insertIndex -= 1;
+    if (insertIndex === draggedIndex) {
       setDraggedIndex(null);
       return;
     }
     const next = [...files];
     const [dragged] = next.splice(draggedIndex, 1);
-    next.splice(dropIndex, 0, dragged);
+    next.splice(insertIndex, 0, dragged);
     onChange(next);
     setCurrentIndex(next.findIndex((file) => file.url === dragged.url));
     setDraggedIndex(null);
@@ -92,6 +135,7 @@ export function EventImagePicker({
 
   const handleDragEnd = () => {
     setDraggedIndex(null);
+    setDropTarget(null);
   };
 
   return (
@@ -126,7 +170,11 @@ export function EventImagePicker({
       ) : (
         <div className="space-y-4">
           {current ? (
-            <div className="relative">
+            <div
+              className="relative touch-pan-y"
+              onPointerDown={gallerySwipe.onPointerDown}
+              onClickCapture={gallerySwipe.onClickCapture}
+            >
               <EventGalleryStage
                 src={current.url}
                 alt={current.name}
@@ -156,7 +204,7 @@ export function EventImagePicker({
                           prev === 0 ? files.length - 1 : prev - 1,
                         )
                       }
-                      className={`absolute top-1/2 left-2 z-10 -translate-y-1/2 p-1 ${MEDIA_CONTROL_CLASS}`}
+                      className={`absolute top-1/2 left-2 z-10 hidden -translate-y-1/2 p-1 sm:flex ${MEDIA_CONTROL_CLASS}`}
                     >
                       <ChevronLeft className="h-4 w-4" />
                     </button>
@@ -167,7 +215,7 @@ export function EventImagePicker({
                           prev === files.length - 1 ? 0 : prev + 1,
                         )
                       }
-                      className={`absolute top-1/2 right-2 z-10 -translate-y-1/2 p-1 ${MEDIA_CONTROL_CLASS}`}
+                      className={`absolute top-1/2 right-2 z-10 hidden -translate-y-1/2 p-1 sm:flex ${MEDIA_CONTROL_CLASS}`}
                     >
                       <ChevronRight className="h-4 w-4" />
                     </button>
@@ -192,70 +240,91 @@ export function EventImagePicker({
               ) : null}
             </div>
           ) : null}
-          <div className="space-y-2">
+          <div
+            className="space-y-2"
+            onDragLeave={
+              canReorder
+                ? (event) => {
+                    const nextTarget = event.relatedTarget as Node | null;
+                    if (nextTarget && event.currentTarget.contains(nextTarget)) {
+                      return;
+                    }
+                    setDropTarget(null);
+                  }
+                : undefined
+            }
+          >
             {files.map((imageFile, index) => (
-              <div
-                key={imageFile.id ?? `${imageFile.url}-${index}`}
-                draggable={canReorder}
-                onDragStart={
-                  canReorder
-                    ? (event) => {
-                        setDraggedIndex(index);
-                        event.dataTransfer.effectAllowed = "move";
-                      }
-                    : undefined
-                }
-                onDragEnd={handleDragEnd}
-                onDragOver={
-                  canReorder
-                    ? (event) => {
-                        event.preventDefault();
-                        event.dataTransfer.dropEffect = "move";
-                      }
-                    : undefined
-                }
-                onDrop={canReorder ? (event) => handleDrop(event, index) : undefined}
-                className={`flex items-center justify-between rounded-lg border border-input bg-transparent p-3 shadow-xs transition-all hover:border-foreground/25 hover:bg-accent ${
-                  canReorder ? "cursor-move" : ""
-                } ${draggedIndex === index ? "scale-95 opacity-50" : ""} ${
-                  draggedIndex !== null && draggedIndex !== index
-                    ? "hover:bg-muted"
-                    : ""
-                }`}
-              >
-                <div className="flex min-w-0 items-center space-x-3">
-                  {canReorder ? (
-                    <GripVertical className="h-4 w-4 shrink-0 text-muted-foreground" />
-                  ) : null}
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-primary/10">
-                    <Upload className="h-5 w-5 text-primary" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-foreground">
-                      {imageFile.name}
-                    </p>
-                    {imageFile.size ? (
-                      <p className="text-xs text-muted-foreground">
-                        {(imageFile.size / 1024 / 1024).toFixed(2)} MB
-                      </p>
-                    ) : null}
-                    {imageFile.hasError ? (
-                      <p className="text-xs text-red-500">
-                        {imageFile.errorMessage || "Ошибка загрузки изображения"}
-                      </p>
-                    ) : null}
-                  </div>
-                </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={disabled}
-                  onClick={() => handleRemove(index)}
-                  className="text-muted-foreground hover:text-foreground"
+              <div key={imageFile.id ?? `${imageFile.url}-${index}`} className="relative">
+                {dropTarget?.index === index && dropTarget.edge === "before" ? (
+                  <div
+                    aria-hidden
+                    className={cn(DROP_LINE_CLASS, "-top-1.5")}
+                  />
+                ) : null}
+                <div
+                  draggable={canReorder}
+                  onDragStart={
+                    canReorder
+                      ? (event) => {
+                          setDraggedIndex(index);
+                          setDropTarget(null);
+                          event.dataTransfer.effectAllowed = "move";
+                          event.dataTransfer.setData("text/plain", String(index));
+                        }
+                      : undefined
+                  }
+                  onDragEnd={handleDragEnd}
+                  onDragOver={
+                    canReorder ? (event) => handleDragOverRow(event, index) : undefined
+                  }
+                  onDrop={canReorder ? (event) => handleDrop(event, index) : undefined}
+                  className={cn(
+                    "flex items-center justify-between rounded-lg border border-input bg-transparent p-3 shadow-xs transition-all hover:border-foreground/25 hover:bg-accent",
+                    canReorder && "cursor-move",
+                    draggedIndex === index && "scale-95 opacity-50",
+                  )}
                 >
-                  <X className="h-4 w-4" />
-                </Button>
+                  <div className="flex min-w-0 items-center space-x-3">
+                    {canReorder ? (
+                      <GripVertical className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    ) : null}
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-primary/10">
+                      <Upload className="h-5 w-5 text-primary" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-foreground">
+                        {imageFile.name}
+                      </p>
+                      {imageFile.size ? (
+                        <p className="text-xs text-muted-foreground">
+                          {(imageFile.size / 1024 / 1024).toFixed(2)} MB
+                        </p>
+                      ) : null}
+                      {imageFile.hasError ? (
+                        <p className="text-xs text-red-500">
+                          {imageFile.errorMessage || "Ошибка загрузки изображения"}
+                        </p>
+                      ) : null}
+                    </div>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={disabled}
+                    onClick={() => handleRemove(index)}
+                    className="text-muted-foreground hover:text-foreground"
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+                {dropTarget?.index === index && dropTarget.edge === "after" ? (
+                  <div
+                    aria-hidden
+                    className={cn(DROP_LINE_CLASS, "-bottom-1.5")}
+                  />
+                ) : null}
               </div>
             ))}
           </div>

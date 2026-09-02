@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { rememberImageMetrics } from "@/shared/lib/media/imageMetrics";
 import { MediaFrame } from "@/shared/ui/media-frame";
 import { EVENT_CARD_MEDIA_FRAME_CLASS } from "./eventCardStyles";
 
@@ -27,6 +28,10 @@ export function EventCardCover({
         sizes="(max-width: 640px) 100vw, 288px"
         className="object-cover"
         priority={priority}
+        onLoad={(event) => {
+          const { naturalWidth, naturalHeight } = event.currentTarget;
+          rememberImageMetrics(src, naturalWidth, naturalHeight);
+        }}
         onError={onError}
       />
     </MediaFrame>

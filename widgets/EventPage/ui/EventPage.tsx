@@ -18,10 +18,10 @@ import { accountHref, useAuthModalStore } from "@/features/auth";
 import { EditEventModal, toEventEditInitialData } from "@/features/manage-event";
 import { ApiError } from "@/shared/api/http";
 import { useAsyncResource } from "@/shared/hooks/useAsyncResource";
+import { useSwipeGallery } from "@/shared/hooks/useSwipeGallery";
 import { formatDate } from "@/shared/lib/date/formatDate";
 import { DEFAULT_IMAGE, resolveMediaSrc } from "@/shared/lib/media/imageUrl";
 import { Button } from "@/shared/ui/button";
-import { Loader } from "@/shared/ui/loader";
 import { ConfirmModal } from "@/shared/ui/confirm-modal";
 import {
   Calendar,
@@ -44,6 +44,7 @@ import {
 } from "@/shared/ui/media-frame";
 import { EventHeroMedia } from "./EventHeroMedia";
 import { EventImageLightbox } from "./EventImageLightbox";
+import { EventPageSkeleton } from "./EventPageSkeleton";
 
 function participantsLabel(count: number): string {
   const mod10 = count % 10;
@@ -83,13 +84,10 @@ const Event = () => {
     refetch: refetchEvent,
   } = useEvent(id);
 
-  const {
-    data: participantsData,
-    loading: participantsLoading,
-    refetch: refetchParticipants,
-  } = useAsyncResource(() => listPublicEventParticipants(id), [id], {
-    enabled: Boolean(id),
-  });
+  const { data: participantsData, refetch: refetchParticipants } =
+    useAsyncResource(() => listPublicEventParticipants(id), [id], {
+      enabled: Boolean(id),
+    });
 
   const {
     data: myRegistration,
@@ -121,6 +119,12 @@ const Event = () => {
       prev === 0 ? eventImages.length - 1 : prev - 1,
     );
   };
+
+  const imageSwipe = useSwipeGallery({
+    enabled: hasMultipleImages,
+    onPrev: prevImage,
+    onNext: nextImage,
+  });
 
   const refetchRegistrationState = async () => {
     await Promise.all([refetchParticipants(), refetchMyRegistration()]);
@@ -192,12 +196,8 @@ const Event = () => {
   const profileIncomplete =
     Boolean(me) && (!me?.gender?.trim() || !me?.dateOfBirth?.trim());
 
-  if ((eventLoading && !event) || (participantsLoading && participantsData === null)) {
-    return (
-      <div className="flex min-h-[50vh] items-center justify-center">
-        <Loader size="lg" label="Загрузка..." />
-      </div>
-    );
+  if (eventLoading && !event) {
+    return <EventPageSkeleton />;
   }
 
   if (eventError) {
@@ -303,9 +303,11 @@ const Event = () => {
     <>
         <div className={`overflow-hidden rounded-lg ${EVENT_PAGE_SURFACE_CLASS}`}>
           <div
-            className={`group relative w-full ${
+            className={`group relative w-full touch-pan-y ${
               currentImageUrl !== DEFAULT_IMAGE ? "cursor-pointer" : ""
             }`}
+            onPointerDown={imageSwipe.onPointerDown}
+            onClickCapture={imageSwipe.onClickCapture}
             onClick={() => {
               if (currentImageUrl !== DEFAULT_IMAGE) {
                 setIsImageModalOpen(true);
@@ -332,7 +334,7 @@ const Event = () => {
                     e.stopPropagation();
                     prevImage();
                   }}
-                  className={`absolute top-1/2 left-2 z-10 -translate-y-1/2 cursor-pointer p-3 ${MEDIA_CONTROL_CLASS}`}
+                  className={`absolute top-1/2 left-2 z-10 hidden -translate-y-1/2 cursor-pointer p-3 sm:flex ${MEDIA_CONTROL_CLASS}`}
                 >
                   <ChevronLeft className="h-5 w-5" />
                 </button>
@@ -342,7 +344,7 @@ const Event = () => {
                     e.stopPropagation();
                     nextImage();
                   }}
-                  className={`absolute top-1/2 right-2 z-10 -translate-y-1/2 cursor-pointer p-3 ${MEDIA_CONTROL_CLASS}`}
+                  className={`absolute top-1/2 right-2 z-10 hidden -translate-y-1/2 cursor-pointer p-3 sm:flex ${MEDIA_CONTROL_CLASS}`}
                 >
                   <ChevronRight className="h-5 w-5" />
                 </button>
@@ -413,9 +415,16 @@ const Event = () => {
               </p>
               <p className="flex items-start gap-2">
                 <Users className="mt-0.5 h-4 w-4 shrink-0" />
-                {participants.length === 0
-                  ? "Пока никто не записался"
-                  : participantsLabel(participants.length)}
+                {participantsData === null ? (
+                  <span
+                    className="mt-0.5 inline-block h-4 w-28 animate-pulse rounded bg-foreground/10"
+                    aria-hidden
+                  />
+                ) : participants.length === 0 ? (
+                  "Пока никто не записался"
+                ) : (
+                  participantsLabel(participants.length)
+                )}
               </p>
             </div>
 
@@ -461,11 +470,25 @@ const Event = () => {
           <div className={`mt-6 rounded-lg p-4 sm:mt-8 sm:p-6 lg:p-8 ${EVENT_PAGE_SURFACE_CLASS}`}>
             <h2 className="mb-4 text-xl font-semibold text-foreground sm:mb-6 sm:text-2xl">
               Зарегистрированные участники
-              <span className="ml-2 font-normal text-muted-foreground">
-                ({participants.length})
-              </span>
+              {participantsData !== null ? (
+                <span className="ml-2 font-normal text-muted-foreground">
+                  ({participants.length})
+                </span>
+              ) : null}
             </h2>
-            {participants.length === 0 ? (
+            {participantsData === null ? (
+              <div className="space-y-3">
+                {Array.from({ length: 3 }, (_, index) => (
+                  <div
+                    key={index}
+                    className={`flex items-center gap-3 p-3 sm:gap-4 sm:p-4 ${EVENT_PAGE_ROW_CLASS}`}
+                  >
+                    <div className="h-12 w-12 shrink-0 animate-pulse rounded-full bg-foreground/10" />
+                    <div className="h-4 w-40 animate-pulse rounded bg-foreground/10" />
+                  </div>
+                ))}
+              </div>
+            ) : participants.length === 0 ? (
               <p className="py-2 text-muted-foreground">
                 Пока никто не записался
               </p>

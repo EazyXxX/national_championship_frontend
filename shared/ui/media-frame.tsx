@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/shared/lib/utils";
 
 export const MEDIA_CONTROL_CLASS =
@@ -16,13 +16,15 @@ export const MEDIA_DOT_THEME_IDLE_CLASS =
 
 export function MediaFrame({
   className,
+  style,
   children,
 }: {
   className?: string;
+  style?: CSSProperties;
   children?: ReactNode;
 }) {
   return (
-    <div className={cn("relative overflow-hidden", className)}>
+    <div className={cn("relative overflow-hidden", className)} style={style}>
       {children}
     </div>
   );

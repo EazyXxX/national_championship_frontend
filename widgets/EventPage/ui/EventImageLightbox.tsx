@@ -3,6 +3,7 @@
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import Image from "next/image";
 import { useEffect } from "react";
+import { useSwipeGallery } from "@/shared/hooks/useSwipeGallery";
 import {
   MEDIA_CONTROL_CLASS,
   MEDIA_DOT_ACTIVE_CLASS,
@@ -25,6 +26,12 @@ export function EventImageLightbox({
   onIndexChange,
 }: EventImageLightboxProps) {
   const hasMultiple = images.length > 1;
+  const swipe = useSwipeGallery({
+    enabled: hasMultiple,
+    onPrev: () => onIndexChange(index === 0 ? images.length - 1 : index - 1),
+    onNext: () =>
+      onIndexChange(index === images.length - 1 ? 0 : index + 1),
+  });
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -57,6 +64,7 @@ export function EventImageLightbox({
     <div
       className="fixed inset-0 z-50 overflow-hidden bg-black"
       onClick={onClose}
+      onClickCapture={swipe.onClickCapture}
     >
       <button
         type="button"
@@ -69,7 +77,11 @@ export function EventImageLightbox({
         <X className="h-5 w-5" />
       </button>
 
-      <div className="relative flex h-dvh w-full items-center justify-center px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(3.5rem,calc(env(safe-area-inset-top)+2.75rem))] sm:p-10">
+      <div
+        className="relative flex h-dvh w-full touch-pan-y items-center justify-center px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(3.5rem,calc(env(safe-area-inset-top)+2.75rem))] sm:p-10"
+        onPointerDown={swipe.onPointerDown}
+        onClickCapture={swipe.onClickCapture}
+      >
         {hasMultiple ? (
           <>
             <button
@@ -78,7 +90,7 @@ export function EventImageLightbox({
                 event.stopPropagation();
                 onIndexChange(index === 0 ? images.length - 1 : index - 1);
               }}
-              className={`absolute top-1/2 left-[max(0.5rem,env(safe-area-inset-left))] z-10 -translate-y-1/2 cursor-pointer p-3 sm:left-6 ${MEDIA_CONTROL_CLASS}`}
+              className={`absolute top-1/2 left-[max(0.5rem,env(safe-area-inset-left))] z-10 hidden -translate-y-1/2 cursor-pointer p-3 sm:left-6 sm:flex ${MEDIA_CONTROL_CLASS}`}
             >
               <ChevronLeft className="h-6 w-6" />
             </button>
@@ -88,7 +100,7 @@ export function EventImageLightbox({
                 event.stopPropagation();
                 onIndexChange(index === images.length - 1 ? 0 : index + 1);
               }}
-              className={`absolute top-1/2 right-[max(0.5rem,env(safe-area-inset-right))] z-10 -translate-y-1/2 cursor-pointer p-3 sm:right-6 ${MEDIA_CONTROL_CLASS}`}
+              className={`absolute top-1/2 right-[max(0.5rem,env(safe-area-inset-right))] z-10 hidden -translate-y-1/2 cursor-pointer p-3 sm:right-6 sm:flex ${MEDIA_CONTROL_CLASS}`}
             >
               <ChevronRight className="h-6 w-6" />
             </button>

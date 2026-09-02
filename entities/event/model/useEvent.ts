@@ -1,15 +1,24 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getEvent } from "../api/events";
 import { queryError, queryKeys } from "@/shared/lib/query";
+import type { EventDto } from "./types";
 
 export function useEvent(eventId: string | undefined) {
+  const queryClient = useQueryClient();
   const enabled = Boolean(eventId);
+
   const query = useQuery({
     queryKey: queryKeys.events.detail(eventId ?? ""),
     queryFn: () => getEvent(eventId!),
     enabled,
+    placeholderData: () => {
+      if (!eventId) return undefined;
+      return queryClient
+        .getQueryData<EventDto[]>(queryKeys.events.list())
+        ?.find((item) => item.id === eventId);
+    },
   });
 
   return {
