@@ -43,7 +43,7 @@ export function MyAwards({ userId, userName, email }: MyAwardsProps) {
   useEffect(() => {
     let cancelled = false;
     setAwards(undefined);
-    void loadMyAwards({ id: userId, name: userName })
+    void loadMyAwards()
       .then((list) => {
         if (cancelled) return;
         setAwards(list);
@@ -56,7 +56,7 @@ export function MyAwards({ userId, userName, email }: MyAwardsProps) {
     return () => {
       cancelled = true;
     };
-  }, [userId, userName]);
+  }, [userId, userName, email]);
 
   const savePdf = async (doc: AwardDocumentModel) => {
     setDownloadingId(doc.id);

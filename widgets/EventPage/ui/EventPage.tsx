@@ -3,7 +3,7 @@
 import {
   getMyEventRegistration,
   getPublicEventParticipantsCount,
-  getEventRegistrationsByEvent,
+  listEventParticipantSummaries,
   registerForEvent,
   unregisterFromEvent,
   useEvent,
@@ -12,9 +12,9 @@ import {
   isAlreadyRegisteredError,
   EVENT_PAGE_ROW_CLASS,
   EVENT_PAGE_SURFACE_CLASS,
-  type EventRegistrationWithUser,
+  type EventParticipant,
 } from "@/entities/event";
-import { getMe, useMe, usePermissionsStore } from "@/entities/user";
+import { useMe, usePermissionsStore } from "@/entities/user";
 import { accountHref, useAuthModalStore } from "@/features/auth";
 import { EditEventModal, toEventEditInitialData } from "@/features/manage-event";
 import { ApiError } from "@/shared/api/http";
@@ -75,7 +75,7 @@ const Event = () => {
   >(null);
 
   const { isAuth } = usePermissionsStore();
-  const { me } = useMe();
+  const { me, refetch: refetchMe } = useMe();
   const openAuth = useAuthModalStore((s) => s.open);
 
   const {
@@ -94,12 +94,12 @@ const Event = () => {
 
   const { data: participantsCountData, refetch: refetchParticipantsCount } =
     useAsyncResource(() => getPublicEventParticipantsCount(id), [id], {
-      enabled: Boolean(id),
+      enabled: Boolean(id) && !canManageEvent,
     });
 
   const { data: managerParticipantsData, refetch: refetchParticipants } =
     useAsyncResource(
-      () => getEventRegistrationsByEvent(id),
+      () => listEventParticipantSummaries(id),
       [id, canManageEvent],
       {
         enabled: Boolean(id) && canManageEvent,
@@ -113,10 +113,15 @@ const Event = () => {
     enabled: Boolean(id) && isAuth,
   });
 
-  const currentUserId = me?.id;
   const emailUnverified = me?.emailVerified === false;
 
-  const participantsCount = participantsCountData?.count ?? 0;
+  const participantsCount = canManageEvent
+    ? (managerParticipantsData?.length ?? 0)
+    : (participantsCountData?.count ?? 0);
+
+  const participantsCountLoading = canManageEvent
+    ? managerParticipantsData === null
+    : participantsCountData === null;
 
   const eventImages = useMemo(
     () => eventImageSrcs(event?.imageUrl, event?.imageUrls),
@@ -143,11 +148,13 @@ const Event = () => {
   });
 
   const refetchRegistrationState = async () => {
-    await Promise.all([
-      refetchParticipants(),
-      refetchParticipantsCount(),
-      refetchMyRegistration(),
-    ]);
+    const tasks: Promise<unknown>[] = [refetchMyRegistration()];
+    if (canManageEvent) {
+      tasks.push(refetchParticipants());
+    } else {
+      tasks.push(refetchParticipantsCount());
+    }
+    await Promise.all(tasks);
   };
 
   const handleRegister = async () => {
@@ -204,12 +211,7 @@ const Event = () => {
   };
 
   const isRegistered =
-    optimisticRegistered ??
-    (Boolean(myRegistration) ||
-      (managerParticipantsData ?? []).some(
-        (registration: EventRegistrationWithUser) =>
-          registration.user.id === currentUserId,
-      ));
+    optimisticRegistered ?? Boolean(myRegistration);
 
   const needsPayment =
     optimisticNeedsPayment ?? myRegistration?.isPaid === false;
@@ -265,8 +267,8 @@ const Event = () => {
               onSignIn: () => {
                 void (async () => {
                   try {
-                    const profile = await getMe();
-                    if (!profile.emailVerified) return;
+                    const profile = await refetchMe();
+                    if (!profile?.emailVerified) return;
                   } catch {
                     return;
                   }
@@ -436,7 +438,7 @@ const Event = () => {
               </p>
               <p className="flex items-start gap-2">
                 <Users className="mt-0.5 h-4 w-4 shrink-0" />
-                {participantsCountData === null ? (
+                {participantsCountLoading ? (
                   <span
                     className="mt-0.5 inline-block h-4 w-28 animate-pulse rounded bg-foreground/10"
                     aria-hidden
@@ -515,31 +517,28 @@ const Event = () => {
               </p>
             ) : (
               <div className="space-y-3">
-                {managerParticipantsData.map(
-                  (registration: EventRegistrationWithUser) => {
-                    const user = registration.user;
-                    const displayName = user.name || "Без имени";
-                    return (
-                      <Link
-                        key={user.id}
-                        href={`/profile/${user.id}`}
-                        className={`flex min-w-0 cursor-pointer items-center gap-3 p-3 sm:gap-4 sm:p-4 ${EVENT_PAGE_ROW_CLASS}`}
-                      >
-                        <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full ring-1 ring-black/15 dark:ring-white/20">
-                          <Image
-                            src={resolveMediaSrc(user.avatar)}
-                            alt={displayName}
-                            fill
-                            className="object-cover"
-                          />
-                        </div>
-                        <h3 className="min-w-0 font-medium break-words text-foreground">
-                          {displayName}
-                        </h3>
-                      </Link>
-                    );
-                  },
-                )}
+                {managerParticipantsData.map((participant: EventParticipant) => {
+                  const displayName = participant.name || "Без имени";
+                  return (
+                    <Link
+                      key={participant.id}
+                      href={`/profile/${participant.id}`}
+                      className={`flex min-w-0 cursor-pointer items-center gap-3 p-3 sm:gap-4 sm:p-4 ${EVENT_PAGE_ROW_CLASS}`}
+                    >
+                      <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full ring-1 ring-black/15 dark:ring-white/20">
+                        <Image
+                          src={resolveMediaSrc(participant.avatar)}
+                          alt={displayName}
+                          fill
+                          className="object-cover"
+                        />
+                      </div>
+                      <h3 className="min-w-0 font-medium break-words text-foreground">
+                        {displayName}
+                      </h3>
+                    </Link>
+                  );
+                })}
               </div>
             )}
           </div>

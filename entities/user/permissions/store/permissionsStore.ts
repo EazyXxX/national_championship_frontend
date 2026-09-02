@@ -6,7 +6,6 @@ interface PermissionsState {
   isAdmin: boolean;
   isSuperAdmin: boolean;
   isJudge: boolean;
-  isRegistrar: boolean;
 }
 
 export const usePermissionsStore = create<PermissionsState>(() => ({
@@ -14,7 +13,6 @@ export const usePermissionsStore = create<PermissionsState>(() => ({
   isAdmin: false,
   isSuperAdmin: false,
   isJudge: false,
-  isRegistrar: false,
 }));
 
 useAuthStore.subscribe((state) => {

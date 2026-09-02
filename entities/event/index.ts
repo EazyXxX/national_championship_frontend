@@ -21,6 +21,7 @@ export {
   getMyEventRegistration,
   getMyEventRegistrations,
   getPublicEventParticipantsCount,
+  listEventParticipantSummaries,
   getEventRegistrationsByEvent,
 } from "./api/registrations";
 export type {

@@ -35,6 +35,7 @@ export const endpoints = {
     avatar: "/users/me/avatar",
     idDoc: "/users/me/iddoc",
     publicProfile: (userId: string) => `/users/${userId}/profile`,
+    roles: (userId: string) => `/users/${userId}/roles`,
   },
 
   events: {
@@ -55,12 +56,17 @@ export const endpoints = {
       withQuery("/eventRegistrations/me", query),
     myByEvent: (eventId: string) =>
       `/eventRegistrations/me/by-event/${eventId}`,
-    publicParticipants: (eventId: string) =>
-      `/eventRegistrations/public/${eventId}/participants`,
     publicCount: (eventId: string) =>
       `/eventRegistrations/public/${eventId}/count`,
+    participantSummaries: (eventId: string) =>
+      `/eventRegistrations/event/${eventId}/participant-summaries`,
     byEvent: (eventId: string, query?: { page?: number; limit?: number }) =>
       withQuery(`/eventRegistrations/event/${eventId}`, query),
+  },
+
+  awards: {
+    me: "/awards/me",
+    byUser: (userId: string) => `/awards/users/${userId}`,
   },
 
   competitionRegistrations: {

@@ -32,7 +32,7 @@ export function UserAwards({ userId, userName }: UserAwardsProps) {
     let cancelled = false;
     setAwards(undefined);
 
-    void loadUserAwards({ id: userId, name: userName ?? null })
+    void loadUserAwards({ id: userId })
       .then((list) => {
         if (!cancelled) setAwards(list);
       })
@@ -45,7 +45,7 @@ export function UserAwards({ userId, userName }: UserAwardsProps) {
     return () => {
       cancelled = true;
     };
-  }, [userId, userName]);
+  }, [userId]);
 
   if (awards === undefined) {
     return (
