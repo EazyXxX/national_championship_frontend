@@ -7,9 +7,11 @@ export type PublicUserProfile = {
   email: string;
   name: string | null;
   avatar: string | null;
+  idDoc?: string | null;
   organization?: string | null;
   createdAt: string;
   updatedAt: string;
+  emailVerified?: boolean;
 };
 
 export async function getPublicProfile(

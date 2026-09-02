@@ -122,7 +122,7 @@ function DialogContent({
           "max-sm:inset-x-0 max-sm:top-auto max-sm:right-0 max-sm:bottom-0 max-sm:left-0 max-sm:max-h-[92svh] max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:transition-none",
           "max-sm:[&[data-keyboard-open]_[data-sheet-footer]]:hidden",
           "max-sm:[&[data-keyboard-open-yandex]_[data-sheet-footer]]:invisible max-sm:[&[data-keyboard-open-yandex]_[data-sheet-footer]]:pointer-events-none",
-          "sm:top-[50%] sm:left-[50%] sm:max-w-[calc(100%-2rem)] sm:max-w-lg sm:translate-x-[-50%] sm:translate-y-[-50%] sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:zoom-in-95",
+          "sm:top-[50%] sm:left-[50%] sm:max-w-[calc(100%-2rem)] sm:translate-x-[-50%] sm:translate-y-[-50%] sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:zoom-in-95",
           drag.isDragging && "max-sm:!duration-0 max-sm:!transition-none",
           drag.isClosing && "max-sm:pointer-events-none",
           className,
