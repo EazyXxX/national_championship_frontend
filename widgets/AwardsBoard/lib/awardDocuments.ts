@@ -26,6 +26,22 @@ type EventInfo = {
   location: string;
 };
 
+export function awardCategoryLabel(weightCategory: {
+  gender?: string;
+  label?: string;
+  ageGroup?: { name?: string };
+}): string {
+  const gender =
+    weightCategory.gender === "FEMALE" ? "Женщины" : "Мужчины";
+  return [
+    weightCategory.ageGroup?.name,
+    gender,
+    weightCategory.label ? `${weightCategory.label} кг` : null,
+  ]
+    .filter(Boolean)
+    .join(" • ");
+}
+
 export function romanPlace(place: number): string {
   if (place === 1) return "I";
   if (place === 2) return "II";

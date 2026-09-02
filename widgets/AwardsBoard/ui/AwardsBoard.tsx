@@ -34,6 +34,7 @@ import {
 import { Download, Eye, Printer, Trophy } from 'lucide-react';
 import { notify } from '@/shared/ui/notify';
 import {
+  awardCategoryLabel,
   documentsForRanking,
   type AwardDocumentModel,
 } from '../lib/awardDocuments';
@@ -55,14 +56,6 @@ type DisciplineSection = {
   title: string;
   categories: CategoryRanking[];
 };
-
-function categoryLabel(bracket: BracketDto): string {
-  const wc = bracket.weightCategory;
-  const gender = wc.gender === 'FEMALE' ? 'Женщины' : 'Мужчины';
-  return [wc.ageGroup?.name, gender, wc.label ? `${wc.label} кг` : null]
-    .filter(Boolean)
-    .join(' • ');
-}
 
 function placeTone(place: number): string {
   if (place === 1) return 'text-amber-600 dark:text-amber-400 font-bold';
@@ -142,7 +135,7 @@ export default function AwardsPage() {
       const wc = bracket.weightCategory;
       const title = wc.discipline?.displayName || wc.discipline?.name || 'Направление';
       const key = wc.discipline?.id || title;
-      const label = categoryLabel(bracket);
+      const label = awardCategoryLabel(bracket.weightCategory);
       const documents = documentsForRanking(ranking, tiedCounts(ranking), {
         event: eventInfo,
         categoryLabel: label,
@@ -381,6 +374,7 @@ export default function AwardsPage() {
         onOpenChange={(open) => {
           if (!open) setPreview(null);
         }}
+        pinEnd
         title={preview?.title ?? 'Грамота'}
         contentClassName="!flex h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-none !flex-col gap-3 overflow-hidden p-4 sm:max-w-none sm:p-5"
         headerClassName="shrink-0 pr-8"

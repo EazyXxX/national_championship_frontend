@@ -15,6 +15,7 @@ import {
   VerifyEmailNotice,
 } from "@/features/auth";
 import { MyRegistrations } from "./MyRegistrations";
+import { MyAwards } from "./MyAwards";
 import { ProfileAvatar } from "./ProfileAvatar";
 import { ProfileEditFields } from "./ProfileEditFields";
 
@@ -114,6 +115,7 @@ export default function Account() {
             void refetch();
           }}
         />
+        <MyAwards userId={me.id} userName={name} email={email} />
         <ConfirmModal
           open={isLogoutModalOpen}
           onOpenChange={setIsLogoutModalOpen}

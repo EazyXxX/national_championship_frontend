@@ -1,12 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Button } from "@/shared/ui/button";
 import { Modal, ModalActions } from "@/shared/ui/modal";
-import { FileText, Lock } from "lucide-react";
+import { Download, FileText, Lock, X } from "lucide-react";
 import { notify } from "@/shared/ui/notify";
 import { uploadIdDoc } from "../api/profile";
-import { normalizeMediaUrl } from "@/shared/config/api";
+import { toBrowserMediaUrl } from "@/shared/config/api";
+import { MEDIA_CONTROL_CLASS } from "@/shared/ui/media-frame";
 
 type Props = {
   currentUrl?: string | null;
@@ -20,6 +21,7 @@ export default function IdDocumentUploader({
   disabled = false,
 }: Props) {
   const [isOpen, setIsOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
 
@@ -43,7 +45,7 @@ export default function IdDocumentUploader({
   };
 
   const resolvedUrl = currentUrl
-    ? normalizeMediaUrl(currentUrl) || currentUrl
+    ? toBrowserMediaUrl(currentUrl) || currentUrl
     : null;
 
   return (
@@ -64,9 +66,13 @@ export default function IdDocumentUploader({
           {(resolvedUrl || !disabled) && (
             <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
               {resolvedUrl ? (
-                <a href={resolvedUrl} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline dark:text-blue-400">
+                <button
+                  type="button"
+                  onClick={() => setPreviewOpen(true)}
+                  className="text-left text-blue-600 hover:underline dark:text-blue-400"
+                >
                   Открыть загруженный документ
-                </a>
+                </button>
               ) : (
                 "Документ не загружен"
               )}
@@ -106,6 +112,132 @@ export default function IdDocumentUploader({
           />
         }
       />
+      {previewOpen && resolvedUrl ? (
+        <IdDocumentLightbox
+          src={resolvedUrl}
+          onClose={() => setPreviewOpen(false)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function fileNameFromSrc(src: string): string {
+  try {
+    const path = src.startsWith("/")
+      ? src
+      : new URL(src, window.location.origin).pathname;
+    const name = path.split("/").pop()?.split("?")[0];
+    if (name && /\.[a-z0-9]+$/i.test(name)) return name;
+  } catch {
+    // ignore
+  }
+  return "document.jpg";
+}
+
+function IdDocumentLightbox({
+  src,
+  onClose,
+}: {
+  src: string;
+  onClose: () => void;
+}) {
+  const [downloading, setDownloading] = useState(false);
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
+  const handleDownload = async (event: MouseEvent<HTMLButtonElement>) => {
+    event.stopPropagation();
+    setDownloading(true);
+    try {
+      const response = await fetch(src);
+      if (!response.ok) throw new Error("download");
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = fileNameFromSrc(src);
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      notify.error("Не удалось скачать документ");
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 overflow-hidden bg-black"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Загруженный документ"
+    >
+      <div className="flex h-dvh flex-col">
+        <div className="flex shrink-0 justify-end gap-2 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:absolute sm:top-[max(1rem,env(safe-area-inset-top))] sm:right-[max(1rem,env(safe-area-inset-right))] sm:z-[100] sm:px-0 sm:pt-0">
+          <button
+            type="button"
+            disabled={downloading}
+            onClick={(event) => void handleDownload(event)}
+            className={`hidden cursor-pointer p-3 sm:flex ${MEDIA_CONTROL_CLASS}`}
+            aria-label="Скачать"
+          >
+            <Download className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              onClose();
+            }}
+            className={`cursor-pointer p-3 ${MEDIA_CONTROL_CLASS}`}
+            aria-label="Закрыть"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+        <div
+          className="flex min-h-0 flex-1 items-center justify-center px-3 py-3 sm:px-10 sm:py-16"
+          onClick={onClose}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={src}
+            alt="Документ, удостоверяющий личность"
+            className="max-h-full max-w-full object-contain"
+            onClick={(event) => event.stopPropagation()}
+          />
+        </div>
+        <div
+          className="shrink-0 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 sm:hidden"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <Button
+            type="button"
+            disabled={downloading}
+            onClick={(event) => void handleDownload(event)}
+            className="h-11 w-full !border-0 bg-[var(--main-red)] text-white shadow-none hover:bg-[var(--secondary-red)]"
+          >
+            <Download className="h-4 w-4" />
+            {downloading ? "Скачивание…" : "Скачать"}
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }

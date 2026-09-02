@@ -1,3 +1,5 @@
+"use client";
+
 import { createElement, Fragment } from "react";
 import { createRoot } from "react-dom/client";
 import { jsPDF } from "jspdf";
