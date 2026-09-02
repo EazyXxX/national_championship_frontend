@@ -227,15 +227,28 @@ function IdDocumentLightbox({
           className="shrink-0 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 sm:hidden"
           onClick={(event) => event.stopPropagation()}
         >
-          <Button
-            type="button"
-            disabled={downloading}
-            onClick={(event) => void handleDownload(event)}
-            className="h-11 w-full !border-0 bg-[var(--main-red)] text-white shadow-none hover:bg-[var(--secondary-red)]"
-          >
-            <Download className="h-4 w-4" />
-            {downloading ? "Скачивание…" : "Скачать"}
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              disabled={downloading}
+              onClick={(event) => void handleDownload(event)}
+              className="h-11 flex-1 !border-0 bg-[var(--main-red)] text-white shadow-none hover:bg-[var(--secondary-red)]"
+            >
+              <Download className="h-4 w-4" />
+              {downloading ? "Скачивание…" : "Скачать"}
+            </Button>
+            <Button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                onClose();
+              }}
+              variant="outline"
+              className="h-11 flex-1"
+            >
+              Отмена
+            </Button>
+          </div>
         </div>
       </div>
     </div>
