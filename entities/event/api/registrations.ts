@@ -2,7 +2,6 @@ import { apiFetch } from "@/shared/api/http";
 import { endpoints } from "@/shared/api/endpoints";
 import { getQueryClient, queryKeys } from "@/shared/lib/query";
 import type { EventImageDto } from "./events";
-import type { EventParticipant } from "../model/types";
 
 export type EventRegistrationDto = {
   id: string;
@@ -81,14 +80,13 @@ export async function getMyEventRegistrations(
   );
 }
 
-export async function listPublicEventParticipants(
+export async function getPublicEventParticipantsCount(
   eventId: string,
-): Promise<EventParticipant[]> {
-  const list = await apiFetch<EventParticipant[]>(
-    endpoints.eventRegistrations.publicParticipants(eventId),
+): Promise<{ eventId: string; count: number }> {
+  return apiFetch<{ eventId: string; count: number }>(
+    endpoints.eventRegistrations.publicCount(eventId),
     { auth: false },
   );
-  return list ?? [];
 }
 
 export async function getEventRegistrationsByEvent(

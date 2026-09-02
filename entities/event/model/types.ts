@@ -38,4 +38,3 @@ export type EventDto = {
   createdAt: string;
   updatedAt: string;
 };
- 

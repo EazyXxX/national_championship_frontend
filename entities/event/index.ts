@@ -20,7 +20,7 @@ export {
   unregisterFromEvent,
   getMyEventRegistration,
   getMyEventRegistrations,
-  listPublicEventParticipants,
+  getPublicEventParticipantsCount,
   getEventRegistrationsByEvent,
 } from "./api/registrations";
 export type {

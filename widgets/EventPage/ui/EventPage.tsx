@@ -2,7 +2,8 @@
 
 import {
   getMyEventRegistration,
-  listPublicEventParticipants,
+  getPublicEventParticipantsCount,
+  getEventRegistrationsByEvent,
   registerForEvent,
   unregisterFromEvent,
   useEvent,
@@ -11,7 +12,7 @@ import {
   isAlreadyRegisteredError,
   EVENT_PAGE_ROW_CLASS,
   EVENT_PAGE_SURFACE_CLASS,
-  type EventParticipant,
+  type EventRegistrationWithUser,
 } from "@/entities/event";
 import { getMe, useMe, usePermissionsStore } from "@/entities/user";
 import { accountHref, useAuthModalStore } from "@/features/auth";
@@ -84,10 +85,26 @@ const Event = () => {
     refetch: refetchEvent,
   } = useEvent(id);
 
-  const { data: participantsData, refetch: refetchParticipants } =
-    useAsyncResource(() => listPublicEventParticipants(id), [id], {
+  const canManageEvent = Boolean(
+    me?.isAdmin ||
+      me?.isSuperAdmin ||
+      event?.userId === me?.id ||
+      event?.createdBy?.id === me?.id,
+  );
+
+  const { data: participantsCountData, refetch: refetchParticipantsCount } =
+    useAsyncResource(() => getPublicEventParticipantsCount(id), [id], {
       enabled: Boolean(id),
     });
+
+  const { data: managerParticipantsData, refetch: refetchParticipants } =
+    useAsyncResource(
+      () => getEventRegistrationsByEvent(id),
+      [id, canManageEvent],
+      {
+        enabled: Boolean(id) && canManageEvent,
+      },
+    );
 
   const {
     data: myRegistration,
@@ -97,10 +114,9 @@ const Event = () => {
   });
 
   const currentUserId = me?.id;
-  const canManageEvent = Boolean(me?.isAdmin || me?.isSuperAdmin);
   const emailUnverified = me?.emailVerified === false;
 
-  const participants = participantsData ?? [];
+  const participantsCount = participantsCountData?.count ?? 0;
 
   const eventImages = useMemo(
     () => eventImageSrcs(event?.imageUrl, event?.imageUrls),
@@ -127,7 +143,11 @@ const Event = () => {
   });
 
   const refetchRegistrationState = async () => {
-    await Promise.all([refetchParticipants(), refetchMyRegistration()]);
+    await Promise.all([
+      refetchParticipants(),
+      refetchParticipantsCount(),
+      refetchMyRegistration(),
+    ]);
   };
 
   const handleRegister = async () => {
@@ -186,8 +206,9 @@ const Event = () => {
   const isRegistered =
     optimisticRegistered ??
     (Boolean(myRegistration) ||
-      participants.some(
-        (participant: EventParticipant) => participant.id === currentUserId,
+      (managerParticipantsData ?? []).some(
+        (registration: EventRegistrationWithUser) =>
+          registration.user.id === currentUserId,
       ));
 
   const needsPayment =
@@ -415,15 +436,15 @@ const Event = () => {
               </p>
               <p className="flex items-start gap-2">
                 <Users className="mt-0.5 h-4 w-4 shrink-0" />
-                {participantsData === null ? (
+                {participantsCountData === null ? (
                   <span
                     className="mt-0.5 inline-block h-4 w-28 animate-pulse rounded bg-foreground/10"
                     aria-hidden
                   />
-                ) : participants.length === 0 ? (
+                ) : participantsCount === 0 ? (
                   "Пока никто не записался"
                 ) : (
-                  participantsLabel(participants.length)
+                  participantsLabel(participantsCount)
                 )}
               </p>
             </div>
@@ -470,13 +491,13 @@ const Event = () => {
           <div className={`mt-6 rounded-lg p-4 sm:mt-8 sm:p-6 lg:p-8 ${EVENT_PAGE_SURFACE_CLASS}`}>
             <h2 className="mb-4 text-xl font-semibold text-foreground sm:mb-6 sm:text-2xl">
               Зарегистрированные участники
-              {participantsData !== null ? (
+              {managerParticipantsData !== null ? (
                 <span className="ml-2 font-normal text-muted-foreground">
-                  ({participants.length})
+                  ({managerParticipantsData.length})
                 </span>
               ) : null}
             </h2>
-            {participantsData === null ? (
+            {managerParticipantsData === null ? (
               <div className="space-y-3">
                 {Array.from({ length: 3 }, (_, index) => (
                   <div
@@ -488,34 +509,37 @@ const Event = () => {
                   </div>
                 ))}
               </div>
-            ) : participants.length === 0 ? (
+            ) : managerParticipantsData.length === 0 ? (
               <p className="py-2 text-muted-foreground">
                 Пока никто не записался
               </p>
             ) : (
               <div className="space-y-3">
-                {participants.map((participant: EventParticipant) => {
-                  const displayName = participant.name || "Без имени";
-                  return (
-                    <Link
-                      key={participant.id}
-                      href={`/profile/${participant.id}`}
-                      className={`flex min-w-0 cursor-pointer items-center gap-3 p-3 sm:gap-4 sm:p-4 ${EVENT_PAGE_ROW_CLASS}`}
-                    >
-                      <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full ring-1 ring-black/15 dark:ring-white/20">
-                        <Image
-                          src={resolveMediaSrc(participant.avatar)}
-                          alt={displayName}
-                          fill
-                          className="object-cover"
-                        />
-                      </div>
-                      <h3 className="min-w-0 font-medium break-words text-foreground">
-                        {displayName}
-                      </h3>
-                    </Link>
-                  );
-                })}
+                {managerParticipantsData.map(
+                  (registration: EventRegistrationWithUser) => {
+                    const user = registration.user;
+                    const displayName = user.name || "Без имени";
+                    return (
+                      <Link
+                        key={user.id}
+                        href={`/profile/${user.id}`}
+                        className={`flex min-w-0 cursor-pointer items-center gap-3 p-3 sm:gap-4 sm:p-4 ${EVENT_PAGE_ROW_CLASS}`}
+                      >
+                        <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full ring-1 ring-black/15 dark:ring-white/20">
+                          <Image
+                            src={resolveMediaSrc(user.avatar)}
+                            alt={displayName}
+                            fill
+                            className="object-cover"
+                          />
+                        </div>
+                        <h3 className="min-w-0 font-medium break-words text-foreground">
+                          {displayName}
+                        </h3>
+                      </Link>
+                    );
+                  },
+                )}
               </div>
             )}
           </div>
