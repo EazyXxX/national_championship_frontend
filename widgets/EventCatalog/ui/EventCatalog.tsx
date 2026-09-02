@@ -1,6 +1,14 @@
 "use client";
 
-import { EventCard, formatEventTitle, useEvents, type EventDto } from "@/entities/event";
+import Link from "next/link";
+import { Mail } from "lucide-react";
+import {
+  EVENT_CARD_SIZE_CLASS,
+  EventCard,
+  formatEventTitle,
+  useEvents,
+  type EventDto,
+} from "@/entities/event";
 import { useMe, usePermissionsStore } from "@/entities/user";
 import { CreateEventCard, EventCardActions } from "@/features/manage-event";
 import { Loader } from "@/shared/ui/loader";
@@ -20,9 +28,21 @@ export function EventCatalog() {
   const { data, loading, error, refetch } = useEvents();
   const { me } = useMe();
   const { isAuth } = usePermissionsStore();
-  const isAdmin = Boolean(me?.isAdmin);
-  const showCreateButton = mounted && isAuth && isAdmin;
+  const canCreateEvents = Boolean(
+    me?.isRegistrar || me?.isAdmin || me?.isSuperAdmin,
+  );
+  const emailUnverified = me?.emailVerified === false;
+  const showCreateButton = mounted && isAuth && canCreateEvents && !emailUnverified;
+  const showVerifyEmailHint = mounted && isAuth && canCreateEvents && emailUnverified;
   const events = data ?? [];
+
+  const canManageEvent = (event: EventDto) =>
+    Boolean(
+      me &&
+        (me.isAdmin ||
+          me.isSuperAdmin ||
+          event.userId === me.id),
+    );
 
   useEffect(() => {
     setMounted(true);
@@ -54,7 +74,7 @@ export function EventCatalog() {
               event={cardEvent}
               priority={index === 0}
               actions={
-                showCreateButton ? (
+                canManageEvent(event) ? (
                   <EventCardActions
                     event={cardEvent}
                     onChanged={() => refetch()}
@@ -64,6 +84,27 @@ export function EventCatalog() {
             />
           );
         })}
+        {showVerifyEmailHint ? (
+          <div className={EVENT_CARD_SIZE_CLASS}>
+            <div className="flex h-full flex-col justify-center gap-3 rounded-xl border border-amber-300/80 bg-amber-50 px-4 py-3.5 text-amber-950 dark:border-amber-700/70 dark:bg-amber-950/40 dark:text-amber-50">
+              <div className="flex min-w-0 items-start gap-2.5">
+                <Mail
+                  className="mt-0.5 h-4 w-4 shrink-0 text-amber-800 dark:text-amber-200"
+                  aria-hidden
+                />
+                <p className="text-sm leading-5">
+                  Для создания событий необходимо подтвердить email.
+                </p>
+              </div>
+              <Link
+                href="/account"
+                className="text-sm font-medium text-amber-900 underline decoration-amber-500/60 underline-offset-4 hover:decoration-amber-500 dark:text-amber-200"
+              >
+                Подтвердить в кабинете
+              </Link>
+            </div>
+          </div>
+        ) : null}
         {showCreateButton ? (
           <CreateEventCard onCreated={() => void refetch()} />
         ) : null}

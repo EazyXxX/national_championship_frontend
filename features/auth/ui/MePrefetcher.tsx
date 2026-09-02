@@ -14,6 +14,7 @@ export const MePrefetcher = () => {
         isAdmin: Boolean(me.isAdmin),
         isSuperAdmin: Boolean(me.isSuperAdmin),
         isJudge: Boolean(me.isJudge),
+        isRegistrar: Boolean(me.isRegistrar),
       });
       return;
     }
@@ -22,6 +23,7 @@ export const MePrefetcher = () => {
       isAdmin: false,
       isSuperAdmin: false,
       isJudge: false,
+      isRegistrar: false,
     });
   }, [me, loading]);
 

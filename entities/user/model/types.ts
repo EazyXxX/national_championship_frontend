@@ -11,6 +11,7 @@ export type UserProfile = {
   isSuperAdmin: boolean;
   isAdmin: boolean;
   isJudge: boolean;
+  isRegistrar: boolean;
   createdAt: string;
   updatedAt: string;
 };
