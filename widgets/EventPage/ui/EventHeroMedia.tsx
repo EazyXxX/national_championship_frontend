@@ -12,6 +12,7 @@ type EventHeroMediaProps = {
   alt: string;
   priority?: boolean;
   lockFrame?: boolean;
+  className?: string;
   onError?: () => void;
   children?: ReactNode;
 };
@@ -21,6 +22,7 @@ export function EventHeroMedia({
   alt,
   priority,
   lockFrame = false,
+  className,
   onError,
   children,
 }: EventHeroMediaProps) {
@@ -32,6 +34,7 @@ export function EventHeroMedia({
       <GalleryContainFrame
         src={src}
         alt={alt}
+        className={className}
         priority={priority}
         onError={onError}
       >

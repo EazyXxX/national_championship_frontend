@@ -7,6 +7,11 @@ export const EVENT_SURFACE_CLASS = `${EVENT_SURFACE_CHROME_CLASS} bg-gradient-to
 
 export const EVENT_PAGE_SURFACE_CLASS = `${EVENT_SURFACE_CHROME_CLASS} bg-gradient-to-b from-[var(--event-page-surface)] to-[var(--event-page-surface-end)]`;
 
+/** Уже колонки каталога: фото 3:2 и текст не растягиваются на всю 7xl. */
+export const EVENT_PAGE_COLUMN_CLASS = "mx-auto w-full max-w-4xl";
+
+export const EVENT_PAGE_HERO_CLASS = "aspect-[3/2] w-full";
+
 export const EVENT_PAGE_ROW_CLASS =
   "rounded-lg bg-[var(--event-row)] transition-colors hover:bg-[var(--event-row-hover)]";
 

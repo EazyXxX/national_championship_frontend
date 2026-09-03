@@ -12,8 +12,10 @@ import {
   isAlreadyRegisteredError,
   isEventRegistrationClosed,
   EventStatusBadge,
+  EVENT_PAGE_COLUMN_CLASS,
   EVENT_PAGE_ROW_CLASS,
   EVENT_PAGE_SURFACE_CLASS,
+  EVENT_PAGE_HERO_CLASS,
   type EventParticipant,
 } from "@/entities/event";
 import { useMe, usePermissionsStore } from "@/entities/user";
@@ -344,6 +346,7 @@ const Event = () => {
 
   return (
     <>
+      <div className={EVENT_PAGE_COLUMN_CLASS}>
         <div className={`overflow-hidden rounded-lg ${EVENT_PAGE_SURFACE_CLASS}`}>
           <div
             className={`group relative w-full touch-pan-y ${
@@ -362,7 +365,8 @@ const Event = () => {
               src={currentImageUrl}
               alt={event.title}
               priority
-              lockFrame={hasMultipleImages}
+              lockFrame
+              className={EVENT_PAGE_HERO_CLASS}
               onError={() => {
                 if (currentImageUrl !== DEFAULT_IMAGE) {
                   setCurrentImageIndex(0);
@@ -561,6 +565,7 @@ const Event = () => {
             )}
           </div>
         )}
+      </div>
 
       <ConfirmModal
         open={isUnregisterModalOpen}
