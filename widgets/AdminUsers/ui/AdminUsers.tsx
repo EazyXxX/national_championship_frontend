@@ -1,8 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useQueryClient,
+  type InfiniteData,
+} from "@tanstack/react-query";
 import { ChevronsUpDown, Search, X } from "lucide-react";
 import {
   listUsers,
@@ -10,6 +14,8 @@ import {
   useAuthReady,
   useMe,
   usePermissionsStore,
+  USERS_LIST_PAGE_SIZE,
+  type PaginatedUsers,
   type UpdateUserRolesInput,
   type UserProfile,
 } from "@/entities/user";
@@ -17,6 +23,7 @@ import { EVENT_PAGE_SURFACE_CLASS } from "@/entities/event";
 import { ApiError } from "@/shared/api/http";
 import { queryKeys } from "@/shared/lib/query";
 import { cn } from "@/shared/lib/utils";
+import { BackToTopButton } from "@/shared/ui/back-to-top-button";
 import { Button } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { Input } from "@/shared/ui/input";
@@ -371,6 +378,7 @@ export function AdminUsers() {
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [pendingUserId, setPendingUserId] = useState<string | null>(null);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   const canAccess = Boolean(me?.isAdmin || me?.isSuperAdmin);
   const canEditAdmin = Boolean(me?.isSuperAdmin);
@@ -389,13 +397,51 @@ export function AdminUsers() {
     }
   }, [ready, meLoading, isAuth, canAccess, router]);
 
-  const usersQuery = useQuery({
+  const usersQuery = useInfiniteQuery({
     queryKey: queryKeys.users.list(debouncedSearch),
-    queryFn: () => listUsers(debouncedSearch || undefined),
+    queryFn: ({ pageParam }) =>
+      listUsers({
+        q: debouncedSearch || undefined,
+        page: pageParam,
+        limit: USERS_LIST_PAGE_SIZE,
+      }),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) =>
+      lastPage.hasMore ? lastPage.page + 1 : undefined,
     enabled: ready && isAuth && canAccess,
   });
 
-  const users = useMemo(() => usersQuery.data ?? [], [usersQuery.data]);
+  const users = useMemo(
+    () => usersQuery.data?.pages.flatMap((page) => page.items) ?? [],
+    [usersQuery.data],
+  );
+
+  useEffect(() => {
+    const node = loadMoreRef.current;
+    if (!node) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (
+          entries[0]?.isIntersecting &&
+          usersQuery.hasNextPage &&
+          !usersQuery.isFetchingNextPage &&
+          !usersQuery.isFetchNextPageError
+        ) {
+          void usersQuery.fetchNextPage();
+        }
+      },
+      { rootMargin: "240px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [
+    usersQuery.fetchNextPage,
+    usersQuery.hasNextPage,
+    usersQuery.isFetchingNextPage,
+    usersQuery.isFetchNextPageError,
+    users.length,
+  ]);
 
   const handleSaveRoles = async (
     user: UserProfile,
@@ -404,11 +450,20 @@ export function AdminUsers() {
     setPendingUserId(user.id);
     try {
       const updated = await updateUserRoles(user.id, patch);
-      queryClient.setQueriesData<UserProfile[]>(
+      queryClient.setQueriesData<InfiniteData<PaginatedUsers>>(
         { queryKey: queryKeys.users.all },
-        (current) =>
-          current?.map((row) => (row.id === updated.id ? updated : row)) ??
-          current,
+        (current) => {
+          if (!current?.pages) return current;
+          return {
+            ...current,
+            pages: current.pages.map((page) => ({
+              ...page,
+              items: page.items.map((row) =>
+                row.id === updated.id ? updated : row,
+              ),
+            })),
+          };
+        },
       );
       return true;
     } catch (error) {
@@ -467,7 +522,7 @@ export function AdminUsers() {
         <div className="flex justify-center py-16">
           <Loader size="lg" label="Загрузка..." />
         </div>
-      ) : usersQuery.isError ? (
+      ) : usersQuery.isError && users.length === 0 ? (
         <div
           className={cn(
             "rounded-xl p-4 text-sm text-red-600 dark:text-red-400",
@@ -517,8 +572,30 @@ export function AdminUsers() {
               />
             ))}
           </ul>
+          <div ref={loadMoreRef} className="px-4 py-3">
+            {usersQuery.isFetchingNextPage ? (
+              <div className="flex justify-center">
+                <Loader size="sm" label="Ещё пользователи..." />
+              </div>
+            ) : usersQuery.isFetchNextPageError ? (
+              <div className="flex flex-col items-center gap-2">
+                <p className="text-sm text-red-600 dark:text-red-400">
+                  Не удалось загрузить ещё
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-8"
+                  onClick={() => void usersQuery.fetchNextPage()}
+                >
+                  Повторить
+                </Button>
+              </div>
+            ) : null}
+          </div>
         </div>
       )}
+      <BackToTopButton />
     </div>
   );
 }

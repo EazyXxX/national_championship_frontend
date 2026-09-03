@@ -32,7 +32,12 @@ export const endpoints = {
 
   users: {
     me: "/users/me",
-    list: (query?: { q?: string }) => withQuery("/users", { q: query?.q }),
+    list: (query?: { q?: string; page?: number; limit?: number }) =>
+      withQuery("/users", {
+        q: query?.q,
+        page: query?.page,
+        limit: query?.limit,
+      }),
     avatar: "/users/me/avatar",
     idDoc: "/users/me/iddoc",
     publicProfile: (userId: string) => `/users/${userId}/profile`,
