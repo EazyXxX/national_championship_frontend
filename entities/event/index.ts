@@ -5,6 +5,7 @@ export {
   updateEvent,
   deleteEvent,
   archiveEvent,
+  cancelEvent,
   unarchiveEvent,
   endEvent,
   listEventImages,
@@ -31,10 +32,17 @@ export type {
   EventRegistrationWithUser,
 } from "./api/registrations";
 export type { EventDto, EventParticipant, EventCardProps } from "./model/types";
+export type { EventStatus, EventStatusSource } from "./lib/eventStatus";
+export {
+  getEventStatus,
+  isEventRegistrationClosed,
+  EVENT_STATUS_LABEL,
+} from "./lib/eventStatus";
 export { useEvent } from "./model/useEvent";
 export { useEvents } from "./model/useEvents";
 export { useEventRegistrations } from "./model/useEventRegistrations";
 export { EventCard } from "./ui/EventCard";
+export { EventStatusBadge } from "./ui/EventStatusBadge";
 export {
   EVENT_CARD_BODY_CLASS,
   EVENT_CARD_MEDIA_FRAME_CLASS,

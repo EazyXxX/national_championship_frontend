@@ -109,6 +109,14 @@ export async function archiveEvent(eventId: string): Promise<EventDto> {
   return mapEvent(archived);
 }
 
+export async function cancelEvent(eventId: string): Promise<EventDto> {
+  const cancelled = await apiFetch<EventDto>(endpoints.events.cancel(eventId), {
+    method: "POST",
+  });
+  await invalidateEventQueries();
+  return mapEvent(cancelled);
+}
+
 export async function unarchiveEvent(eventId: string): Promise<EventDto> {
   const restored = await apiFetch<EventDto>(
     endpoints.events.unarchive(eventId),

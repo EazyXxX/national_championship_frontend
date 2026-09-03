@@ -34,6 +34,15 @@ export type EventDto = {
   images?: { id: string; imageUrl: string; eventId: string }[];
   isOver: boolean;
   archivedAt?: string | null;
+  cancelledAt?: string | null;
+  /** True only for empty drafts — no sign-ups, weigh-ins or brackets. */
+  canDelete?: boolean;
+  /** True only after the event is finished and not yet archived. */
+  canArchive?: boolean;
+  /** True when unfinished event already has participants/brackets. */
+  canCancel?: boolean;
+  /** True when tournament brackets already exist. */
+  hasBrackets?: boolean;
   userId: string;
   createdBy?: { id: string; email?: string; name?: string | null } | null;
   createdAt: string;

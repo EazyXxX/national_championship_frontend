@@ -45,6 +45,7 @@ export const endpoints = {
       }),
     byId: (eventId: string) => `/events/${eventId}`,
     end: (eventId: string) => `/events/${eventId}/end`,
+    cancel: (eventId: string) => `/events/${eventId}/cancel`,
     archive: (eventId: string) => `/events/${eventId}/archive`,
     unarchive: (eventId: string) => `/events/${eventId}/unarchive`,
     images: (eventId: string) => `/events/${eventId}/images`,

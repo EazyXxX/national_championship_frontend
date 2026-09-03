@@ -10,15 +10,18 @@ import {
   eventImageSrcs,
   eventRegistrationErrorMessage,
   isAlreadyRegisteredError,
+  isEventRegistrationClosed,
+  EventStatusBadge,
   EVENT_PAGE_ROW_CLASS,
   EVENT_PAGE_SURFACE_CLASS,
   type EventParticipant,
 } from "@/entities/event";
 import { useMe, usePermissionsStore } from "@/entities/user";
 import { accountHref, useAuthModalStore } from "@/features/auth";
-import { EditEventModal, toEventEditInitialData } from "@/features/manage-event";
+import { EventCardActions } from "@/features/manage-event";
 import { ApiError } from "@/shared/api/http";
 import { useAsyncResource } from "@/shared/hooks/useAsyncResource";
+import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
 import { useSwipeGallery } from "@/shared/hooks/useSwipeGallery";
 import { formatDate } from "@/shared/lib/date/formatDate";
 import { DEFAULT_IMAGE, resolveMediaSrc } from "@/shared/lib/media/imageUrl";
@@ -30,13 +33,12 @@ import {
   ChevronLeft,
   ChevronRight,
   MapPin,
-  Pencil,
   Scale,
   Users,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import { notify } from "@/shared/ui/notify";
 import {
@@ -60,12 +62,12 @@ function participantsLabel(count: number): string {
 
 const Event = () => {
   const params = useParams();
+  const router = useRouter();
   const id = params?.id as string;
   const [isUnregisterModalOpen, setIsUnregisterModalOpen] = useState(false);
   const [isImageModalOpen, setIsImageModalOpen] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [modalImageIndex, setModalImageIndex] = useState<number | null>(null);
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isRegistering, setIsRegistering] = useState(false);
   const [isUnregistering, setIsUnregistering] = useState(false);
   const [optimisticRegistered, setOptimisticRegistered] = useState<
@@ -78,6 +80,7 @@ const Event = () => {
   const { isAuth } = usePermissionsStore();
   const { me, refetch: refetchMe } = useMe();
   const openAuth = useAuthModalStore((s) => s.open);
+  const isDesktop = useMediaQuery("(min-width: 640px)");
 
   const {
     data: event,
@@ -250,12 +253,37 @@ const Event = () => {
 
   const currentImageUrl =
     eventImages[Math.min(currentImageIndex, eventImages.length - 1)];
-  const eventOver = event.isOver;
+  const registrationClosed = isEventRegistrationClosed(event);
+
+  const handleManageChanged = async () => {
+    const next = await refetchEvent();
+    if (!next) {
+      router.push("/events");
+    }
+  };
+
+  const manageEventProps = {
+    id: event.id,
+    title: event.title,
+    date: event.date,
+    location: event.location,
+    description: event.description ?? undefined,
+    imageUrl: event.imageUrl || "",
+    imageUrls: event.imageUrls,
+    images: event.images,
+    updatedAt: event.updatedAt,
+    isOver: event.isOver,
+    archivedAt: event.archivedAt,
+    cancelledAt: event.cancelledAt,
+    canDelete: event.canDelete,
+    canArchive: event.canArchive,
+    canCancel: event.canCancel,
+  };
 
   const actionBtnClass =
     "h-11 w-full !border-0 shadow-none outline-none ring-0 bg-[var(--main-red)] text-white hover:bg-[var(--secondary-red)] dark:text-white sm:h-9 sm:w-auto";
 
-  const registrationActions = eventOver ? null : (
+  const registrationActions = registrationClosed ? null : (
     <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
       {!isAuth ? (
         <Button
@@ -401,27 +429,35 @@ const Event = () => {
           </div>
 
           <div className="flex w-full flex-col justify-center p-4 sm:p-6 lg:p-8">
-            {isAuth && canManageEvent && (
-              <div className="mb-5 flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap">
-                <Button
-                  asChild
-                  className="h-11 w-full bg-[var(--main-blue)] text-white hover:bg-[var(--secondary-blue)] dark:text-white sm:h-8 sm:w-auto"
-                >
-                  <Link href={`/admin/${id}`}>
-                    <Scale className="h-4 w-4" />
-                    Администрировать
-                  </Link>
-                </Button>
-                <Button
-                  type="button"
-                  onClick={() => setIsEditModalOpen(true)}
-                  className="h-11 w-full border-0 bg-black/10 text-foreground shadow-none hover:bg-black/16 dark:bg-white/14 dark:text-white dark:hover:bg-white/22 sm:h-8 sm:w-auto"
-                >
-                  <Pencil className="h-4 w-4" />
-                  Редактировать
-                </Button>
+            {isAuth && canManageEvent ? (
+              <div className="mb-5">
+                {isDesktop ? (
+                  <div className="flex w-full flex-row flex-wrap items-center gap-2">
+                    <Button
+                      asChild
+                      className="h-8 bg-[var(--main-blue)] text-white hover:bg-[var(--secondary-blue)] dark:text-white"
+                    >
+                      <Link href={`/admin/${id}`}>
+                        <Scale className="h-4 w-4" />
+                        Администрировать
+                      </Link>
+                    </Button>
+                    <EventCardActions
+                      variant="toolbar"
+                      event={manageEventProps}
+                      onChanged={() => void handleManageChanged()}
+                    />
+                  </div>
+                ) : (
+                  <EventCardActions
+                    variant="sheet"
+                    adminHref={`/admin/${id}`}
+                    event={manageEventProps}
+                    onChanged={() => void handleManageChanged()}
+                  />
+                )}
               </div>
-            )}
+            ) : null}
             <h1 className="mb-4 text-2xl font-bold break-words text-foreground sm:text-3xl lg:text-4xl">
               {event.title}
             </h1>
@@ -450,23 +486,22 @@ const Event = () => {
               </p>
             </div>
 
-            {eventOver ? (
-              <span className="inline-flex w-fit items-center rounded-md border-0 bg-[var(--main-red)] px-2.5 py-1 text-xs font-semibold tracking-wide text-white uppercase shadow-none">
-                Завершено
-              </span>
-            ) : (
-              <>
-                {registrationActions}
-                {isRegistered && profileIncomplete && (
-                  <NoticeBanner
-                    variant="recommended"
-                    className="mt-3 w-full"
-                    message="Заполните данные в личном кабинете."
-                    href={accountHref(`/events/${id}`)}
-                  />
-                )}
-              </>
-            )}
+            <div className="flex w-full flex-col gap-3">
+              <EventStatusBadge event={event} />
+              {!registrationClosed ? (
+                <>
+                  {registrationActions}
+                  {isRegistered && profileIncomplete ? (
+                    <NoticeBanner
+                      variant="recommended"
+                      className="w-full"
+                      message="Заполните данные в личном кабинете."
+                      href={accountHref(`/events/${id}`)}
+                    />
+                  ) : null}
+                </>
+              ) : null}
+            </div>
           </div>
           </div>
 
@@ -571,14 +606,6 @@ const Event = () => {
           onIndexChange={setModalImageIndex}
         />
       ) : null}
-      <EditEventModal
-        key={`${event.id}-${event.imageUrl ?? ""}-${event.updatedAt}`}
-        isOpen={isEditModalOpen}
-        onClose={() => setIsEditModalOpen(false)}
-        eventId={event.id}
-        initialData={toEventEditInitialData(event)}
-        onSuccess={() => refetchEvent()}
-      />
     </>
   );
 };

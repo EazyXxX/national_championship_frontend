@@ -16,7 +16,7 @@ export async function signIn(email: string, password: string): Promise<string> {
   const res = await apiFetch<{ accessToken: string }>(endpoints.auth.signIn, {
     method: "POST",
     auth: false,
-    body: { email, password },
+    body: { email: email.trim().toLowerCase(), password },
   });
   return res.accessToken;
 }
@@ -26,7 +26,7 @@ export async function signUp(input: SignUpInput): Promise<{ email: string }> {
     method: "POST",
     auth: false,
     body: {
-      email: input.email.trim(),
+      email: input.email.trim().toLowerCase(),
       password: input.password,
       lastName: input.lastName.trim(),
       firstName: input.firstName.trim(),
