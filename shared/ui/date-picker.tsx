@@ -117,6 +117,8 @@ export function DatePicker({
       selected={tempSelectedDate}
       onSelect={handleDateSelect}
       fixedWeeks
+      lockChrome={!isDesktop}
+      className={!isDesktop ? "h-full min-h-0" : undefined}
     />
   )
 
@@ -209,7 +211,9 @@ export function DatePicker({
               />
             }
           >
-            <div className="flex justify-center">{calendar}</div>
+            <div className="flex min-h-0 flex-1 flex-col overflow-clip">
+              {calendar}
+            </div>
           </Modal>
         </>
       )}

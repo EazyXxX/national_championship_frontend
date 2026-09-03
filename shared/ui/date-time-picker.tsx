@@ -59,19 +59,23 @@ function TimeSelect({
   value,
   options,
   disabled,
+  hideLabel = false,
   onChange,
 }: {
   label: string
   value: string
   options: string[]
   disabled?: boolean
+  hideLabel?: boolean
   onChange: (next: string) => void
 }) {
   const [listOpen, setListOpen] = React.useState(false)
 
   return (
     <div className="min-w-0">
-      <p className="mb-1 text-xs font-medium text-muted-foreground">{label}</p>
+      {!hideLabel && (
+        <p className="mb-1 text-xs font-medium text-muted-foreground">{label}</p>
+      )}
       <Select
         value={value || undefined}
         onValueChange={onChange}
@@ -83,6 +87,7 @@ function TimeSelect({
           aria-label={label}
           className={cn(
             "h-11 w-full min-w-0 bg-background py-0 text-base sm:h-9",
+            "*:data-[slot=select-value]:line-clamp-none *:data-[slot=select-value]:overflow-visible",
             listOpen &&
               "border-primary bg-accent text-foreground ring-2 ring-primary",
           )}
@@ -121,7 +126,7 @@ export function DateTimePicker({
   error = false,
   minDate,
 }: DateTimePickerProps) {
-  const isDesktop = useMediaQuery("(min-width: 1024px)")
+  const isWide = useMediaQuery("(min-width: 768px)")
   const [open, setOpen] = React.useState(false)
   const [tempDay, setTempDay] = React.useState<Date | undefined>(date)
   const [tempTime, setTempTime] = React.useState(date ? padTime(date) : "")
@@ -162,7 +167,12 @@ export function DateTimePicker({
     }
     if (minDate && startOfDay(newDate) < startOfDay(minDate)) return
     setTempDay(newDate)
-    if (!isDesktop && !tempTime && !timeValue) {
+    if (isWide) {
+      commit(newDate, timeValue || DEFAULT_TIME)
+      setOpen(false)
+      return
+    }
+    if (!tempTime && !timeValue) {
       setTempTime(DEFAULT_TIME)
     }
   }
@@ -174,7 +184,7 @@ export function DateTimePicker({
 
   const handleApply = () => {
     if (!tempDay) return
-    commit(tempDay, (isDesktop ? timeValue : tempTime || timeValue) || DEFAULT_TIME)
+    commit(tempDay, tempTime || timeValue || DEFAULT_TIME)
     setOpen(false)
   }
 
@@ -197,9 +207,10 @@ export function DateTimePicker({
       onMonthChange={setVisibleMonth}
       showOutsideDays
       fixedWeeks
+      lockChrome={!isWide}
       disabled={minDate ? { before: minDate } : undefined}
       startMonth={minDate ? startOfMonth(minDate) : undefined}
-      className="bg-transparent"
+      className={cn("bg-transparent", !isWide && "h-full min-h-0")}
     />
   )
 
@@ -210,7 +221,7 @@ export function DateTimePicker({
       data-empty={!date}
       disabled={disabled}
       aria-invalid={error || undefined}
-      onClick={isDesktop ? undefined : () => !disabled && setOpen(true)}
+      onClick={isWide ? undefined : () => !disabled && setOpen(true)}
       className={cn(
         "h-11 min-w-0 w-full justify-start bg-background text-left font-normal sm:h-9",
         "focus-visible:ring-1 focus-visible:ring-inset",
@@ -224,13 +235,13 @@ export function DateTimePicker({
         <span className="truncate">
           {format(
             date,
-            isDesktop ? "d MMMM yyyy" : "d MMMM yyyy, HH:mm",
+            isWide ? "d MMMM yyyy" : "d MMMM yyyy, HH:mm",
             { locale: ru },
           )}
         </span>
       ) : (
         <span className="truncate">
-          {isDesktop ? placeholder : "Выберите дату и время события"}
+          {isWide ? placeholder : "Выберите дату и время события"}
         </span>
       )}
     </Button>
@@ -251,6 +262,7 @@ export function DateTimePicker({
           value={hour}
           options={HOURS}
           disabled={disabled || locked}
+          hideLabel={!withHeading}
           onChange={(nextHour) => onChange(`${nextHour}:${minute || "00"}`)}
         />
         <TimeSelect
@@ -258,6 +270,7 @@ export function DateTimePicker({
           value={minute}
           options={minuteOptions(minute)}
           disabled={disabled || locked}
+          hideLabel={!withHeading}
           onChange={(nextMinute) =>
             onChange(`${hour || "12"}:${nextMinute}`)
           }
@@ -266,49 +279,23 @@ export function DateTimePicker({
     </div>
   )
 
-  const actions = (
-    <div className="grid grid-cols-2 gap-2">
-      <Button
-        type="button"
-        variant="outline"
-        className="h-11 w-full sm:h-9"
-        onClick={handleCancel}
-      >
-        Отмена
-      </Button>
-      <Button
-        type="button"
-        className="h-11 w-full !border-0 shadow-none outline-none ring-0 sm:h-9"
-        onClick={handleApply}
-        disabled={!tempDay}
-      >
-        Применить
-      </Button>
-    </div>
-  )
-
   return (
     <div className="grid min-w-0 gap-1.5">
-      {isDesktop ? (
+      {isWide ? (
         <>
-          <div className="flex min-w-0 items-end gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <div className="min-w-0 flex-1">
               <Popover open={open} onOpenChange={handleOpenChange}>
                 <PopoverTrigger asChild>{dateTrigger}</PopoverTrigger>
                 <PopoverContent
-                  className="w-auto min-w-0 max-w-[min(330px,calc(100vw-2rem))] overflow-visible border-zinc-300 bg-zinc-50 p-0 shadow-lg dark:border-zinc-600 dark:bg-zinc-800"
+                  className="w-[min(24rem,calc(100vw-2rem))] overflow-visible border-zinc-300 bg-zinc-50 p-0 shadow-lg dark:border-zinc-600 dark:bg-zinc-800"
                   align="start"
                 >
-                  <div className="flex w-[min(22rem,calc(100vw-2rem))] flex-col">
-                    {calendar}
-                    <div className="border-t border-zinc-200 p-3 dark:border-zinc-600">
-                      {actions}
-                    </div>
-                  </div>
+                  {calendar}
                 </PopoverContent>
               </Popover>
             </div>
-            <div className="w-[11.5rem] shrink-0">
+            <div className="w-[14rem] shrink-0">
               {renderTimeFields(
                 formHour,
                 formMinute,
@@ -332,7 +319,7 @@ export function DateTimePicker({
             onOpenChange={handleOpenChange}
             title="Дата и время"
             pinEnd
-            contentClassName="sm:max-w-[22rem]"
+            contentClassName="sm:max-w-[24rem]"
             onOpenAutoFocus={(event) => event.preventDefault()}
             footer={
               <div className="flex w-full flex-col gap-3">
@@ -363,7 +350,7 @@ export function DateTimePicker({
               </div>
             }
           >
-            <div className="flex min-h-0 flex-1 justify-center overflow-y-auto overscroll-contain">
+            <div className="flex min-h-0 flex-1 flex-col overflow-clip">
               {calendar}
             </div>
           </Modal>
