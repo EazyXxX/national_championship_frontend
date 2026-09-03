@@ -13,11 +13,12 @@ type AuthButtonProps = {
 
 const AuthButton = ({ collapseAuthorizedNav = false }: AuthButtonProps) => {
   const { isAuthorized } = useAuthStore();
-  const { isJudge } = usePermissionsStore();
+  const { isJudge, isAdmin, isSuperAdmin } = usePermissionsStore();
   const ready = useAuthReady();
   const openAuth = useAuthModalStore((s) => s.open);
 
   const showAuthorized = ready && isAuthorized;
+  const showUsersButton = showAuthorized && (isAdmin || isSuperAdmin);
   const showJudgeButton = showAuthorized && isJudge;
 
   return (
@@ -35,17 +36,22 @@ const AuthButton = ({ collapseAuthorizedNav = false }: AuthButtonProps) => {
         <div
           className={
             showAuthorized && collapseAuthorizedNav
-              ? "hidden gap-1.5 sm:gap-2 lg:flex"
-              : "flex gap-1.5 sm:gap-2"
+              ? "hidden items-center gap-1.5 sm:gap-2 xl:flex"
+              : "flex items-center gap-1.5 sm:gap-2"
           }
         >
           {showAuthorized ? (
             <>
-              {showJudgeButton && (
+              {showUsersButton ? (
+                <Button variant="headerButtonAlt" size="sm" asChild>
+                  <Link href="/admin/users">Управление пользователями</Link>
+                </Button>
+              ) : null}
+              {showJudgeButton ? (
                 <Button variant="headerButtonAlt" size="sm" asChild>
                   <Link href="/admin">Панель судьи</Link>
                 </Button>
-              )}
+              ) : null}
               <Button variant="headerButton" size="sm" asChild>
                 <Link href="/account">
                   <span className="sm:hidden">Кабинет</span>

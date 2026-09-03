@@ -14,11 +14,15 @@ import {
 
 const Header = () => {
   const { isAuthorized } = useAuthStore();
-  const { isJudge } = usePermissionsStore();
+  const { isJudge, isAdmin, isSuperAdmin } = usePermissionsStore();
   const ready = useAuthReady();
 
   const navItems = ready
-    ? getHeaderNavItems({ isAuthorized, isJudge })
+    ? getHeaderNavItems({
+        isAuthorized,
+        isJudge,
+        isAdmin: isAdmin || isSuperAdmin,
+      })
     : [];
   const collapseAuthorizedNav = headerNavHasExtras(navItems);
 

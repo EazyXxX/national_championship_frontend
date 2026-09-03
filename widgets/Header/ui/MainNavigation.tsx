@@ -14,7 +14,7 @@ const MainNavigation = ({ items }: MainNavigationProps) => {
   if (!headerNavHasExtras(items)) return null;
 
   return (
-    <div className="lg:hidden">
+    <div className="xl:hidden">
       <MobileMenu routes={items} />
     </div>
   );

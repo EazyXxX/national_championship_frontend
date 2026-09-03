@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { Gavel, User } from "lucide-react";
+import { Gavel, User, Users } from "lucide-react";
 
 export type HeaderNavItem = {
   name: string;
@@ -12,13 +12,25 @@ export type HeaderNavItem = {
 export function getHeaderNavItems({
   isAuthorized,
   isJudge,
+  isAdmin,
 }: {
   isAuthorized: boolean;
   isJudge: boolean;
+  isAdmin?: boolean;
 }): HeaderNavItem[] {
   if (!isAuthorized) return [];
 
   const items: HeaderNavItem[] = [];
+
+  if (isAdmin) {
+    items.push({
+      name: "Управление пользователями",
+      href: "/admin/users",
+      icon: Users,
+      extra: true,
+      match: "prefix",
+    });
+  }
 
   if (isJudge) {
     items.push({
@@ -26,6 +38,7 @@ export function getHeaderNavItems({
       href: "/admin",
       icon: Gavel,
       extra: true,
+      match: "exact",
     });
   }
 

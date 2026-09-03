@@ -35,4 +35,8 @@ export const queryKeys = {
     detail: (fightId: string) =>
       [...queryKeys.fights.all, "detail", fightId] as const,
   },
+  users: {
+    all: ["users"] as const,
+    list: (search = "") => [...queryKeys.users.all, "list", search] as const,
+  },
 };
