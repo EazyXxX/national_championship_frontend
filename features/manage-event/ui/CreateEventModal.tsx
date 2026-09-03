@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Modal, ModalActions } from "@/shared/ui/modal";
@@ -52,6 +52,9 @@ export const CreateEventModal = ({
     },
   });
 
+  // Stable identity: a new Date object every render would re-trigger effects
+  // inside DateTimePicker on every render and reset the sheet state.
+  const minDate = useMemo(() => startOfTomorrow(), []);
   const [selectedFiles, setSelectedFiles] = useState<EventImageFile[]>([]);
   const [imagesError, setImagesError] = useState("");
   const [submitError, setSubmitError] = useState("");
@@ -176,7 +179,7 @@ export const CreateEventModal = ({
                   date={field.value}
                   onSelect={field.onChange}
                   placeholder="Выберите дату события"
-                  minDate={startOfTomorrow()}
+                  minDate={minDate}
                   error={!!fieldState.error}
                 />
                 <FormMessage />

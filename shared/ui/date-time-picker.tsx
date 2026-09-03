@@ -86,7 +86,7 @@ function TimeSelect({
         <SelectTrigger
           aria-label={label}
           className={cn(
-            "h-11 w-full min-w-0 bg-background py-0 text-base sm:h-9",
+            "h-11 w-full min-w-0 bg-background py-0 text-base sm:h-9 max-sm:h-10",
             "*:data-[slot=select-value]:line-clamp-none *:data-[slot=select-value]:overflow-visible",
             listOpen &&
               "border-primary bg-accent text-foreground ring-2 ring-primary",
@@ -134,11 +134,22 @@ export function DateTimePicker({
   const [visibleMonth, setVisibleMonth] = React.useState<Date>(
     date ?? minDate ?? new Date(),
   )
+  const wasOpenRef = React.useRef(false)
+
+  const minDateRef = React.useRef(minDate)
+  React.useEffect(() => {
+    minDateRef.current = minDate
+  }, [minDate])
 
   const dateRef = React.useRef(date)
   React.useEffect(() => {
     dateRef.current = date
   }, [date])
+
+  const pendingTimeRef = React.useRef(pendingTime)
+  React.useEffect(() => {
+    pendingTimeRef.current = pendingTime
+  }, [pendingTime])
 
   const timeValue = date ? padTime(date) : pendingTime
   const sheetTime = tempTime || timeValue
@@ -153,12 +164,20 @@ export function DateTimePicker({
     onSelect?.(combineDateAndTime(day, time || DEFAULT_TIME))
   }
 
+  // Reset the sheet state only on the closed → open transition. Re-running
+  // this while open (e.g. because of an unrelated parent re-render) would
+  // discard the user's in-progress day/time selection.
   React.useEffect(() => {
-    if (!open) return
+    if (wasOpenRef.current === open) return
+    wasOpenRef.current = open
+    if (!open) {
+      setTempDay(dateRef.current)
+      return
+    }
     setTempDay(dateRef.current)
-    setTempTime(dateRef.current ? padTime(dateRef.current) : pendingTime)
-    setVisibleMonth(dateRef.current ?? minDate ?? new Date())
-  }, [open, minDate, pendingTime])
+    setTempTime(dateRef.current ? padTime(dateRef.current) : pendingTimeRef.current)
+    setVisibleMonth(dateRef.current ?? minDateRef.current ?? new Date())
+  }, [open])
 
   const handleDaySelect = (newDate: Date | undefined) => {
     if (!newDate) {
@@ -167,6 +186,9 @@ export function DateTimePicker({
     }
     if (minDate && startOfDay(newDate) < startOfDay(minDate)) return
     setTempDay(newDate)
+    // Follow the picked day so clicking a day from an adjacent month
+    // (visible because of the 6-week grid) moves the calendar there.
+    setVisibleMonth(newDate)
     if (isWide) {
       commit(newDate, timeValue || DEFAULT_TIME)
       setOpen(false)
@@ -320,19 +342,25 @@ export function DateTimePicker({
             title="Дата и время"
             pinEnd
             contentClassName="sm:max-w-[24rem]"
+            sheetHeightClassName="max-sm:!max-h-[97svh] max-sm:!max-h-[97dvh]"
             onOpenAutoFocus={(event) => event.preventDefault()}
             footer={
-              <div className="flex w-full flex-col gap-3">
+              <div className="flex w-full flex-col gap-2 max-sm:gap-1.5">
                 {renderTimeFields(sheetHour, sheetMinute, setTempTime, !tempDay)}
-                {!tempDay && (
-                  <p className="-mt-1 text-xs text-muted-foreground">
-                    Сначала выберите дату в календаре
-                  </p>
-                )}
-                <div className="flex flex-col gap-2">
+                {/* Fixed-height hint slot: reserves space so the sheet keeps
+                    the same size whether or not the hint is shown. */}
+                <p
+                  className={cn(
+                    "mt-1 min-h-5 text-xs text-muted-foreground max-sm:mt-1.5 max-sm:min-h-6",
+                    !tempDay ? "opacity-100" : "invisible",
+                  )}
+                >
+                  Сначала выберите дату в календаре
+                </p>
+                <div className="flex flex-col gap-2 max-sm:flex-row max-sm:gap-2">
                   <Button
                     type="button"
-                    className="h-11 w-full !border-0 shadow-none outline-none ring-0"
+                    className="h-11 w-full !border-0 shadow-none outline-none ring-0 sm:h-9"
                     onClick={handleApply}
                     disabled={!tempDay}
                   >
@@ -341,7 +369,7 @@ export function DateTimePicker({
                   <Button
                     type="button"
                     variant="ghost"
-                    className="h-11 w-full !border-0 text-muted-foreground shadow-none outline-none ring-0 hover:bg-white/10 hover:text-foreground"
+                    className="h-11 w-full !border-0 text-muted-foreground shadow-none outline-none ring-0 hover:bg-white/10 hover:text-foreground sm:h-9"
                     onClick={handleCancel}
                   >
                     Отмена

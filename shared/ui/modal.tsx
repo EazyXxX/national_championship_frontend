@@ -29,6 +29,8 @@ export interface ModalProps {
   defaultOpen?: boolean;
   /** Keep children from scrolling so an inner footer can stay pinned. */
   pinEnd?: boolean;
+  /** Tailwind classes overriding the mobile sheet's max height. */
+  sheetHeightClassName?: string;
   onOpenAutoFocus?: (event: Event) => void;
 }
 
@@ -50,6 +52,9 @@ export const MODAL_CANCEL_CLASS =
 
 export const MODAL_CONFIRM_CLASS =
   "h-11 w-full !border-0 shadow-none outline-none ring-0 sm:h-9 sm:w-auto";
+
+export const MODAL_SHEET_HEIGHT_CLASS =
+  "max-sm:!max-h-[92svh] max-sm:!max-h-[92dvh]";
 
 export function ModalActions({
   cancelLabel = "Отмена",
@@ -90,7 +95,7 @@ export function ModalActions({
 }
 
 const SHEET_MOBILE_CLASS =
-  "max-sm:!inset-x-0 max-sm:!top-auto max-sm:!bottom-0 max-sm:!left-0 max-sm:!w-full max-sm:!max-w-none max-sm:!max-h-[92svh] max-sm:rounded-b-none max-sm:rounded-t-2xl max-sm:border-x-0 max-sm:border-b-0 max-sm:p-4 max-sm:pt-2 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] max-sm:data-[state=open]:duration-300 max-sm:data-[state=closed]:duration-300 max-sm:data-[state=closed]:slide-out-to-bottom max-sm:data-[state=closed]:zoom-out-100 max-sm:data-[state=open]:slide-in-from-bottom max-sm:data-[state=open]:zoom-in-100";
+  "max-sm:!inset-x-0 max-sm:!top-auto max-sm:!bottom-0 max-sm:!left-0 max-sm:!w-full max-sm:!max-w-none max-sm:rounded-b-none max-sm:rounded-t-2xl max-sm:border-x-0 max-sm:border-b-0 max-sm:p-4 max-sm:pt-2 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] max-sm:data-[state=open]:animate-in max-sm:data-[state=open]:fade-in-0 max-sm:data-[state=open]:slide-in-from-bottom-full max-sm:data-[state=open]:zoom-in-100 max-sm:data-[state=open]:duration-300 max-sm:data-[state=open]:[animation-timing-function:cubic-bezier(0.32,0.72,0,1)] max-sm:data-[state=closed]:duration-300 max-sm:data-[state=closed]:[animation-timing-function:cubic-bezier(0.32,0.72,0,1)] max-sm:data-[state=closed]:slide-out-to-bottom max-sm:data-[state=closed]:zoom-out-100";
 
 const BODY_SCROLL_CLASS =
   "overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:rgba(0,0,0,0.35)_transparent] dark:[scrollbar-color:rgba(255,255,255,0.35)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-black/35 dark:[&::-webkit-scrollbar-thumb]:bg-white/35 [&::-webkit-scrollbar-track]:bg-transparent";
@@ -108,6 +113,7 @@ export const Modal = ({
   trigger,
   defaultOpen,
   pinEnd = false,
+  sheetHeightClassName = MODAL_SHEET_HEIGHT_CLASS,
   onOpenAutoFocus,
 }: ModalProps) => {
   const hasBody = children != null && children !== false;
@@ -121,6 +127,7 @@ export const Modal = ({
         className={cn(
           "overflow-hidden",
           SHEET_MOBILE_CLASS,
+          sheetHeightClassName,
           "sm:max-h-[min(90dvh,90vh)] sm:p-6",
           contentClassName,
         )}

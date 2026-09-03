@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useCallback } from "react"
-import { format, parse, isValid } from "date-fns"
+import { format, parse, isValid, startOfMonth } from "date-fns"
 import { ru } from "date-fns/locale"
 import { Calendar as CalendarIcon } from "lucide-react"
 
@@ -40,10 +40,20 @@ export function DatePicker({
   const [open, setOpen] = React.useState(false)
   const [inputValue, setInputValue] = React.useState("")
   const [tempSelectedDate, setTempSelectedDate] = React.useState<Date | undefined>(date)
+  const [visibleMonth, setVisibleMonth] = React.useState<Date>(() =>
+    date ? startOfMonth(date) : new Date(),
+  )
 
   const dateRef = React.useRef(date)
   React.useEffect(() => {
     dateRef.current = date
+  }, [date])
+
+  // Keep the calendar selection (and its displayed month) in sync with the
+  // bound value, e.g. when the user types a date into the input.
+  React.useEffect(() => {
+    setTempSelectedDate(date)
+    if (date) setVisibleMonth(startOfMonth(date))
   }, [date])
 
   React.useEffect(() => {
@@ -54,9 +64,14 @@ export function DatePicker({
     }
   }, [date])
 
+  // When the popover/sheet opens, show the month of the current value instead
+  // of defaulting to the current month.
   React.useEffect(() => {
     if (open) {
       setTempSelectedDate(dateRef.current)
+      if (dateRef.current) {
+        setVisibleMonth(startOfMonth(dateRef.current))
+      }
     }
   }, [open])
 
@@ -89,6 +104,9 @@ export function DatePicker({
 
   const handleDateSelect = useCallback((newDate: Date | undefined) => {
     setTempSelectedDate(newDate)
+    if (newDate) {
+      setVisibleMonth(startOfMonth(newDate))
+    }
   }, [])
 
   const handleApply = () => {
@@ -116,6 +134,8 @@ export function DatePicker({
       mode="single"
       selected={tempSelectedDate}
       onSelect={handleDateSelect}
+      month={visibleMonth}
+      onMonthChange={setVisibleMonth}
       fixedWeeks
       lockChrome={!isDesktop}
       className={!isDesktop ? "h-full min-h-0" : undefined}
@@ -200,6 +220,7 @@ export function DatePicker({
             title={placeholder}
             pinEnd
             contentClassName="sm:max-w-[22rem]"
+            sheetHeightClassName="max-sm:!max-h-[97svh] max-sm:!max-h-[97dvh]"
             onOpenAutoFocus={(event) => event.preventDefault()}
             footer={
               <ModalActions

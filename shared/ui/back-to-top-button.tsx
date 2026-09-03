@@ -12,11 +12,21 @@ export function BackToTopButton() {
 
   useEffect(() => {
     const onScroll = () => {
+      // Hidden while any sheet/modal is open — otherwise the button shows up
+      // above the sheet (keyboard/scroll handling moves the page offset).
+      if (document.querySelector('[data-slot="dialog-content"]')) {
+        setVisible(false);
+        return;
+      }
       setVisible(window.scrollY > SHOW_AFTER_PX);
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, []);
 
   if (!visible) return null;

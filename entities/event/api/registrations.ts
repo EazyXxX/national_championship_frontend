@@ -1,6 +1,8 @@
 import { apiFetch } from "@/shared/api/http";
 import { endpoints } from "@/shared/api/endpoints";
 import { getQueryClient, queryKeys } from "@/shared/lib/query";
+import { startOfDay, startOfToday } from "date-fns";
+import { getEventStatus } from "../lib/eventStatus";
 import type { EventImageDto } from "./events";
 import type { EventParticipant } from "../model/types";
 
@@ -26,6 +28,9 @@ export type EventRegistrationDto = {
     location?: string;
     imageUrl?: string | null;
     images?: EventImageDto[];
+    isOver?: boolean;
+    archivedAt?: string | null;
+    cancelledAt?: string | null;
   };
 };
 
@@ -76,9 +81,28 @@ export async function getMyEventRegistrations(
   page = 1,
   limit = 50,
 ): Promise<EventRegistrationDto[]> {
-  return apiFetch<EventRegistrationDto[]>(
+  const list = await apiFetch<EventRegistrationDto[]>(
     endpoints.eventRegistrations.my({ page, limit }),
   );
+  return (list ?? []).filter((registration) => {
+    if (!registration.event) return false;
+    const status = getEventStatus({
+      isOver: registration.event.isOver,
+      archivedAt: registration.event.archivedAt,
+      cancelledAt: registration.event.cancelledAt,
+    });
+    // Hide finished, archived and cancelled events from "My registrations".
+    if (status === "finished" || status === "cancelled") return false;
+    // Fallback for events whose date already passed but weren't explicitly
+    // marked as over — treat them as finished as well.
+    if (
+      registration.event.date &&
+      startOfDay(new Date(registration.event.date)) < startOfToday()
+    ) {
+      return false;
+    }
+    return true;
+  });
 }
 
 export async function getPublicEventParticipantsCount(

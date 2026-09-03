@@ -186,48 +186,15 @@ function LockChromeMonthGrid({
 }: MonthGridProps) {
   const [weekdays, weeks] = React.Children.toArray(children)
   const tableStyle = { ...style, borderCollapse: "separate" as const, borderSpacing: 0 }
-  const scrollerRef = React.useRef<HTMLDivElement>(null)
-  const scrollTopRef = React.useRef(0)
-  const restoreOnFocusRef = React.useRef(false)
-
-  React.useLayoutEffect(() => {
-    const el = scrollerRef.current
-    if (!el) return
-
-    const save = () => {
-      scrollTopRef.current = el.scrollTop
-    }
-    const restore = () => {
-      if (!restoreOnFocusRef.current) return
-      restoreOnFocusRef.current = false
-      const top = scrollTopRef.current
-      el.scrollTop = top
-      requestAnimationFrame(() => {
-        el.scrollTop = top
-      })
-    }
-
-    el.addEventListener("scroll", save, { passive: true })
-    el.addEventListener("focusin", restore)
-    return () => {
-      el.removeEventListener("scroll", save)
-      el.removeEventListener("focusin", restore)
-    }
-  }, [])
 
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col" {...props}>
       <table className={cn("bg-background", className)} style={tableStyle}>
         {weekdays}
       </table>
-      <div
-        ref={scrollerRef}
-        onPointerDown={() => {
-          restoreOnFocusRef.current = true
-          scrollTopRef.current = scrollerRef.current?.scrollTop ?? 0
-        }}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain [overflow-anchor:none] [scrollbar-width:thin] [scrollbar-color:rgba(0,0,0,0.35)_transparent] dark:[scrollbar-color:rgba(255,255,255,0.35)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-black/35 dark:[&::-webkit-scrollbar-thumb]:bg-white/35 [&::-webkit-scrollbar-track]:bg-transparent"
-      >
+      {/* Rendered whole, with no inner scroller — the month grid must always
+          be fully visible inside the sheet. */}
+      <div className="min-h-0 w-full flex-1 overflow-hidden">
         <table className={className} style={tableStyle}>
           {weeks}
         </table>
@@ -257,7 +224,7 @@ function Calendar({
         weekStartsOn={1}
         showOutsideDays={showOutsideDays}
         className={cn(
-          "bg-background group/calendar p-3 [--cell-size:2.25rem]",
+          "bg-background group/calendar p-3 [--cell-size:2.25rem] max-sm:p-1.5 max-sm:[--cell-size:2rem]",
           lockChrome && "flex h-full min-h-0 flex-1 flex-col",
           className,
         )}
@@ -290,14 +257,14 @@ function Calendar({
           ),
           weekdays: cn("w-full", defaultClassNames.weekdays),
           weekday: cn(
-            "h-8 w-[14.2857%] select-none bg-background text-center text-sm font-medium text-muted-foreground",
+            "h-8 w-[14.2857%] select-none bg-background text-center text-sm font-medium text-muted-foreground max-sm:h-7",
             "[&:nth-child(6)]:text-red-600/80 dark:[&:nth-child(6)]:text-red-400/80",
             "[&:nth-child(7)]:text-red-600/80 dark:[&:nth-child(7)]:text-red-400/80",
             defaultClassNames.weekday,
           ),
           weeks: cn("w-full", defaultClassNames.weeks),
           week: cn("w-full", defaultClassNames.week),
-          day: "relative h-9 w-[14.2857%] p-0 text-center align-middle",
+          day: "relative h-9 w-[14.2857%] p-0 text-center align-middle max-sm:h-7",
           selected: "bg-transparent",
           range_start: cn("rounded-l-md", defaultClassNames.range_start),
           range_middle: cn("rounded-none", defaultClassNames.range_middle),
@@ -395,7 +362,7 @@ function CalendarDayButton({
       }
       data-today={modifiers.today || undefined}
       className={cn(
-        "mx-auto box-border size-8 rounded-md border-0 p-0 font-normal text-foreground shadow-none ring-0 outline-none",
+        "mx-auto box-border size-8 rounded-md border-0 p-0 font-normal text-foreground shadow-none ring-0 outline-none max-sm:size-7",
         "hover:!bg-[color-mix(in_oklch,var(--main-red)_78%,white)] hover:!text-white",
         "focus-visible:border-0 focus-visible:ring-0 focus-visible:ring-offset-0",
         "transition-colors duration-150",
