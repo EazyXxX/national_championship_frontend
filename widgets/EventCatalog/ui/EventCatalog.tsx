@@ -8,7 +8,6 @@ import {
 } from "@/entities/event";
 import { useMe, usePermissionsStore } from "@/entities/user";
 import {
-  CreateEventCard,
   CreateEventModal,
   CreateEventToolbarButton,
   EventCardActions,
@@ -181,7 +180,6 @@ export function EventCatalog() {
 
           {showCreateButton ? (
             <CreateEventToolbarButton
-              className="hidden sm:block lg:hidden"
               onClick={() => setCreateOpen(true)}
             />
           ) : null}
@@ -216,13 +214,6 @@ export function EventCatalog() {
             <p className="mb-4 text-sm text-muted-foreground">{emptyMessage}</p>
           ) : null}
           <div className={gridClassName}>
-            {showCreateButton ? (
-              <CreateEventCard
-                open={createOpen}
-                onOpenChange={setCreateOpen}
-                onCreated={() => void refreshCatalog()}
-              />
-            ) : null}
             {visibleEvents.map((event, index) => {
               const cardEvent = toCardEvent(event);
               return (
