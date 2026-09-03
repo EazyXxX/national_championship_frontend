@@ -16,7 +16,7 @@ import {
 import { formatDate } from '@/shared/lib/date/formatDate';
 import { Loader } from '@/shared/ui/loader';
 import { Button } from '@/shared/ui/button';
-import { Modal } from '@/shared/ui/modal';
+import { Modal, MODAL_CANCEL_CLASS, MODAL_CONFIRM_CLASS } from '@/shared/ui/modal';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import {
   Table,
@@ -385,37 +385,35 @@ export default function AwardsPage() {
         title={preview?.title ?? 'Грамота'}
         contentClassName="!flex h-[min(94dvh,56rem)] max-h-[min(94dvh,56rem)] w-[min(calc(100%-1rem),52rem)] max-w-[52rem] !flex-col gap-3 overflow-hidden p-4 sm:p-5"
         headerClassName="shrink-0 pr-8"
-        footerClassName="shrink-0 flex-col gap-2 sm:flex-col"
         footer={
           <>
-            <div className="grid w-full grid-cols-2 gap-2">
-              <Button
-                type="button"
-                className="w-full bg-[var(--main-blue)] text-white hover:bg-[var(--secondary-blue)] dark:text-white"
-                disabled={!preview?.docs.length || printing === 'preview'}
-                onClick={() => {
-                  if (preview) void printDocs('preview', preview.docs);
-                }}
-              >
-                <Printer className="h-4 w-4" />
-                {printing === 'preview' ? 'Печать…' : 'Печатать'}
-              </Button>
-              <Button
-                type="button"
-                className="w-full hover:bg-neutral-700 dark:hover:bg-neutral-300"
-                disabled={!preview?.docs.length || downloading}
-                onClick={() => void savePreviewPdf()}
-              >
-                <Download className="h-4 w-4" />
-                {downloading ? 'Скачивание…' : 'Скачать PDF'}
-              </Button>
-            </div>
             <Button
               type="button"
-              className="w-full bg-neutral-200 text-neutral-900 hover:bg-neutral-300 dark:bg-white/12 dark:text-white dark:hover:bg-white/20"
+              variant="ghost"
+              className={MODAL_CANCEL_CLASS}
               onClick={() => setPreview(null)}
             >
               Закрыть
+            </Button>
+            <Button
+              type="button"
+              className={MODAL_CONFIRM_CLASS}
+              disabled={!preview?.docs.length || printing === 'preview'}
+              onClick={() => {
+                if (preview) void printDocs('preview', preview.docs);
+              }}
+            >
+              <Printer className="h-4 w-4" />
+              {printing === 'preview' ? 'Печать…' : 'Печатать'}
+            </Button>
+            <Button
+              type="button"
+              className={MODAL_CONFIRM_CLASS}
+              disabled={!preview?.docs.length || downloading}
+              onClick={() => void savePreviewPdf()}
+            >
+              <Download className="h-4 w-4" />
+              {downloading ? 'Скачивание…' : 'Скачать PDF'}
             </Button>
           </>
         }

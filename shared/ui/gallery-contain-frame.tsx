@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { cn } from "@/shared/lib/utils";
+import { DEFAULT_IMAGE } from "@/shared/lib/media/imageUrl";
 import { MediaFrame } from "@/shared/ui/media-frame";
 import {
   CROSSFADE_CLASS,
@@ -64,7 +65,10 @@ function ContainLayer({
         ref={imgRef}
         src={src}
         alt={alt}
-        className="absolute inset-0 h-full w-full object-contain"
+        className={cn(
+          "absolute inset-0 h-full w-full",
+          src === DEFAULT_IMAGE ? "object-cover" : "object-contain",
+        )}
         loading={priority ? "eager" : "lazy"}
         decoding="async"
         onLoad={notifyReady}

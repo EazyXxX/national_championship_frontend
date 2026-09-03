@@ -26,7 +26,6 @@ function ProfileMetaStatusBadge({ status }: { status: ProfileMetaStatus }) {
         profileMetaStatusClass(status.kind),
       )}
     >
-      <MetaSeparator />
       <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
       <span>{status.label}</span>
     </span>
@@ -37,18 +36,18 @@ function ProfileMetaRow({ item }: { item: ProfileMetaItem }) {
   const Icon = item.icon;
 
   return (
-    <li className="flex items-start gap-2.5 text-sm text-foreground/80">
-      <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-      <p className="min-w-0 flex-1 leading-relaxed">
-        <span className="font-medium text-foreground">{item.label}</span>
-        {item.value ? (
-          <>
-            <MetaSeparator />
+    <li className="flex items-start gap-3 py-3.5 sm:py-4">
+      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-foreground/70" aria-hidden />
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium text-foreground">{item.label}</p>
+        <p className="mt-0.5 text-sm leading-relaxed text-foreground/80">
+          {item.value ? (
             <span className="break-all">{item.value}</span>
-          </>
-        ) : null}
-        {item.status ? <ProfileMetaStatusBadge status={item.status} /> : null}
-      </p>
+          ) : null}
+          {item.value && item.status ? <MetaSeparator /> : null}
+          {item.status ? <ProfileMetaStatusBadge status={item.status} /> : null}
+        </p>
+      </div>
     </li>
   );
 }
@@ -65,7 +64,7 @@ export function ProfileMetaList({ user, items }: ProfileMetaListProps) {
 
   return (
     <ul
-      className="grid gap-3 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-3"
+      className="grid grid-cols-1 divide-y divide-foreground/15 border-t border-foreground/15 sm:grid-cols-2 sm:gap-x-10 sm:divide-y-0 sm:[&>li]:border-b sm:[&>li]:border-foreground/15"
       aria-label="Сведения о участнике"
     >
       {rows.map((item) => (

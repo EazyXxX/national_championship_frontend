@@ -239,11 +239,12 @@ function IdDocumentLightbox({
             </Button>
             <Button
               type="button"
+              variant="ghost"
               onClick={(event) => {
                 event.stopPropagation();
                 onClose();
               }}
-              className="h-11 !border-0 bg-black/70 text-white shadow-none hover:bg-black/85"
+              className="h-11 !border-0 bg-transparent text-white shadow-none hover:bg-transparent hover:text-white/80"
             >
               Отмена
             </Button>

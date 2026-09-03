@@ -13,7 +13,6 @@ import {
   isEventRegistrationClosed,
   EventStatusBadge,
   EVENT_PAGE_COLUMN_CLASS,
-  EVENT_PAGE_ROW_CLASS,
   EVENT_PAGE_SURFACE_CLASS,
   EVENT_PAGE_HERO_CLASS,
   type EventParticipant,
@@ -522,46 +521,47 @@ const Event = () => {
               ) : null}
             </h2>
             {managerParticipantsData === null ? (
-              <div className="space-y-3">
-                {Array.from({ length: 3 }, (_, index) => (
-                  <div
+              <ul className="divide-y divide-foreground/10">
+                {Array.from({ length: 4 }, (_, index) => (
+                  <li
                     key={index}
-                    className={`flex items-center gap-3 p-3 sm:gap-4 sm:p-4 ${EVENT_PAGE_ROW_CLASS}`}
+                    className="flex items-center gap-2.5 py-2.5 first:pt-0 last:pb-0"
                   >
-                    <div className="h-12 w-12 shrink-0 animate-pulse rounded-full bg-foreground/10" />
-                    <div className="h-4 w-40 animate-pulse rounded bg-foreground/10" />
-                  </div>
+                    <div className="h-8 w-8 shrink-0 animate-pulse rounded-full bg-foreground/10" />
+                    <div className="h-4 w-48 animate-pulse rounded bg-foreground/10" />
+                  </li>
                 ))}
-              </div>
+              </ul>
             ) : managerParticipantsData.length === 0 ? (
               <p className="py-2 text-muted-foreground">
                 Пока никто не записался
               </p>
             ) : (
-              <div className="space-y-3">
+              <ul className="divide-y divide-foreground/10">
                 {managerParticipantsData.map((participant: EventParticipant) => {
                   const displayName = participant.name || "Без имени";
                   return (
-                    <Link
-                      key={participant.id}
-                      href={`/profile/${participant.id}`}
-                      className={`flex min-w-0 cursor-pointer items-center gap-3 p-3 sm:gap-4 sm:p-4 ${EVENT_PAGE_ROW_CLASS}`}
-                    >
-                      <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full ring-1 ring-black/15 dark:ring-white/20">
-                        <Image
-                          src={resolveMediaSrc(participant.avatar)}
-                          alt={displayName}
-                          fill
-                          className="object-cover"
-                        />
-                      </div>
-                      <h3 className="min-w-0 font-medium break-words text-foreground">
-                        {displayName}
-                      </h3>
-                    </Link>
+                    <li key={participant.id}>
+                      <Link
+                        href={`/profile/${participant.id}`}
+                        className="-mx-1.5 flex min-w-0 items-center gap-2.5 rounded-md px-1.5 py-2.5 hover:bg-foreground/[0.06]"
+                      >
+                        <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full ring-1 ring-black/15 dark:ring-white/20">
+                          <Image
+                            src={resolveMediaSrc(participant.avatar)}
+                            alt={displayName}
+                            fill
+                            className="object-cover"
+                          />
+                        </div>
+                        <span className="min-w-0 break-words text-sm font-medium text-foreground">
+                          {displayName}
+                        </span>
+                      </Link>
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
             )}
           </div>
         )}

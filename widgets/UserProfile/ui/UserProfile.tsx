@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Image from "next/image";
-import { Building2, User } from "lucide-react";
+import { Building2, Trophy, User } from "lucide-react";
 import { EVENT_PAGE_SURFACE_CLASS } from "@/entities/event";
 import { getPublicProfile, type PublicUserProfile } from "@/entities/user";
 import { normalizeMediaUrl } from "@/shared/config/api";
@@ -79,7 +79,7 @@ const UserProfile = () => {
     <>
       <div className={`overflow-hidden rounded-lg ${EVENT_PAGE_SURFACE_CLASS}`}>
         <div className="p-4 sm:p-6 lg:p-8">
-          <div className="mb-6 flex flex-col items-center gap-4 text-center sm:flex-row sm:items-center sm:gap-6 sm:text-left">
+          <div className="mb-0 flex flex-col items-center gap-4 pb-6 text-center sm:flex-row sm:items-center sm:gap-6 sm:text-left">
             <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full ring-1 ring-black/15 dark:ring-white/20 sm:h-20 sm:w-20">
               <Image
                 src={avatarSrc}
@@ -117,7 +117,8 @@ const UserProfile = () => {
       <div
         className={`mt-6 rounded-lg p-4 sm:mt-8 sm:p-6 lg:p-8 ${EVENT_PAGE_SURFACE_CLASS}`}
       >
-        <h2 className="mb-4 text-xl font-semibold text-foreground sm:text-2xl">
+        <h2 className="mb-4 flex items-center gap-2 text-xl font-semibold text-foreground sm:text-2xl">
+          <Trophy className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />
           Награды
         </h2>
         <UserAwards userId={user.id} userName={user.name} />

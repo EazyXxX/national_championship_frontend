@@ -45,6 +45,12 @@ export type ModalActionsProps = {
   confirmForm?: string;
 };
 
+export const MODAL_CANCEL_CLASS =
+  "h-11 w-full !border-0 bg-transparent text-muted-foreground shadow-none outline-none ring-0 hover:bg-transparent hover:text-foreground sm:h-9 sm:w-auto";
+
+export const MODAL_CONFIRM_CLASS =
+  "h-11 w-full !border-0 shadow-none outline-none ring-0 sm:h-9 sm:w-auto";
+
 export function ModalActions({
   cancelLabel = "Отмена",
   confirmLabel,
@@ -62,7 +68,7 @@ export function ModalActions({
       <Button
         type="button"
         variant="ghost"
-        className="h-11 w-full !border-0 text-muted-foreground shadow-none outline-none ring-0 hover:bg-white/10 hover:text-foreground sm:h-9 sm:w-auto"
+        className={MODAL_CANCEL_CLASS}
         onClick={onCancel}
         disabled={pending}
       >
@@ -72,7 +78,7 @@ export function ModalActions({
         type={confirmType}
         form={confirmForm}
         variant={variant === "destructive" ? "destructive" : "default"}
-        className="h-11 w-full !border-0 shadow-none outline-none ring-0 sm:h-9 sm:w-auto"
+        className={MODAL_CONFIRM_CLASS}
         onClick={confirmType === "submit" ? undefined : onConfirm}
         disabled={disabled || pending}
       >

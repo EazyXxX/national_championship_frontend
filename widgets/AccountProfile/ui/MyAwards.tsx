@@ -4,10 +4,11 @@ import { useEffect, useState } from "react";
 import { Eye, Download, Trophy } from "lucide-react";
 import { Loader } from "@/shared/ui/loader";
 import { Button } from "@/shared/ui/button";
-import { Modal } from "@/shared/ui/modal";
+import { Modal, ModalActions } from "@/shared/ui/modal";
 import { notify } from "@/shared/ui/notify";
 import {
   AwardSheet,
+  AwardSummary,
   type AwardDocumentModel,
 } from "@/widgets/AwardsBoard";
 import { downloadAwardPdf } from "@/widgets/AwardsBoard/lib/downloadAwardPdf";
@@ -71,7 +72,13 @@ export function MyAwards({ userId, userName, email }: MyAwardsProps) {
 
   return (
     <div className="rounded-xl bg-white p-4 shadow-lg dark:bg-zinc-900 sm:rounded-2xl sm:p-6 lg:p-8">
-      <h2 className="mb-4 text-base font-bold sm:text-xl">Мои награды</h2>
+      <h2 className="mb-4 flex items-center gap-2 text-base font-bold sm:text-xl">
+        <Trophy
+          className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400"
+          aria-hidden
+        />
+        Мои награды
+      </h2>
       {awards === undefined ? (
         <div className="flex justify-center py-4">
           <Loader size="md" label="Загрузка наград..." />
@@ -79,30 +86,13 @@ export function MyAwards({ userId, userName, email }: MyAwardsProps) {
       ) : awards.length === 0 ? (
         <p className="text-gray-500 dark:text-gray-400">Пока нет наград.</p>
       ) : (
-        <ul className="divide-y divide-gray-200 dark:divide-gray-700">
+        <ul className="divide-y divide-gray-100 dark:divide-gray-700">
           {awards.map((doc) => (
             <li
               key={doc.id}
-              className="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:gap-4"
+              className="flex flex-col gap-3 py-2.5 first:pt-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between sm:gap-4"
             >
-              <div className="flex min-w-0 flex-1 items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
-                  <Trophy className="h-5 w-5" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold leading-snug sm:text-base">
-                    {doc.eventTitle}
-                  </p>
-                  <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                    {doc.disciplineTitle}
-                    {doc.categoryLabel ? ` • ${doc.categoryLabel}` : ""}
-                  </p>
-                  <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
-                    {doc.eventDate}
-                    {doc.placeLabel ? ` • ${doc.placeLabel} место` : ""}
-                  </p>
-                </div>
-              </div>
+              <AwardSummary doc={doc} />
               <div className="flex w-full gap-2 sm:w-auto">
                 <Button
                   type="button"
@@ -136,29 +126,18 @@ export function MyAwards({ userId, userName, email }: MyAwardsProps) {
         }}
         pinEnd
         title={preview?.eventTitle ?? "Грамота"}
-        contentClassName="!flex h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-none !flex-col gap-3 overflow-hidden p-4 sm:max-w-none sm:p-5"
+        contentClassName="!flex h-[min(94dvh,56rem)] max-h-[min(94dvh,56rem)] w-[min(calc(100%-1rem),52rem)] max-w-[52rem] !flex-col gap-3 overflow-hidden p-4 sm:max-w-[52rem] sm:p-5"
         headerClassName="shrink-0 pr-8"
-        footerClassName="shrink-0 flex-col gap-2 sm:flex-col"
         footer={
           preview ? (
-            <>
-              <Button
-                type="button"
-                className="w-full hover:bg-neutral-700 dark:hover:bg-neutral-300"
-                disabled={downloadingId === preview.id}
-                onClick={() => void savePdf(preview)}
-              >
-                <Download className="h-4 w-4" />
-                {downloadingId === preview.id ? "Скачивание…" : "Скачать PDF"}
-              </Button>
-              <Button
-                type="button"
-                className="w-full bg-neutral-200 text-neutral-900 hover:bg-neutral-300 dark:bg-white/12 dark:text-white dark:hover:bg-white/20"
-                onClick={() => setPreview(null)}
-              >
-                Закрыть
-              </Button>
-            </>
+            <ModalActions
+              cancelLabel="Закрыть"
+              confirmLabel="Скачать PDF"
+              confirmPendingLabel="Скачивание…"
+              pending={downloadingId === preview.id}
+              onCancel={() => setPreview(null)}
+              onConfirm={() => void savePdf(preview)}
+            />
           ) : null
         }
       >
