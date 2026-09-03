@@ -3,8 +3,7 @@ export type EventStatus =
   | "registration"
   | "active"
   | "finished"
-  | "cancelled"
-  | "archived";
+  | "cancelled";
 
 export type EventStatusSource = {
   isOver?: boolean;
@@ -17,8 +16,7 @@ export type EventStatusSource = {
 
 export function getEventStatus(event: EventStatusSource): EventStatus {
   if (event.cancelledAt) return "cancelled";
-  if (event.archivedAt) return "archived";
-  if (event.isOver) return "finished";
+  if (event.isOver || event.archivedAt) return "finished";
   if (event.hasBrackets === true) return "active";
   if (event.canDelete === true) return "draft";
   return "registration";
@@ -27,43 +25,35 @@ export function getEventStatus(event: EventStatusSource): EventStatus {
 /** Only lifecycle milestones are shown as a badge — not draft/open registration. */
 export function isVisibleEventStatus(
   status: EventStatus,
-): status is "active" | "finished" | "cancelled" | "archived" {
+): status is "active" | "finished" | "cancelled" {
   return (
-    status === "active" ||
-    status === "finished" ||
-    status === "cancelled" ||
-    status === "archived"
+    status === "active" || status === "finished" || status === "cancelled"
   );
 }
 
 export const EVENT_STATUS_LABEL: Record<
-  "active" | "finished" | "cancelled" | "archived",
+  "active" | "finished" | "cancelled",
   string
 > = {
   active: "Идёт",
   finished: "Завершено",
   cancelled: "Отменено",
-  archived: "В архиве",
 };
 
 export const EVENT_STATUS_BADGE_CLASS: Record<
-  "active" | "finished" | "cancelled" | "archived",
+  "active" | "finished" | "cancelled",
   string
 > = {
   active: "bg-emerald-700 text-white dark:bg-emerald-600",
   finished: "bg-[var(--main-red)] text-white",
   cancelled: "bg-zinc-700 text-white dark:bg-zinc-600",
-  archived: "bg-zinc-600 text-white dark:bg-zinc-500",
 };
 
-/** No sign-up once brackets exist, or event is finished/cancelled/archived. */
+/** No sign-up once brackets exist, or event is finished/cancelled. */
 export function isEventRegistrationClosed(event: EventStatusSource): boolean {
   if (event.hasBrackets === true) return true;
   const status = getEventStatus(event);
   return (
-    status === "active" ||
-    status === "finished" ||
-    status === "cancelled" ||
-    status === "archived"
+    status === "active" || status === "finished" || status === "cancelled"
   );
 }
