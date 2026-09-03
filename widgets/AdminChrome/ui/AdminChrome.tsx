@@ -15,13 +15,12 @@ import {
 import { useMe } from "@/entities/user";
 import { useEvent } from "@/entities/event";
 import {
-  ORG_LEGAL_FORM,
-  ORG_RIGHTS_RESERVED,
   ORG_SHORT_NAME,
 } from "@/shared/config/org";
 import { PAGE_SHELL_CLASS } from "@/shared/config/layout";
 import MobileMenu from "@/widgets/Header/ui/MobileMenu";
 import type { HeaderNavItem } from "@/widgets/Header/lib/headerNavItems";
+import Footer from "@/widgets/Footer";
 
 export default function AdminLayout({
   children,
@@ -127,15 +126,7 @@ export default function AdminLayout({
         </div>
       </header>
       <div className={`min-h-dvh bg-gray-50 dark:bg-zinc-900 ${PAGE_SHELL_CLASS}`}>{children}</div>
-      <footer className="bg-gradient-to-br from-[var(--main-blue)] to-[var(--secondary-blue)] px-5 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center">
-        <div className="mx-auto max-w-lg text-xs leading-relaxed text-[var(--common-white-80)]">
-          <p>
-            © {new Date().getFullYear()} {ORG_LEGAL_FORM}
-          </p>
-          <p>«{ORG_SHORT_NAME}».</p>
-          <p>{ORG_RIGHTS_RESERVED}</p>
-        </div>
-      </footer>
+      <Footer />
     </>
   );
 }

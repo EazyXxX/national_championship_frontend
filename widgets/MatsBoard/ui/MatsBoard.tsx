@@ -2,6 +2,7 @@
 
 import { useParams, useRouter } from 'next/navigation';
 import { useMe } from '@/entities/user';
+import { useEvent } from '@/entities/event';
 import { useEffect, useMemo } from 'react';
 import { useEventFights, useMyMatsByEvent, type FightDto } from '@/entities/bracket';
 import { Button } from '@/shared/ui/button';
@@ -48,25 +49,32 @@ export default function JudgeMatsPage() {
   const router = useRouter();
   const eventId = params?.id as string;
   const { me, loading: meLoading } = useMe();
+  const { data: event, loading: eventLoading } = useEvent(eventId);
 
   const user = me;
   const isJudge = Boolean(user?.isJudge);
   const isAdmin = Boolean(user?.isAdmin || user?.isSuperAdmin);
-  const canAccess = isJudge || isAdmin;
+  const isCreator = Boolean(
+    user &&
+      event &&
+      (event.createdBy?.id === user.id || event.userId === user.id),
+  );
+  const canAccess = isJudge || isAdmin || isCreator;
   const isAuth = Boolean(user);
 
   useEffect(() => {
-    if (!meLoading && (!isAuth || !canAccess)) {
+    if (meLoading || eventLoading) return;
+    if (!isAuth || !canAccess) {
       router.push('/');
     }
-  }, [meLoading, isAuth, canAccess, router]);
+  }, [meLoading, eventLoading, isAuth, canAccess, router]);
 
   const {
     data: mats,
     loading: matsLoading,
     error: matsError,
   } = useMyMatsByEvent(eventId, {
-    enabled: Boolean(eventId) && !meLoading && canAccess,
+    enabled: Boolean(eventId) && !meLoading && !eventLoading && canAccess,
   });
 
   const {
@@ -74,7 +82,7 @@ export default function JudgeMatsPage() {
     loading: fightsLoading,
     error: fightsError,
   } = useEventFights(eventId, undefined, {
-    enabled: Boolean(eventId) && !meLoading && canAccess,
+    enabled: Boolean(eventId) && !meLoading && !eventLoading && canAccess,
   });
 
   const matsWithFights: MatView[] = useMemo(() => {
@@ -94,7 +102,7 @@ export default function JudgeMatsPage() {
     }));
   }, [mats, fights]);
 
-  if (meLoading || matsLoading || fightsLoading) {
+  if (meLoading || eventLoading || matsLoading || fightsLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-[var(--main-red)]" />

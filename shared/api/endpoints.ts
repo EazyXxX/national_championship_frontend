@@ -39,9 +39,14 @@ export const endpoints = {
   },
 
   events: {
-    list: "/events",
+    list: (query?: { archived?: boolean }) =>
+      withQuery("/events", {
+        archived: query?.archived === true ? true : undefined,
+      }),
     byId: (eventId: string) => `/events/${eventId}`,
     end: (eventId: string) => `/events/${eventId}/end`,
+    archive: (eventId: string) => `/events/${eventId}/archive`,
+    unarchive: (eventId: string) => `/events/${eventId}/unarchive`,
     images: (eventId: string) => `/events/${eventId}/images`,
     uploadImage: (eventId: string) => `/events/${eventId}/images/upload`,
     image: (eventId: string, imageId: string) =>

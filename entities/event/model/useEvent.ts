@@ -15,9 +15,14 @@ export function useEvent(eventId: string | undefined) {
     enabled,
     placeholderData: () => {
       if (!eventId) return undefined;
-      return queryClient
-        .getQueryData<EventDto[]>(queryKeys.events.list())
-        ?.find((item) => item.id === eventId);
+      return (
+        queryClient
+          .getQueryData<EventDto[]>(queryKeys.events.list())
+          ?.find((item) => item.id === eventId) ??
+        queryClient
+          .getQueryData<EventDto[]>(queryKeys.events.list(true))
+          ?.find((item) => item.id === eventId)
+      );
     },
   });
 

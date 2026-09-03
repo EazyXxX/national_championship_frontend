@@ -58,10 +58,10 @@ type DisciplineSection = {
 };
 
 function placeTone(place: number): string {
-  if (place === 1) return 'text-amber-600 dark:text-amber-400 font-bold';
-  if (place === 2) return 'text-slate-500 dark:text-slate-300 font-semibold';
-  if (place === 3) return 'text-orange-700 dark:text-orange-400 font-semibold';
-  return 'text-gray-900 dark:text-gray-100';
+  if (place === 1) return 'font-bold text-amber-500 dark:text-amber-400';
+  if (place === 2) return 'font-bold text-zinc-500 dark:text-[#c9d1dc]';
+  if (place === 3) return 'font-semibold text-orange-700 dark:text-orange-400';
+  return 'font-medium text-muted-foreground';
 }
 
 function tiedCounts(ranking: RankedAthlete[]): Map<number, number> {
@@ -109,12 +109,19 @@ export default function AwardsPage() {
 
   const isAuth = Boolean(me);
   const isAdmin = Boolean(me?.isAdmin ?? me?.isSuperAdmin);
+  const isCreator = Boolean(
+    me &&
+      event &&
+      (event.createdBy?.id === me.id || event.userId === me.id),
+  );
+  const canAccess = isAdmin || isCreator;
 
   useEffect(() => {
-    if (!meLoading && (!isAuth || !isAdmin)) {
+    if (meLoading || eventLoading) return;
+    if (!isAuth || !canAccess) {
       router.push('/');
     }
-  }, [meLoading, isAuth, isAdmin, router]);
+  }, [meLoading, eventLoading, isAuth, canAccess, router]);
 
   const eventInfo = useMemo(
     () => ({
@@ -196,7 +203,7 @@ export default function AwardsPage() {
     );
   }
 
-  if (!isAuth || !isAdmin) {
+  if (!isAuth || !canAccess) {
     return null;
   }
 
@@ -376,7 +383,7 @@ export default function AwardsPage() {
         }}
         pinEnd
         title={preview?.title ?? 'Грамота'}
-        contentClassName="!flex h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-none !flex-col gap-3 overflow-hidden p-4 sm:max-w-none sm:p-5"
+        contentClassName="!flex h-[min(94dvh,56rem)] max-h-[min(94dvh,56rem)] w-[min(calc(100%-1rem),52rem)] max-w-[52rem] !flex-col gap-3 overflow-hidden p-4 sm:p-5"
         headerClassName="shrink-0 pr-8"
         footerClassName="shrink-0 flex-col gap-2 sm:flex-col"
         footer={
@@ -414,7 +421,7 @@ export default function AwardsPage() {
         }
       >
         {preview && (
-          <div className="relative min-h-0 flex-1">
+          <div className="relative min-h-0 flex-1 overflow-hidden">
             <div
               className="absolute inset-0 overflow-auto"
               style={{ containerType: 'size' }}
@@ -422,8 +429,8 @@ export default function AwardsPage() {
               <div
                 className={
                   preview.docs.length === 1
-                    ? 'flex h-full items-center justify-center'
-                    : 'flex flex-col items-center gap-4'
+                    ? 'flex h-full min-h-0 w-full items-center justify-center p-1'
+                    : 'flex w-full flex-col items-center gap-4 p-1'
                 }
               >
                 {preview.docs.map((doc) => (

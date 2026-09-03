@@ -56,8 +56,15 @@ async function invalidateEventQueries() {
   await getQueryClient().invalidateQueries({ queryKey: queryKeys.events.all });
 }
 
-export async function getEvents(): Promise<EventDto[]> {
-  const list = await apiFetch<EventDto[]>(endpoints.events.list, { auth: false });
+export async function getEvents(options?: {
+  archived?: boolean;
+}): Promise<EventDto[]> {
+  const list = await apiFetch<EventDto[]>(
+    endpoints.events.list(
+      options?.archived === true ? { archived: true } : undefined,
+    ),
+    { auth: false },
+  );
   return (list ?? []).map(mapEvent);
 }
 
@@ -69,7 +76,7 @@ export async function getEvent(eventId: string): Promise<EventDto> {
 }
 
 export async function createEvent(input: CreateEventInput): Promise<EventDto> {
-  const created = await apiFetch<EventDto>(endpoints.events.list, {
+  const created = await apiFetch<EventDto>(endpoints.events.list(), {
     method: "POST",
     body: input,
   });
@@ -92,6 +99,23 @@ export async function updateEvent(
 export async function deleteEvent(eventId: string): Promise<void> {
   await apiFetch<void>(endpoints.events.byId(eventId), { method: "DELETE" });
   await invalidateEventQueries();
+}
+
+export async function archiveEvent(eventId: string): Promise<EventDto> {
+  const archived = await apiFetch<EventDto>(endpoints.events.archive(eventId), {
+    method: "POST",
+  });
+  await invalidateEventQueries();
+  return mapEvent(archived);
+}
+
+export async function unarchiveEvent(eventId: string): Promise<EventDto> {
+  const restored = await apiFetch<EventDto>(
+    endpoints.events.unarchive(eventId),
+    { method: "POST" },
+  );
+  await invalidateEventQueries();
+  return mapEvent(restored);
 }
 
 export async function endEvent(eventId: string): Promise<EventDto> {

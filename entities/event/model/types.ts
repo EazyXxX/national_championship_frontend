@@ -33,6 +33,7 @@ export type EventDto = {
   imageUrls?: string[];
   images?: { id: string; imageUrl: string; eventId: string }[];
   isOver: boolean;
+  archivedAt?: string | null;
   userId: string;
   createdBy?: { id: string; email?: string; name?: string | null } | null;
   createdAt: string;

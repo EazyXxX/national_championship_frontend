@@ -4,6 +4,8 @@ export {
   createEvent,
   updateEvent,
   deleteEvent,
+  archiveEvent,
+  unarchiveEvent,
   endEvent,
   listEventImages,
   uploadEventImage,
