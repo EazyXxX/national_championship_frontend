@@ -1,6 +1,6 @@
 "use client";
 
-import { MediaFrame } from "@/shared/ui/media-frame";
+import { GalleryContainFrame } from "@/shared/ui/gallery-contain-frame";
 
 type EventGalleryStageProps = {
   src: string;
@@ -20,13 +20,12 @@ export function EventGalleryStage({
   children,
 }: EventGalleryStageProps) {
   return (
-    <MediaFrame className="h-64 w-full rounded-lg bg-black/5 dark:bg-white/5 sm:h-80">
-      <img
-        src={src}
-        alt={alt}
-        className="absolute inset-0 h-full w-full object-contain"
-        onError={onError}
-      />
+    <GalleryContainFrame
+      src={src}
+      alt={alt}
+      className="h-64 rounded-lg bg-black/5 !aspect-auto dark:bg-white/5 sm:h-80"
+      onError={onError}
+    >
       {hasError ? (
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/50">
           <span className="text-sm font-medium text-white">
@@ -35,6 +34,6 @@ export function EventGalleryStage({
         </div>
       ) : null}
       {children}
-    </MediaFrame>
+    </GalleryContainFrame>
   );
 }

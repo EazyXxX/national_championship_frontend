@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import type { ReactNode, SyntheticEvent } from "react";
-import { cn } from "@/shared/lib/utils";
 import { MediaFrame } from "@/shared/ui/media-frame";
 
 type ContainFillProps = {

@@ -1,9 +1,15 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { X } from "lucide-react";
 import Image from "next/image";
 import { useEffect } from "react";
+import { cn } from "@/shared/lib/utils";
+import {
+  CROSSFADE_CLASS,
+  useCrossfadeSrc,
+} from "@/shared/hooks/useCrossfadeSrc";
 import { useSwipeGallery } from "@/shared/hooks/useSwipeGallery";
+import { MediaNavButton } from "@/shared/ui/media-nav-button";
 import {
   MEDIA_CONTROL_CLASS,
   MEDIA_DOT_ACTIVE_CLASS,
@@ -26,6 +32,8 @@ export function EventImageLightbox({
   onIndexChange,
 }: EventImageLightboxProps) {
   const hasMultiple = images.length > 1;
+  const currentSrc = images[index] ?? "";
+  const fade = useCrossfadeSrc(currentSrc);
   const swipe = useSwipeGallery({
     enabled: hasMultiple,
     onPrev: () => onIndexChange(index === 0 ? images.length - 1 : index - 1),
@@ -84,40 +92,57 @@ export function EventImageLightbox({
       >
         {hasMultiple ? (
           <>
-            <button
-              type="button"
+            <MediaNavButton
+              direction="prev"
+              className="left-[max(0.5rem,env(safe-area-inset-left))] sm:left-6"
               onClick={(event) => {
                 event.stopPropagation();
                 onIndexChange(index === 0 ? images.length - 1 : index - 1);
               }}
-              className={`absolute top-1/2 left-[max(0.5rem,env(safe-area-inset-left))] z-10 hidden -translate-y-1/2 cursor-pointer p-3 sm:left-6 sm:flex ${MEDIA_CONTROL_CLASS}`}
-            >
-              <ChevronLeft className="h-6 w-6" />
-            </button>
-            <button
-              type="button"
+            />
+            <MediaNavButton
+              direction="next"
+              className="right-[max(0.5rem,env(safe-area-inset-right))] sm:right-6"
               onClick={(event) => {
                 event.stopPropagation();
                 onIndexChange(index === images.length - 1 ? 0 : index + 1);
               }}
-              className={`absolute top-1/2 right-[max(0.5rem,env(safe-area-inset-right))] z-10 hidden -translate-y-1/2 cursor-pointer p-3 sm:right-6 sm:flex ${MEDIA_CONTROL_CLASS}`}
-            >
-              <ChevronRight className="h-6 w-6" />
-            </button>
+            />
           </>
         ) : null}
 
         <div className="relative h-full w-full">
           <Image
-            src={images[index]}
+            src={fade.base}
             alt={alt}
             fill
             quality={90}
             sizes="100vw"
-            className="object-contain"
+            className={cn(
+              "object-contain",
+              fade.incoming && CROSSFADE_CLASS,
+              fade.showIncoming ? "opacity-0" : "opacity-100",
+            )}
             priority
             onClick={(event) => event.stopPropagation()}
           />
+          {fade.incoming ? (
+            <Image
+              src={fade.incoming}
+              alt=""
+              fill
+              quality={90}
+              sizes="100vw"
+              className={cn(
+                "object-contain",
+                CROSSFADE_CLASS,
+                fade.showIncoming ? "opacity-100" : "opacity-0",
+              )}
+              priority
+              onLoad={fade.onIncomingReady}
+              onClick={(event) => event.stopPropagation()}
+            />
+          ) : null}
         </div>
 
         {hasMultiple ? (

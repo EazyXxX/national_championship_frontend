@@ -1,16 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, GripVertical, Upload, X } from "lucide-react";
+import { GripVertical, Upload, X } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
 import { cn } from "@/shared/lib/utils";
 import { useSwipeGallery } from "@/shared/hooks/useSwipeGallery";
 import {
-  MEDIA_CONTROL_CLASS,
   MEDIA_DOT_THEME_ACTIVE_CLASS,
   MEDIA_DOT_THEME_IDLE_CLASS,
 } from "@/shared/ui/media-frame";
+import { MediaNavButton } from "@/shared/ui/media-nav-button";
 import { EventGalleryStage } from "./EventGalleryStage";
 import {
   EVENT_IMAGE_MAX_COUNT,
@@ -197,28 +197,22 @@ export function EventImagePicker({
               >
                 {files.length > 1 ? (
                   <>
-                    <button
-                      type="button"
+                    <MediaNavButton
+                      direction="prev"
                       onClick={() =>
                         setCurrentIndex((prev) =>
                           prev === 0 ? files.length - 1 : prev - 1,
                         )
                       }
-                      className={`absolute top-1/2 left-2 z-10 hidden -translate-y-1/2 p-1 sm:flex ${MEDIA_CONTROL_CLASS}`}
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
+                    />
+                    <MediaNavButton
+                      direction="next"
                       onClick={() =>
                         setCurrentIndex((prev) =>
                           prev === files.length - 1 ? 0 : prev + 1,
                         )
                       }
-                      className={`absolute top-1/2 right-2 z-10 hidden -translate-y-1/2 p-1 sm:flex ${MEDIA_CONTROL_CLASS}`}
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </button>
+                    />
                   </>
                 ) : null}
               </EventGalleryStage>

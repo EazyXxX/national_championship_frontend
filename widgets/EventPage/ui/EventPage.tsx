@@ -28,24 +28,17 @@ import { DEFAULT_IMAGE, resolveMediaSrc } from "@/shared/lib/media/imageUrl";
 import { Button } from "@/shared/ui/button";
 import { NoticeBanner } from "@/shared/ui/notice-banner";
 import { ConfirmModal } from "@/shared/ui/confirm-modal";
-import {
-  Calendar,
-  ChevronLeft,
-  ChevronRight,
-  MapPin,
-  Scale,
-  Users,
-} from "lucide-react";
+import { Calendar, MapPin, Scale, Users } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import { notify } from "@/shared/ui/notify";
 import {
-  MEDIA_CONTROL_CLASS,
   MEDIA_DOT_ACTIVE_CLASS,
   MEDIA_DOT_IDLE_CLASS,
 } from "@/shared/ui/media-frame";
+import { MediaNavButton } from "@/shared/ui/media-nav-button";
 import { EventHeroMedia } from "./EventHeroMedia";
 import { EventImageLightbox } from "./EventImageLightbox";
 import { EventPageSkeleton } from "./EventPageSkeleton";
@@ -366,10 +359,10 @@ const Event = () => {
             }}
           >
             <EventHeroMedia
-              key={currentImageUrl}
               src={currentImageUrl}
               alt={event.title}
               priority
+              lockFrame={hasMultipleImages}
               onError={() => {
                 if (currentImageUrl !== DEFAULT_IMAGE) {
                   setCurrentImageIndex(0);
@@ -378,26 +371,20 @@ const Event = () => {
             >
             {hasMultipleImages && (
               <>
-                <button
-                  type="button"
+                <MediaNavButton
+                  direction="prev"
                   onClick={(e) => {
                     e.stopPropagation();
                     prevImage();
                   }}
-                  className={`absolute top-1/2 left-2 z-10 hidden -translate-y-1/2 cursor-pointer p-3 sm:flex ${MEDIA_CONTROL_CLASS}`}
-                >
-                  <ChevronLeft className="h-5 w-5" />
-                </button>
-                <button
-                  type="button"
+                />
+                <MediaNavButton
+                  direction="next"
                   onClick={(e) => {
                     e.stopPropagation();
                     nextImage();
                   }}
-                  className={`absolute top-1/2 right-2 z-10 hidden -translate-y-1/2 cursor-pointer p-3 sm:flex ${MEDIA_CONTROL_CLASS}`}
-                >
-                  <ChevronRight className="h-5 w-5" />
-                </button>
+                />
                 <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 space-x-2">
                   {eventImages.map((_: string, index: number) => (
                     <button

@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { MediaFrame } from "@/shared/ui/media-frame";
 import { ContainFill } from "@/shared/ui/contain-fill";
+import { GalleryContainFrame } from "@/shared/ui/gallery-contain-frame";
 import { getImageMetrics } from "@/shared/lib/media/imageMetrics";
 import { useIsPortrait } from "@/shared/lib/media/useIsPortrait";
 
@@ -10,6 +11,7 @@ type EventHeroMediaProps = {
   src: string;
   alt: string;
   priority?: boolean;
+  lockFrame?: boolean;
   onError?: () => void;
   children?: ReactNode;
 };
@@ -18,11 +20,25 @@ export function EventHeroMedia({
   src,
   alt,
   priority,
+  lockFrame = false,
   onError,
   children,
 }: EventHeroMediaProps) {
   const metrics = getImageMetrics(src);
   const { isPortrait, onLoad } = useIsPortrait(src);
+
+  if (lockFrame) {
+    return (
+      <GalleryContainFrame
+        src={src}
+        alt={alt}
+        priority={priority}
+        onError={onError}
+      >
+        {children}
+      </GalleryContainFrame>
+    );
+  }
 
   if (isPortrait === false) {
     return (
