@@ -12,6 +12,7 @@ import { notify } from "@/shared/ui/notify";
 import { Plus, Users, Settings, Lock } from "lucide-react";
 import { Loader } from "@/shared/ui/loader";
 import { Modal, ModalActions } from "@/shared/ui/modal";
+import { ConfirmModal } from "@/shared/ui/confirm-modal";
 import { BackToStagesLink } from "@/shared/ui/back-to-stages-link";
 import { canAccessEventAdmin, useMe } from "@/entities/user";
 import { useAsyncResource } from "@/shared/hooks/useAsyncResource";
@@ -74,6 +75,9 @@ export default function ManagementPage() {
   const [judgesEventDialogOpen, setJudgesEventDialogOpen] = useState(false);
   const [selectedEventJudges, setSelectedEventJudges] = useState<string[]>([]);
 
+  const [matToDelete, setMatToDelete] = useState<Mat | null>(null);
+  const [deletingMat, setDeletingMat] = useState(false);
+
   useEffect(() => {
     if (!meLoading && !eventLoading && me && eventData) {
       if (!canAccessEventAdmin(me, eventData)) {
@@ -123,14 +127,18 @@ export default function ManagementPage() {
     }
   };
 
-  const handleDeleteMat = async (matId: string) => {
-    if (!confirm("Вы уверены, что хотите удалить этот ковёр?")) return;
+  const handleDeleteMat = async () => {
+    if (!matToDelete) return;
+    setDeletingMat(true);
     try {
-      await deleteMat(matId);
+      await deleteMat(matToDelete.id);
       notify.success("Ковёр удалён");
+      setMatToDelete(null);
       await refetchMats();
     } catch (error: unknown) {
       notify.error(getErrorMessage(error) || "Ошибка при удалении ковра");
+    } finally {
+      setDeletingMat(false);
     }
   };
 
@@ -318,7 +326,7 @@ export default function ManagementPage() {
                           variant="destructive"
                           size="sm"
                           disabled={setupLocked}
-                          onClick={() => handleDeleteMat(mat.id)}
+                              onClick={() => setMatToDelete(mat)}
                         >
                           Удалить
                         </Button>
@@ -391,7 +399,7 @@ export default function ManagementPage() {
                                 variant="destructive"
                                 size="sm"
                                 disabled={setupLocked}
-                                onClick={() => handleDeleteMat(mat.id)}
+                          onClick={() => setMatToDelete(mat)}
                               >
                                 Удалить
                               </Button>
@@ -414,10 +422,10 @@ export default function ManagementPage() {
         title={editingMat ? "Редактировать ковёр" : "Добавить ковёр"}
         description={
           editingMat
-            ? "Измените название или номер ковра"
-            : "Укажите название и номер. Судей на ковёр назначают в разделе «Судьи»."
+            ? "Измените название или номер"
+            : "Укажите название и номер"
         }
-        contentClassName="max-w-md"
+        contentClassName="max-w-sm"
         footer={
           <ModalActions
             confirmLabel={editingMat ? "Сохранить" : "Добавить"}
@@ -489,6 +497,30 @@ export default function ManagementPage() {
           )}
         </div>
       </Modal>
+
+      <ConfirmModal
+        open={matToDelete !== null}
+        onOpenChange={(open) => {
+          if (!open && !deletingMat) setMatToDelete(null);
+        }}
+        title="Удаление ковра"
+        description={
+          matToDelete ? (
+            <>
+              Вы действительно хотите удалить ковёр «
+              <span className="font-medium text-foreground">
+                №{matToDelete.number} · {matToDelete.name}
+              </span>
+              »?
+            </>
+          ) : null
+        }
+        confirmLabel="Удалить"
+        confirmPendingLabel="Удаление..."
+        pending={deletingMat}
+        variant="destructive"
+        onConfirm={() => void handleDeleteMat()}
+      />
     </div>
   );
 }

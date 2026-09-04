@@ -1356,7 +1356,7 @@ export default function WeighingPage() {
 
           <Button
             onClick={handleFindEditCategory}
-            disabled={findingEditCategory}
+            disabled={findingEditCategory || !isEditDirty}
             className="w-full"
           >
             {findingEditCategory ? "Поиск категории..." : "Определить весовую категорию"}
@@ -1407,25 +1407,29 @@ export default function WeighingPage() {
         open={showDeleteConfirm}
         onOpenChange={setShowDeleteConfirm}
         title="Подтверждение удаления"
-        description={
-          <>
-            Вы уверены, что хотите удалить запись о взвешивании для спортсмена{" "}
-            {editingRegistration?.participant.lastName} {editingRegistration?.participant.firstName}
-            {editingRegistration?.participant.middleName &&
-              ` ${editingRegistration.participant.middleName}`}
-            ?
-            <br />
-            <br />
-            Если этот спортсмен был зарегистрирован на событие, он снова появится в списке
-            зарегистрированных спортсменов.
-          </>
-        }
         confirmLabel="Удалить"
         confirmPendingLabel="Удаление..."
         pending={deletingRegistration}
         variant="destructive"
         onConfirm={() => void handleDeleteRegistration()}
-      />
+      >
+        <div className="space-y-2 text-sm text-muted-foreground">
+          <p>
+            Вы уверены, что хотите удалить запись о взвешивании для спортсмена{" "}
+            <strong className="font-semibold text-foreground">
+              {editingRegistration?.participant.lastName}{" "}
+              {editingRegistration?.participant.firstName}
+              {editingRegistration?.participant.middleName &&
+                ` ${editingRegistration.participant.middleName}`}
+            </strong>
+            ?
+          </p>
+          <p>
+            Если этот спортсмен был зарегистрирован на событие, он снова
+            появится в списке зарегистрированных спортсменов.
+          </p>
+        </div>
+      </ConfirmModal>
 
       <ConfirmModal
         open={!!blockedByDoc}
@@ -1457,21 +1461,17 @@ export default function WeighingPage() {
         open={isConfirmWeighingOpen}
         onOpenChange={setIsConfirmWeighingOpen}
         title="Подтверждение взвешивания"
-        description="Используйте, если нужно разрешить формирование сеток до того, как взвешены все участники."
         confirmLabel="Подтвердить"
         onConfirm={handleConfirmWeighing}
       >
-        <div className="space-y-2 text-sm text-muted-foreground">
-          <p className="text-foreground">
-            Вы подтверждаете, что взвешивание проведено и результаты
-            зафиксированы.
-          </p>
-          <p>
-            В сетки попадут только взвешенные спортсмены ({totalWeighed} из{" "}
-            {totalEventRegistrations}). Подтверждение можно отменить здесь же
-            на странице взвешивания, пока сетки не сформированы.
-          </p>
-        </div>
+        <p className="text-sm text-muted-foreground">
+          В сетки попадут только взвешенные спортслены (
+          <strong className="font-semibold text-foreground">
+            {totalWeighed} из {totalEventRegistrations}
+          </strong>
+          ). Подтверждение можно отменить здесь же на странице взвешивания,
+          пока сетки не сформированы.
+        </p>
       </ConfirmModal>
 
       <ConfirmModal
