@@ -57,11 +57,11 @@ export function countCompletedFights(fights: FightDto[]): number {
 export function bracketPreconditions(input: AdminStageInput): string[] {
   const missing: string[] = [];
   if (input.mats.length === 0) {
-    missing.push("Сначала добавьте ковры в разделе «Управление соревнованием».");
+    missing.push("Сначала добавьте ковры в разделе «Управление».");
   }
   if (!hasJudgeOnAnyMat(input.mats)) {
     missing.push(
-      "Сначала назначьте судей на ковры в разделе «Распределение судей».",
+      "Сначала назначьте судей на ковры в разделе «Судьи».",
     );
   }
   if (input.weighed === 0 && !input.weighingConfirmed) {
@@ -158,14 +158,21 @@ export function buildStages(input: AdminStageInput): StageInfo[] {
     {
       id: "mats",
       number: 3,
-      title: "Распределение судей",
+      title: "Судьи",
       description:
         "Назначение судей на ковры для проведения боёв. Распределение можно изменять в процессе соревнования.",
       href: `/admin/${eventId}/mats`,
-      state: state(hasJudgeOnAnyMat(input.mats), false, isCancelled),
-      missing: hasJudgeOnAnyMat(input.mats)
-        ? []
-        : ["Сначала назначьте хотя бы одного судью на ковёр."],
+      state: state(
+        hasJudgeOnAnyMat(input.mats),
+        input.mats.length === 0 || input.eventJudges.length === 0,
+        isCancelled,
+      ),
+      missing:
+        input.mats.length === 0
+          ? ["Сначала добавьте ковры в разделе «Управление»."]
+          : input.eventJudges.length === 0
+            ? ["Сначала добавьте судей в разделе «Управление»."]
+            : [],
       ctaLabel: "Назначить судей",
     },
     {
@@ -184,7 +191,7 @@ export function buildStages(input: AdminStageInput): StageInfo[] {
       number: 5,
       title: "Бои",
       description:
-        "Проведение боёв в соответствии со сформированными турнирными сетками. Бои могут проходить одновременно на нескольких коврах.",
+        "Проведение боёв по сформированным турнирным сеткам. Бои проходят на странице «Ковры» и могут идти одновременно на нескольких коврах.",
       href: `/admin/${eventId}/mats`,
       state: state(allFightsDone, !bracketsReady, isCancelled),
       missing: !bracketsReady
@@ -211,16 +218,27 @@ export function buildStages(input: AdminStageInput): StageInfo[] {
           : !allFightsDone
             ? [`Завершены бои: ${completedFights} из ${totalFights}.`]
             : [],
-      ctaLabel: "Завершить соревнование",
+      ctaLabel: isFinished ? "Соревнование завершено" : "Завершить соревнование",
     },
   ];
 
-  // Mark the current focus stage: first available, otherwise first blocked.
+  // Mark the current focus stage: first available/blocked. Stages that can run
+  // in parallel (management + weighing) share the highlight.
   const currentIndex = stages.findIndex(
     (s) => s.state === "available" || s.state === "blocked",
   );
   if (currentIndex >= 0 && !isCancelled && !isFinished) {
-    stages[currentIndex] = { ...stages[currentIndex], isCurrent: true };
+    const current = stages[currentIndex];
+    stages.forEach((s, i) => {
+      const isCurrentStage = s.id === current.id;
+      const isParallelPeer =
+        ((s.parallelWith != null && s.parallelWith === current.id) ||
+          (current.parallelWith != null && current.parallelWith === s.id)) &&
+        (s.state === "available" || s.state === "blocked");
+      if (isCurrentStage || isParallelPeer) {
+        stages[i] = { ...stages[i], isCurrent: true };
+      }
+    });
   }
 
   return stages;

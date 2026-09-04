@@ -239,7 +239,7 @@ function LegacyBracket({ bracket, onFightClick }: Omit<BracketVisualizationProps
             const isFinal = _round === totalRounds;
 
             return (
-              <div key={round} className="flex-1 min-w-[280px]">
+              <div key={_round} className="flex-1 min-w-[280px]">
                 <div className="text-center mb-4">
                   <h3 className="font-semibold text-lg">
                     {isFinal ? 'Финал' : `Раунд ${_round}`}

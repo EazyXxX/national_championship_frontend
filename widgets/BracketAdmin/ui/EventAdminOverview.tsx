@@ -3,7 +3,7 @@
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { ArrowLeft, Ban } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { ConfirmModal } from '@/shared/ui/confirm-modal';
@@ -35,6 +35,7 @@ export default function EventAdminOverview() {
   const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
 
   const pathname = usePathname();
+  const router = useRouter();
 
   const { data: eventData, refetch: refetchEvent } = useEvent(eventId);
   const { data: eventRegistrations } = useEventRegistrations(eventId);
@@ -74,12 +75,6 @@ export default function EventAdminOverview() {
     fights: fights || [],
     weighingConfirmed: eventData?.weighingConfirmed ?? false,
   });
-
-  const finishStage = stages.find((stage) => stage.id === 'finish');
-  const finishLocked =
-    finishStage?.state === 'blocked' ||
-    (finishStage?.missing?.length ?? 0) > 0;
-  const finishBlockedBy = finishStage?.missing ?? [];
 
   const handleEndEvent = async () => {
     setEndingEvent(true);
@@ -148,7 +143,11 @@ export default function EventAdminOverview() {
       <StageChecklist
         stages={stages}
         onCtaClick={(stage) => {
-          if (stage.id === "finish") setIsEndEventDialogOpen(true);
+          if (stage.id === "finish") {
+            setIsEndEventDialogOpen(true);
+            return;
+          }
+          void router.push(stage.href);
         }}
       />
 
@@ -163,17 +162,13 @@ export default function EventAdminOverview() {
       <ConfirmModal
         open={isEndEventDialogOpen}
         onOpenChange={setIsEndEventDialogOpen}
-        title={finishLocked ? "Завершение недоступно" : "Завершение соревнования"}
-        description={
-          finishLocked
-            ? `Сначала: ${finishBlockedBy.join('; ')}`
-            : 'Вы уверены, что хотите завершить это соревнование? Это действие нельзя отменить. После завершения соревнование будет помечено как завершенное.'
-        }
+        title="Завершение соревнования"
+        description="Все бои завершены. После завершения соревнование будет помечено как завершенное, и внесение изменений станет недоступно. Это действие нельзя отменить."
         confirmLabel="Завершить соревнование"
         confirmPendingLabel="Завершение..."
         pending={endingEvent}
         variant="destructive"
-        onConfirm={finishLocked ? () => {} : () => void handleEndEvent()}
+        onConfirm={() => void handleEndEvent()}
       />
     </div>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -33,7 +34,7 @@ const STATE_META: Record<
     accent: "border-l-blue-500/70",
   },
   blocked: {
-    label: "Не готово",
+    label: "Нужны действия",
     icon: AlertCircle,
     className:
       "bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/30",
@@ -56,6 +57,42 @@ export function StageChecklist({
   /** Optional callback when the CTA is clicked instead of navigated. */
   onCtaClick?: (stage: StageInfo) => void;
 }) {
+  // Align card dividers: we measure the tallest description and use it as the
+  // min-height for every description block, so all dividers sit at the same
+  // level (the longest description) without truncating shorter ones.
+  const descriptionRefs = useRef<(HTMLParagraphElement | null)[]>([]);
+  const [descriptionMinHeight, setDescriptionMinHeight] = useState<
+    number | undefined
+  >(undefined);
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      let max = 0;
+      const refs = descriptionRefs.current;
+      for (let i = 0; i < refs.length; i++) {
+        const el = refs[i];
+        if (el) max = Math.max(max, el.getBoundingClientRect().height);
+      }
+      setDescriptionMinHeight(max > 0 ? max : undefined);
+    };
+
+    measure();
+
+    const observer = new ResizeObserver(measure);
+    descriptionRefs.current.forEach((el) => {
+      if (el) observer.observe(el);
+    });
+    window.addEventListener("resize", measure);
+    document.fonts?.ready
+      .then(() => measure())
+      .catch(() => {});
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [stages]);
+
   const doneCount = stages.filter((s) => s.state === "done").length;
   const progressPct = Math.round((doneCount / stages.length) * 100);
 
@@ -86,7 +123,7 @@ export function StageChecklist({
         когда будут выполнены необходимые условия.
       </p>
       <ol className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {stages.map((stage) => {
+        {stages.map((stage, index) => {
           const meta = STATE_META[stage.state];
           const Icon = meta.icon;
           const isLocked = stage.state === "locked";
@@ -94,6 +131,19 @@ export function StageChecklist({
           const isBlocked = stage.state === "blocked";
           const hasMissing = !isLocked && stage.missing.length > 0;
           const isFinish = stage.id === "finish";
+          // Blocked stages show the amber "missing" list and a disabled CTA
+          // (they are not actionable yet). A finished event's "finish" stage
+          // is done, so its CTA must not offer to end the event again.
+          const ctaDisabled = isBlocked || (isFinish && isDone);
+          const ctaButtonClasses = cn(
+            "h-8 shrink-0 gap-1 px-2.5 text-xs",
+            (isDone || isBlocked) &&
+              "border-zinc-300 bg-zinc-100 text-zinc-700 hover:bg-zinc-200 disabled:pointer-events-auto dark:border-zinc-600 dark:bg-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-600",
+            !isDone && !isBlocked && isFinish &&
+              "bg-[var(--main-red)] text-white hover:bg-[var(--secondary-red)]",
+            !isDone && !isBlocked && !isFinish &&
+              "bg-[var(--main-blue)] text-white hover:bg-[var(--secondary-blue)]",
+          );
           return (
             <li key={stage.id} className="flex">
               <div
@@ -106,21 +156,12 @@ export function StageChecklist({
                       : cn("border-border/60 border-l-4 bg-card hover:border-foreground/25 dark:hover:border-white/20", meta.accent),
                 )}
               >
-                {stage.isCurrent ? (
-                  <span className="mb-2 inline-flex w-fit items-center gap-1.5 rounded-full bg-blue-500 px-2.5 py-0.5 text-xs font-semibold text-white shadow-sm dark:bg-blue-400 dark:text-blue-950">
-                    <span className="relative flex h-1.5 w-1.5">
-                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75 dark:bg-blue-950" />
-                      <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-white dark:bg-blue-950" />
-                    </span>
-                    Текущий этап
-                  </span>
-                ) : null}
                 <div className="flex items-start justify-between gap-3">
                   <h3 className="flex min-w-0 flex-1 items-baseline gap-2 font-semibold">
                     <span className="shrink-0 text-muted-foreground">
                       {stage.number}.
                     </span>
-                    <span className="break-words">{stage.title}</span>
+                    <span className="truncate">{stage.title}</span>
                   </h3>
                   <span
                     className={cn(
@@ -133,23 +174,28 @@ export function StageChecklist({
                   </span>
                 </div>
 
-                <p className="mt-2 line-clamp-4 pb-3 text-sm leading-relaxed text-muted-foreground">
+                <p
+                  ref={(el) => {
+                    descriptionRefs.current[index] = el;
+                  }}
+                  className="mt-2 pb-3 text-sm leading-relaxed text-muted-foreground"
+                  style={
+                    descriptionMinHeight
+                      ? { minHeight: descriptionMinHeight }
+                      : undefined
+                  }
+                >
                   {stage.description}
                 </p>
 
-                <div className="flex-1" aria-hidden />
-
-                {hasMissing || !isLocked ? (
-                  <div className="h-px w-full bg-foreground/10 dark:bg-white/10" aria-hidden />
-                ) : null}
-
                 <div
-                  className={cn(
-                    "flex min-h-[3rem] flex-col justify-end gap-2 pt-3",
-                  )}
-                >
+                  className="h-px w-full bg-foreground/10 dark:bg-white/10"
+                  aria-hidden
+                />
+
+                <div className="flex min-h-[3.5rem] flex-1 flex-col gap-3 pt-3">
                   {hasMissing ? (
-                    <ul className="space-y-1 text-xs text-amber-700 dark:text-amber-300">
+                    <ul className="space-y-1 pb-1 text-xs text-amber-700 dark:text-amber-300">
                       {stage.missing.map((reason) => (
                         <li
                           key={reason}
@@ -167,32 +213,18 @@ export function StageChecklist({
                   ) : null}
 
                   {!isLocked ? (
-                    <div className="flex items-center justify-end">
+                    <div className="mt-auto flex items-center justify-end">
                       {onCtaClick ? (
                         <Button
                           type="button"
+                          disabled={ctaDisabled}
                           onClick={
-                            isBlocked
+                            ctaDisabled
                               ? undefined
                               : () => onCtaClick?.(stage)
                           }
                           size="sm"
-                          title={
-                            isBlocked && stage.missing.length > 0
-                              ? `Сначала: ${stage.missing.join('; ')}`
-                              : undefined
-                          }
-                          className={cn(
-                            "h-8 shrink-0 gap-1 px-2.5 text-xs",
-                            isDone &&
-                              "border-zinc-300 bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:border-zinc-600 dark:bg-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-600",
-                            !isDone && isFinish &&
-                              "bg-[var(--main-red)] text-white hover:bg-[var(--secondary-red)] disabled:opacity-50 disabled:cursor-not-allowed",
-                            !isDone && !isFinish && stage.state === "available" &&
-                              "bg-[var(--main-blue)] text-white hover:bg-[var(--secondary-blue)]",
-                            !isDone && !isFinish && isBlocked &&
-                              "cursor-help bg-zinc-200 text-zinc-500 dark:bg-zinc-700/60 dark:text-zinc-400",
-                          )}
+                          className={ctaButtonClasses}
                         >
                           {stage.ctaLabel}
                           {!isDone && !isBlocked ? (
@@ -201,31 +233,26 @@ export function StageChecklist({
                         </Button>
                       ) : (
                         <Button
-                          asChild
+                          disabled={ctaDisabled}
+                          asChild={!ctaDisabled}
                           size="sm"
-                          title={
-                            isBlocked && stage.missing.length > 0
-                              ? `Сначала: ${stage.missing.join('; ')}`
-                              : undefined
-                          }
-                          className={cn(
-                            "h-8 shrink-0 gap-1 px-2.5 text-xs",
-                            isDone &&
-                              "border-zinc-300 bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:border-zinc-600 dark:bg-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-600",
-                            !isDone && isFinish &&
-                              "bg-[var(--main-red)] text-white hover:bg-[var(--secondary-red)]",
-                            !isDone && !isFinish && stage.state === "available" &&
-                              "bg-[var(--main-blue)] text-white hover:bg-[var(--secondary-blue)]",
-                            !isDone && !isFinish && isBlocked &&
-                              "cursor-help bg-zinc-200 text-zinc-500 hover:bg-zinc-300 dark:bg-zinc-700/60 dark:text-zinc-400 dark:hover:bg-zinc-700",
-                          )}
+                          className={ctaButtonClasses}
                         >
-                          <Link href={stage.href}>
-                            {stage.ctaLabel}
-                            {!isDone ? (
-                              <ArrowRight className="h-3.5 w-3.5" />
-                            ) : null}
-                          </Link>
+                          {ctaDisabled ? (
+                            <>
+                              {stage.ctaLabel}
+                              {!isDone && !isBlocked ? (
+                                <ArrowRight className="h-3.5 w-3.5" />
+                              ) : null}
+                            </>
+                          ) : (
+                            <Link href={stage.href}>
+                              {stage.ctaLabel}
+                              {!isDone && !isBlocked ? (
+                                <ArrowRight className="h-3.5 w-3.5" />
+                              ) : null}
+                            </Link>
+                          )}
                         </Button>
                       )}
                     </div>
