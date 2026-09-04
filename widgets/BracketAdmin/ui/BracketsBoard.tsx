@@ -1,7 +1,7 @@
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { notify } from '@/shared/ui/notify';
 import { Button } from '@/shared/ui/button';
 import { BracketVisualization } from '@/entities/bracket';
@@ -29,6 +29,9 @@ export default function BracketsBoard() {
   const [bracketToDelete, setBracketToDelete] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [compact, setCompact] = useState(true);
+  const [collapsedDone, setCollapsedDone] = useState<Record<string, boolean>>({});
 
   const {
     data: brackets,
@@ -78,7 +81,27 @@ export default function BracketsBoard() {
     }
   };
 
-  const list: BracketDto[] = brackets || [];
+  const list: BracketDto[] = useMemo(() => brackets || [], [brackets]);
+
+  /** Category label + unique filter key per bracket. */
+  const categories = useMemo(() => {
+    return list.map((b) => ({
+      id: b.id,
+      key: `${b.weightCategory.discipline.displayName}|${b.weightCategory.ageGroup.name}|${b.weightCategory.gender}|${b.weightCategory.label}`,
+      label: `${b.weightCategory.discipline.displayName} — ${b.weightCategory.ageGroup.name} — ${
+        b.weightCategory.gender === 'MALE' ? 'Мужчины' : 'Женщины'
+      } — ${b.weightCategory.label} кг`,
+    }));
+  }, [list]);
+
+  const visibleList =
+    categoryFilter === 'all'
+      ? list
+      : list.filter(
+          (b) =>
+            categories.find((c) => c.id === b.id)?.key === categoryFilter,
+        );
+
   const isEventOver = eventData?.isOver || false;
   const totalRegistrations = eventRegistrations?.length || 0;
   const weighedCount = competitionRegistrations?.length || 0;
@@ -108,28 +131,69 @@ export default function BracketsBoard() {
         предыдущие этапы и нажмите кнопку.
       </p>
 
-      <div className="mb-6 flex flex-wrap items-center justify-end gap-3">
-        <Button
-          onClick={() => setIsGenerateDialogOpen(true)}
-          disabled={loading || generating || bracketsLocked}
-          title={
-            bracketsBlockedBy.length > 0
-              ? `Сначала выполните: ${bracketsBlockedBy.join('; ')}`
-              : undefined
-          }
-          className="bg-[var(--main-red)] hover:bg-[var(--secondary-red)]"
-        >
-          {generating ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Формирование...
-            </>
-          ) : list.length > 0 ? (
-            'Переформировать сетки'
-          ) : (
-            'Сформировать сетки'
-          )}
-        </Button>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        {list.length > 1 ? (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setCategoryFilter('all')}
+              className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                categoryFilter === 'all'
+                  ? 'border-transparent bg-[var(--main-blue)] text-white'
+                  : 'border-border bg-card text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              Все ({list.length})
+            </button>
+            {categories.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => setCategoryFilter(c.key)}
+                className={`max-w-[260px] truncate rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                  categoryFilter === c.key
+                    ? 'border-transparent bg-[var(--main-blue)] text-white'
+                    : 'border-border bg-card text-muted-foreground hover:text-foreground'
+                }`}
+                title={c.label}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        <div className="flex items-center gap-3">
+          <label className="flex cursor-pointer select-none items-center gap-1.5 text-xs text-muted-foreground">
+            <input
+              type="checkbox"
+              checked={compact}
+              onChange={(e) => setCompact(e.target.checked)}
+              className="h-3.5 w-3.5 accent-[var(--main-blue)]"
+            />
+            Компактно
+          </label>
+          <Button
+            onClick={() => setIsGenerateDialogOpen(true)}
+            disabled={loading || generating || bracketsLocked}
+            title={
+              bracketsBlockedBy.length > 0
+                ? `Сначала выполните: ${bracketsBlockedBy.join('; ')}`
+                : undefined
+            }
+            className="bg-[var(--main-red)] hover:bg-[var(--secondary-red)]"
+          >
+            {generating ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Формирование...
+              </>
+            ) : list.length > 0 ? (
+              'Переформировать сетки'
+            ) : (
+              'Сформировать сетки'
+            )}
+          </Button>
+        </div>
       </div>
 
       {list.length === 0 && !loading && (
@@ -162,51 +226,100 @@ export default function BracketsBoard() {
         </div>
       )}
 
-      {!loading && list.length > 0 && (
-        <div className="space-y-8">
-          {list.map((bracket) => (
-            <div
-              key={bracket.id}
-              className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6"
-            >
-              <div className="flex justify-between items-start mb-4">
-                <div>
-                  <h2 className="text-xl font-semibold mb-2">
-                    {bracket.weightCategory.discipline.displayName} -{' '}
-                    {bracket.weightCategory.ageGroup.name} -{' '}
-                    {bracket.weightCategory.gender === 'MALE' ? 'Мужчины' : 'Женщины'} -{' '}
-                    {bracket.weightCategory.label} кг
-                  </h2>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
-                    Размер сетки: {bracket.bracketSize} участников
-                    {bracket.startTime && (
-                      <> • Начало: {new Date(bracket.startTime).toLocaleString('ru-RU')}</>
+      {!loading && visibleList.length > 0 && (
+        <div className="space-y-4">
+          {visibleList.map((bracket) => {
+            const allDone =
+              bracket.fights.length > 0 &&
+              bracket.fights.every((f) => f.status === 'COMPLETED');
+            const winnerName = (() => {
+              if (!allDone) return null;
+              const finalFight =
+                [...bracket.fights]
+                  .sort((a, b) => b.round - a.round)
+                  .find((f) => f.isFinal) ??
+                [...bracket.fights].sort((a, b) => b.round - a.round)[0];
+              const w = finalFight?.winner;
+              return w ? [w.lastName, w.firstName].filter(Boolean).join(' ') : null;
+            })();
+            const isCollapsed = collapsedDone[bracket.id] ?? false;
+            const categoryLabel =
+              categories.find((c) => c.id === bracket.id)?.label ?? '';
+
+            return (
+              <div
+                key={bracket.id}
+                className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-4 sm:p-6"
+              >
+                <div className="flex justify-between items-start mb-4 gap-3">
+                  <div className="min-w-0">
+                    {allDone && winnerName ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCollapsedDone((prev) => ({
+                            ...prev,
+                            [bracket.id]: !isCollapsed,
+                          }))
+                        }
+                        className="flex w-full items-baseline gap-2 text-left"
+                      >
+                        <span className="shrink-0 text-xs text-muted-foreground">
+                          {isCollapsed ? '▸' : '▾'}
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block truncate text-xl font-semibold">
+                            {categoryLabel}
+                          </span>
+                          <span className="text-sm text-emerald-700 dark:text-emerald-300">
+                            Победитель: {winnerName}
+                          </span>
+                        </span>
+                      </button>
+                    ) : (
+                      <>
+                        <h2 className="truncate text-xl font-semibold">
+                          {categoryLabel}
+                        </h2>
+                        <p className="text-sm text-gray-600 dark:text-gray-400">
+                          Размер сетки: {bracket.bracketSize} участников
+                          {bracket.startTime && (
+                            <>
+                              {' '}• Начало:{' '}
+                              {new Date(bracket.startTime).toLocaleString('ru-RU')}
+                            </>
+                          )}
+                        </p>
+                      </>
                     )}
-                  </p>
+                  </div>
+                  {!isEventOver && (
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      onClick={() => {
+                        setBracketToDelete(bracket.id);
+                        setIsDeleteDialogOpen(true);
+                      }}
+                      disabled={deleting}
+                    >
+                      <Trash2 className="h-4 w-4 mr-2" />
+                      Удалить
+                    </Button>
+                  )}
                 </div>
-                {!isEventOver && (
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    onClick={() => {
-                      setBracketToDelete(bracket.id);
-                      setIsDeleteDialogOpen(true);
+                {!(allDone && winnerName && isCollapsed) ? (
+                  <BracketVisualization
+                    bracket={bracket}
+                    compact={compact}
+                    onFightClick={(fightId) => {
+                      router.push(`/admin/${eventId}/fights/${fightId}`);
                     }}
-                    disabled={deleting}
-                  >
-                    <Trash2 className="h-4 w-4 mr-2" />
-                    Удалить
-                  </Button>
-                )}
+                  />
+                ) : null}
               </div>
-              <BracketVisualization
-                bracket={bracket}
-                onFightClick={(fightId) => {
-                  router.push(`/admin/${eventId}/fights/${fightId}`);
-                }}
-              />
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
