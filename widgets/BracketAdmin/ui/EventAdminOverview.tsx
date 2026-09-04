@@ -36,10 +36,6 @@ export default function EventAdminOverview() {
 
   const pathname = usePathname();
 
-  // Обновляем судей при возврате на страницу (после распределения на /mats)
-  useEffect(() => {
-    void refetchJudges();
-  }, [pathname, refetchJudges]);
   const { data: eventData, refetch: refetchEvent } = useEvent(eventId);
   const { data: eventRegistrations } = useEventRegistrations(eventId);
   const { data: competitionRegistrations } = useCompetitionRegistrations(eventId);
@@ -57,6 +53,11 @@ export default function EventAdminOverview() {
     [eventId],
     { enabled: Boolean(eventId) },
   );
+
+  // Обновляем судей при возврате на страницу (после распределения на /mats)
+  useEffect(() => {
+    void refetchJudges();
+  }, [pathname, refetchJudges]);
 
   const isEventOver = eventData?.isOver || false;
   const isEventCancelled = Boolean(eventData?.cancelledAt);
