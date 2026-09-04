@@ -126,6 +126,21 @@ export async function unarchiveEvent(eventId: string): Promise<EventDto> {
   return mapEvent(restored);
 }
 
+export async function confirmEventWeighing(
+  eventId: string,
+  confirmed: boolean,
+): Promise<EventDto> {
+  const updated = await apiFetch<EventDto>(
+    endpoints.events.confirmWeighing(eventId),
+    {
+      method: "POST",
+      body: { confirmed },
+    },
+  );
+  await invalidateEventQueries();
+  return mapEvent(updated);
+}
+
 export async function endEvent(eventId: string): Promise<EventDto> {
   const ended = await apiFetch<EventDto>(endpoints.events.end(eventId), {
     method: "POST",

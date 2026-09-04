@@ -1,5 +1,5 @@
-import { BracketAdmin } from "@/widgets/BracketAdmin";
+import { EventAdminOverview } from "@/widgets/BracketAdmin";
 
 export default function EventAdminPage() {
-  return <BracketAdmin />;
+  return <EventAdminOverview />;
 }

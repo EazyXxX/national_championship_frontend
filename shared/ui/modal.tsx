@@ -122,64 +122,64 @@ export const Modal = ({
     <Dialog open={open} onOpenChange={onOpenChange} defaultOpen={defaultOpen}>
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
       {open !== false && (
-      <DialogContent
-        onOpenAutoFocus={onOpenAutoFocus}
-        className={cn(
-          "overflow-hidden",
-          SHEET_MOBILE_CLASS,
-          sheetHeightClassName,
-          "sm:max-h-[min(90dvh,90vh)] sm:p-6",
-          contentClassName,
-        )}
-      >
-        <SheetGrab
-          aria-hidden
-          className="mx-auto mb-2 flex h-6 w-full shrink-0 items-center justify-center sm:hidden"
-        >
-          <div className="h-1 w-10 rounded-full bg-muted-foreground/35" />
-        </SheetGrab>
-        <DialogHeader
+        <DialogContent
+          onOpenAutoFocus={onOpenAutoFocus}
           className={cn(
-            "shrink-0 pr-10 text-left",
-            hasBody && "border-b border-border pb-4",
-            headerClassName,
+            "overflow-hidden",
+            SHEET_MOBILE_CLASS,
+            sheetHeightClassName,
+            "sm:max-h-[min(90dvh,90vh)] sm:p-6",
+            contentClassName,
           )}
         >
-          <DialogTitle className="text-xl tracking-tight">{title}</DialogTitle>
-          {description && <DialogDescription>{description}</DialogDescription>}
-        </DialogHeader>
-        {hasBody && (
-          <div
-            data-sheet-scroll={!pinEnd ? "" : undefined}
+          <SheetGrab
+            aria-hidden
+            className="mx-auto mb-2 flex h-6 w-full shrink-0 items-center justify-center sm:hidden"
+          >
+            <div className="h-1 w-10 rounded-full bg-muted-foreground/35" />
+          </SheetGrab>
+          <DialogHeader
             className={cn(
-              pinEnd
-                ? "flex min-h-0 flex-1 flex-col overflow-hidden"
-                : cn("min-h-0 flex-1", BODY_SCROLL_CLASS),
+              "shrink-0 pr-10 text-left",
+              hasBody && "border-b border-border pb-4",
+              headerClassName,
             )}
           >
+            <DialogTitle className="text-xl tracking-tight">{title}</DialogTitle>
+            {description && <DialogDescription>{description}</DialogDescription>}
+          </DialogHeader>
+          {hasBody && (
             <div
+              data-sheet-scroll={!pinEnd ? "" : undefined}
               className={cn(
-                "w-full min-w-0",
-                pinEnd ? "flex h-full min-h-0 flex-col" : "pr-5",
+                pinEnd
+                  ? "flex min-h-0 flex-1 flex-col overflow-hidden"
+                  : cn("min-h-0 flex-1", BODY_SCROLL_CLASS),
               )}
             >
-              {children}
+              <div
+                className={cn(
+                  "w-full min-w-0",
+                  pinEnd ? "flex h-full min-h-0 flex-col" : "pr-5",
+                )}
+              >
+                {children}
+              </div>
             </div>
-          </div>
-        )}
-        {footer && (
-          <DialogFooter
-            data-sheet-footer
-            className={cn(
-              "shrink-0",
-              hasBody ? "border-t border-border pt-4" : "pt-1",
-              footerClassName,
-            )}
-          >
-            {footer}
-          </DialogFooter>
-        )}
-      </DialogContent>
+          )}
+          {footer && (
+            <DialogFooter
+              data-sheet-footer
+              className={cn(
+                "shrink-0",
+                hasBody ? "border-t border-border pt-4" : "pt-1",
+                footerClassName,
+              )}
+            >
+              {footer}
+            </DialogFooter>
+          )}
+        </DialogContent>
       )}
     </Dialog>
   );

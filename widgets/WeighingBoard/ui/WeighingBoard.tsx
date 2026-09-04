@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useParams } from "next/navigation";
+import Link from "next/link";
+import { ArrowLeft, BadgeCheck, Undo2 } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
@@ -23,17 +25,20 @@ import {
 } from "@/entities/participant";
 import {
   useEventRegistrations,
+  useEvent,
   type EventRegistrationWithUser as EventRegistration,
 } from "@/entities/event";
 import { ApiError } from "@/shared/api/http";
+import { getPublicProfile } from "@/entities/user";
 import { formatDate } from "@/shared/lib/date/formatDate";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
-import { Search, Edit, ArrowUpDown, Check, Trash2 } from "lucide-react";
+import { Search, Edit, ArrowUpDown, Check, Trash2, FileCheck2, FileWarning, Ban } from "lucide-react";
 import { Loader } from "@/shared/ui/loader";
 import { DatePicker } from "@/shared/ui/date-picker";
 import { ConfirmModal } from "@/shared/ui/confirm-modal";
 import { Modal } from "@/shared/ui/modal";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
+import { confirmEventWeighing } from "@/entities/event";
 
 function isSamePersonAsCompetitionReg(
   eventReg: EventRegistration,
@@ -118,6 +123,10 @@ export default function WeighingPage() {
   const [editFoundCategory, setEditFoundCategory] = useState<WeightCategory | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
+  /** userId -> has identity document; undefined = unknown yet */
+  const [idDocStatus, setIdDocStatus] = useState<Record<string, boolean | undefined>>({});
+  const [blockedByDoc, setBlockedByDoc] = useState<EventRegistration | null>(null);
+
   const [findingCategory, setFindingCategory] = useState(false);
   const [findingEditCategory, setFindingEditCategory] = useState(false);
   const [creatingParticipant, setCreatingParticipant] = useState(false);
@@ -125,6 +134,11 @@ export default function WeighingPage() {
   const [updatingParticipant, setUpdatingParticipant] = useState(false);
   const [updatingRegistration, setUpdatingRegistration] = useState(false);
   const [deletingRegistration, setDeletingRegistration] = useState(false);
+  const [isConfirmWeighingOpen, setIsConfirmWeighingOpen] = useState(false);
+  const [isRevokeWeighingOpen, setIsRevokeWeighingOpen] = useState(false);
+
+  const { data: eventData } = useEvent(eventId);
+  const weighingConfirmed = eventData?.weighingConfirmed ?? false;
 
   const getErrorMessage = (error: unknown) =>
     error instanceof ApiError
@@ -144,6 +158,39 @@ export default function WeighingPage() {
     loading: eventRegistrationsLoading,
     refetch: eventRegistrationsRefetch,
   } = useEventRegistrations(eventId);
+
+  // Проверка документа, удостоверяющего личность: без него спортсмен
+  // к взвешиванию не допускается.
+  useEffect(() => {
+    if (!eventRegistrations) return;
+    let cancelled = false;
+    const pending = eventRegistrations.filter(
+      (registration) => idDocStatus[registration.user.id] === undefined,
+    );
+    if (pending.length === 0) return;
+    void Promise.all(
+      pending.map(async (registration) => {
+        try {
+          const profile = await getPublicProfile(registration.user.id);
+          return [registration.user.id, Boolean(profile.idDoc)] as const;
+        } catch {
+          // Не блокируем спортсмена, если профиль не удалось получить.
+          return [registration.user.id, undefined] as const;
+        }
+      }),
+    ).then((results) => {
+      if (cancelled) return;
+      setIdDocStatus((prev) => {
+        const next = { ...prev };
+        for (const [userId, hasDoc] of results) next[userId] = hasDoc;
+        return next;
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [eventRegistrations]);
 
   const calculateAge = (dateOfBirth: Date | undefined): number => {
     if (!dateOfBirth) return 0;
@@ -484,6 +531,13 @@ export default function WeighingPage() {
     const user = registration.user;
     if (!user) return;
 
+    // Спортсмен без документа, удостоверяющего личность, не допускается
+    // к взвешиванию — сначала документ должен быть загружен в системе.
+    if (idDocStatus[user.id] === false) {
+      setBlockedByDoc(registration);
+      return;
+    }
+
     const userName = user.name || "";
     const nameParts = userName.trim().split(/\s+/);
 
@@ -588,9 +642,96 @@ export default function WeighingPage() {
     return () => container.removeEventListener("scroll", handleScroll);
   }, [visibleRegistrationsCount, filteredRegistrations.length]);
 
+  const totalEventRegistrations = eventRegistrations?.length || 0;
+  const totalWeighed = registrations?.length || 0;
+  const allWeighed = totalEventRegistrations > 0 && totalWeighed >= totalEventRegistrations;
+
+  const handleConfirmWeighing = async () => {
+    try {
+      await confirmEventWeighing(eventId, true);
+      setIsConfirmWeighingOpen(false);
+      notify.success("Взвешивание подтверждено — сетки можно формировать");
+    } catch (error) {
+      notify.error(
+        error instanceof ApiError
+          ? error.message
+          : "Ошибка подтверждения взвешивания",
+      );
+    }
+  };
+
+  const handleRevokeWeighing = async () => {
+    try {
+      await confirmEventWeighing(eventId, false);
+      setIsRevokeWeighingOpen(false);
+      notify.success("Подтверждение взвешивания отменено");
+    } catch (error) {
+      notify.error(
+        error instanceof ApiError
+          ? error.message
+          : "Ошибка отмены подтверждения",
+      );
+    }
+  };
+
   return (
     <div className="mx-auto w-fit">
-      <h1 className="text-3xl font-bold mb-6">Взвешивание спортсменов</h1>
+      <h1 className="text-2xl font-bold sm:text-3xl">Взвешивание спортсменов</h1>
+      {eventData?.title ? (
+        <p className="mb-4 mt-2 text-sm text-muted-foreground">
+          <span className="font-medium text-foreground">{eventData.title}</span>
+          <span className="mx-2 text-foreground/30">|</span>
+          <Link
+            href={`/admin/${eventId}`}
+            className="inline-flex items-center gap-1 text-[var(--main-blue)] underline-offset-2 hover:underline"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            К этапам соревнования
+          </Link>
+        </p>
+      ) : null}
+      <p className="mb-6 max-w-5xl text-sm text-muted-foreground">
+        Порядок: проверьте документ, удостоверяющий личность спортсмена — без
+        него взвешивание не проводится. Затем нажмите на спортсмена в списке
+        «Зарегистрированные», заполните данные и вес, определите категорию.
+      </p>
+
+      <div className="mb-6 flex max-w-5xl flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3">
+        <p className="text-sm text-foreground">
+          {allWeighed ? (
+            <>Все спортсмены взвешены ({totalWeighed} из {totalEventRegistrations}).</>
+          ) : (
+            <>
+              Взвешено {totalWeighed} из {totalEventRegistrations}
+              {weighingConfirmed ? " (взвешивание подтверждено вручную)" : ""}.
+            </>
+          )}
+        </p>
+        {weighingConfirmed ? (
+          <Button
+            type="button"
+            variant="sameOutline"
+            size="sm"
+            onClick={() => setIsRevokeWeighingOpen(true)}
+            className="border-amber-500/40 text-amber-700 hover:bg-amber-500/10 dark:text-amber-300"
+          >
+            <Undo2 className="mr-1.5 h-4 w-4" />
+            Отменить подтверждение
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => setIsConfirmWeighingOpen(true)}
+            disabled={allWeighed}
+            className="bg-emerald-600 text-white hover:bg-emerald-700"
+            title={allWeighed ? "Все спортсмены уже взвешены" : undefined}
+          >
+            <BadgeCheck className="mr-1.5 h-4 w-4" />
+            Подтвердить взвешивание
+          </Button>
+        )}
+      </div>
 
       <Card className="max-w-5xl">
         <CardHeader>
@@ -730,21 +871,41 @@ export default function WeighingPage() {
           </Button>
 
           {foundCategory && (
-            <div className="mt-4 p-4 bg-amber-50 dark:bg-amber-900/20 rounded-lg border border-amber-200 dark:border-amber-800">
-              <h3 className="font-semibold mb-2">Найдена весовая категория:</h3>
-              <p>
-                <strong>Категория:</strong> {foundCategory.label} кг
-                {foundCategory.isOpen && " (открытая)"}
+            <div className="mt-2 rounded-lg border border-amber-300/60 bg-amber-50/70 p-3 dark:border-amber-700/50 dark:bg-amber-900/20">
+              <p className="mb-2 text-sm font-semibold text-amber-900 dark:text-amber-200">
+                Найдена весовая категория
               </p>
-              <p>
-                <strong>Возрастная группа:</strong> {foundCategory.ageGroup.name}
-              </p>
-              <p>
-                <strong>Дисциплина:</strong> {foundCategory.discipline.displayName}
-              </p>
-              <p>
-                <strong>Пол:</strong> {foundCategory.gender === "MALE" ? "Мужской" : "Женский"}
-              </p>
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
+                <div>
+                  <dt className="text-xs text-muted-foreground">Категория</dt>
+                  <dd className="font-medium">
+                    {foundCategory.label} кг
+                    {foundCategory.isOpen && (
+                      <span className="ml-1 text-xs text-muted-foreground">(открытая)</span>
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted-foreground">Возрастная группа</dt>
+                  <dd className="font-medium">{foundCategory.ageGroup.name}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted-foreground">Дисциплина</dt>
+                  <dd className="font-medium">
+                    {foundCategory.discipline.displayName === "Traditional Pankration"
+                      ? "Традиционный панкратион"
+                      : foundCategory.discipline.displayName === "Classical Pankration"
+                        ? "Классический панкратион"
+                        : foundCategory.discipline.displayName}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted-foreground">Пол</dt>
+                  <dd className="font-medium">
+                    {foundCategory.gender === "MALE" ? "Мужской" : "Женский"}
+                  </dd>
+                </div>
+              </dl>
             </div>
           )}
 
@@ -832,6 +993,7 @@ export default function WeighingPage() {
                         </TableHead>
                         <TableHead>Имя</TableHead>
                         <TableHead>Email</TableHead>
+                        <TableHead>Документ</TableHead>
                         <TableHead>Дата регистрации</TableHead>
                         <TableHead>Оплата</TableHead>
                       </TableRow>
@@ -854,6 +1016,21 @@ export default function WeighingPage() {
                               {registration.user.name || "Без имени"}
                             </TableCell>
                             <TableCell>{registration.user.email}</TableCell>
+                            <TableCell>
+                              {idDocStatus[registration.user.id] === undefined ? (
+                                <span className="text-muted-foreground">Проверяется…</span>
+                              ) : idDocStatus[registration.user.id] ? (
+                                <span className="inline-flex items-center gap-1 font-medium text-green-600 dark:text-green-400">
+                                  <FileCheck2 className="h-4 w-4" />
+                                  Есть
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 font-medium text-red-600 dark:text-red-400">
+                                  <FileWarning className="h-4 w-4" />
+                                  Нет
+                                </span>
+                              )}
+                            </TableCell>
                             <TableCell>{formatDate(registration.createdAt)}</TableCell>
                             <TableCell>
                               {isPaid ? (
@@ -876,7 +1053,7 @@ export default function WeighingPage() {
             </>
           ) : (
             <p className="text-center text-gray-500 py-4">
-              Все зарегистрированные, не прошедшие взвешивание спортсмены будут отображаться здесь.
+              Все зарегистрированные, не прошедшие взвешивание спортсмены будут отображаться здесь. Спортсмен без документа, удостоверяющего личность, к взвешиванию не допускается.
             </p>
           )}
         </CardContent>
@@ -1154,25 +1331,41 @@ export default function WeighingPage() {
           </Button>
 
           {editFoundCategory && (
-            <div className="mt-4 p-4 bg-amber-50 dark:bg-amber-900/20 rounded-lg border border-amber-200 dark:border-amber-800">
-              <h3 className="font-semibold mb-2">Найдена весовая категория:</h3>
-              <p>
-                <strong>Категория:</strong> {editFoundCategory.label} кг
-                {editFoundCategory.isOpen && " (открытая)"}
+            <div className="mt-2 rounded-lg border border-amber-300/60 bg-amber-50/70 p-3 dark:border-amber-700/50 dark:bg-amber-900/20">
+              <p className="mb-2 text-sm font-semibold text-amber-900 dark:text-amber-200">
+                Найдена весовая категория
               </p>
-              <p>
-                <strong>Возрастная группа:</strong> {editFoundCategory.ageGroup.name}
-              </p>
-              <p>
-                <strong>Дисциплина:</strong> {editFoundCategory.discipline.displayName === "Traditional Pankration"
-                  ? "Традиционный панкратион"
-                  : editFoundCategory.discipline.displayName === "Classical Pankration"
-                    ? "Классический панкратион"
-                    : editFoundCategory.discipline.displayName}
-              </p>
-              <p>
-                <strong>Пол:</strong> {editFoundCategory.gender === "MALE" ? "Мужской" : "Женский"}
-              </p>
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
+                <div>
+                  <dt className="text-xs text-muted-foreground">Категория</dt>
+                  <dd className="font-medium">
+                    {editFoundCategory.label} кг
+                    {editFoundCategory.isOpen && (
+                      <span className="ml-1 text-xs text-muted-foreground">(открытая)</span>
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted-foreground">Возрастная группа</dt>
+                  <dd className="font-medium">{editFoundCategory.ageGroup.name}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted-foreground">Дисциплина</dt>
+                  <dd className="font-medium">
+                    {editFoundCategory.discipline.displayName === "Traditional Pankration"
+                      ? "Традиционный панкратион"
+                      : editFoundCategory.discipline.displayName === "Classical Pankration"
+                        ? "Классический панкратион"
+                        : editFoundCategory.discipline.displayName}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted-foreground">Пол</dt>
+                  <dd className="font-medium">
+                    {editFoundCategory.gender === "MALE" ? "Мужской" : "Женский"}
+                  </dd>
+                </div>
+              </dl>
             </div>
           )}
         </div>
@@ -1200,6 +1393,66 @@ export default function WeighingPage() {
         pending={deletingRegistration}
         variant="destructive"
         onConfirm={() => void handleDeleteRegistration()}
+      />
+
+      <ConfirmModal
+        open={!!blockedByDoc}
+        onOpenChange={(open) => {
+          if (!open) setBlockedByDoc(null);
+        }}
+        title="Спортсмен не допущен к взвешиванию"
+        cancelLabel="Закрыть"
+        confirmLabel="Понятно"
+        onConfirm={() => setBlockedByDoc(null)}
+        onCancel={() => setBlockedByDoc(null)}
+      >
+        <div className="space-y-2 text-sm text-muted-foreground">
+          <p className="flex items-start gap-2 text-foreground">
+            <Ban className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
+            У спортсмена{" "}
+            <span className="font-medium">
+              {blockedByDoc?.user.name || "Без имени"}
+            </span>{" "}
+            ({blockedByDoc?.user.email}) не загружен документ, удостоверяющий
+            личность.
+          </p>
+          <p>
+            Без документа спортсмен к взвешиванию не допускается. Попросите его
+            загрузить документ в личном кабинете (раздел «Документ,
+            удостоверяющий личность»), после чего обновите эту страницу.
+          </p>
+        </div>
+      </ConfirmModal>
+
+      <ConfirmModal
+        open={isConfirmWeighingOpen}
+        onOpenChange={setIsConfirmWeighingOpen}
+        title="Подтверждение взвешивания"
+        description="Используйте, если нужно разрешить формирование сеток до того, как взвешены все участники."
+        confirmLabel="Подтвердить"
+        onConfirm={handleConfirmWeighing}
+      >
+        <div className="space-y-2 text-sm text-muted-foreground">
+          <p className="text-foreground">
+            Вы подтверждаете, что взвешивание проведено и результаты
+            зафиксированы.
+          </p>
+          <p>
+            В сетки попадут только взвешенные спортсмены ({totalWeighed} из{" "}
+            {totalEventRegistrations}). Подтверждение можно отменить здесь же
+            на странице взвешивания, пока сетки не сформированы.
+          </p>
+        </div>
+      </ConfirmModal>
+
+      <ConfirmModal
+        open={isRevokeWeighingOpen}
+        onOpenChange={setIsRevokeWeighingOpen}
+        title="Отменить подтверждение взвешивания?"
+        description="Формирование сеток снова станет недоступным, пока все спортсмены не будут взвешены или подтверждение не будет выставлено заново."
+        confirmLabel="Отменить подтверждение"
+        onConfirm={handleRevokeWeighing}
+        variant="destructive"
       />
     </div>
   );

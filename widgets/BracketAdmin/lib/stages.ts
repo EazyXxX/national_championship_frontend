@@ -1,0 +1,227 @@
+import type { BracketDto, FightDto, MatDto, JudgeDto } from "@/entities/bracket";
+import type { EventDto } from "@/entities/event";
+
+export type StageId =
+  | "management"
+  | "weighing"
+  | "mats"
+  | "brackets"
+  | "fights"
+  | "finish";
+
+export type StageState = "done" | "available" | "blocked" | "locked";
+
+export type StageInfo = {
+  id: StageId;
+  number: number;
+  title: string;
+  description: string;
+  href: string;
+  state: StageState;
+  /** Human-readable requirement lines that are not satisfied yet. */
+  missing: string[];
+  /** Button label for the contextual CTA inside the card. */
+  ctaLabel: string;
+  /** When true, this stage can run in parallel with `parallelWith`. */
+  parallel?: boolean;
+  parallelWith?: StageId;
+  /** Marks this stage as the current focus of the workflow. */
+  isCurrent?: boolean;
+};
+
+export type AdminStageInput = {
+  event: EventDto | null;
+  mats: MatDto[];
+  eventJudges: JudgeDto[];
+  registrations: number;
+  weighed: number;
+  brackets: BracketDto[];
+  fights: FightDto[];
+  /** Emergency manual confirmation by the weigh-in supervisor. */
+  weighingConfirmed?: boolean;
+};
+
+export function hasJudgeOnAnyMat(mats: MatDto[]): boolean {
+  return mats.some((mat) => (mat.judges ?? []).length > 0);
+}
+
+export function allFightsCompleted(fights: FightDto[]): boolean {
+  return fights.length > 0 && fights.every((fight) => fight.status === "COMPLETED");
+}
+
+export function countCompletedFights(fights: FightDto[]): number {
+  return fights.filter((fight) => fight.status === "COMPLETED").length;
+}
+
+/** Brackets can be generated only after mats + judges on a mat + weigh-ins. */
+export function bracketPreconditions(input: AdminStageInput): string[] {
+  const missing: string[] = [];
+  if (input.mats.length === 0) {
+    missing.push("Сначала добавьте ковры в разделе «Управление соревнованием».");
+  }
+  if (!hasJudgeOnAnyMat(input.mats)) {
+    missing.push(
+      "Сначала назначьте судей на ковры в разделе «Распределение судей».",
+    );
+  }
+  if (input.weighed === 0 && !input.weighingConfirmed) {
+    missing.push("Сначала завершите взвешивание спортсменов.");
+  }
+  return missing;
+}
+
+export const WEIGHING_CONFIRM_KEY = (eventId: string) =>
+  `weighing_confirmed_${eventId}`;
+
+export function buildStages(input: AdminStageInput): StageInfo[] {
+  const eventId = input.event?.id ?? "";
+  const missingForBrackets = bracketPreconditions(input);
+  const bracketsReady = input.brackets.length > 0;
+
+  const totalFights = input.fights.length;
+  const completedFights = countCompletedFights(input.fights);
+
+  const isCancelled = Boolean(input.event?.cancelledAt);
+  const isFinished = Boolean(input.event?.isOver || input.event?.archivedAt);
+
+  const managementDone =
+    input.mats.length > 0 && input.eventJudges.length > 0 && hasJudgeOnAnyMat(input.mats);
+
+  const weighingStageDone =
+    (input.registrations > 0 && input.weighed >= input.registrations) ||
+    Boolean(input.weighingConfirmed);
+
+  const allFightsDone = totalFights > 0 && allFightsCompleted(input.fights);
+
+  /**
+   * state decision:
+   *  - cancelled → "locked"
+   *  - done      → "done"
+   *  - missing   → "blocked" (orange: action required)
+   *  - otherwise → "available" (blue: ready to act)
+   */
+  const state = (
+    done: boolean,
+    blocked: boolean,
+    cancelled = false,
+  ): StageState => {
+    if (cancelled) return "locked";
+    if (done) return "done";
+    if (blocked) return "blocked";
+    return "available";
+  };
+
+  const stages: StageInfo[] = [
+    {
+      id: "management",
+      number: 1,
+      title: "Управление",
+      description:
+        "Настройка основных параметров соревнования, добавление ковров и судей. Эти данные используются для организации и проведения боёв.",
+      href: `/admin/${eventId}/management`,
+      state: state(managementDone, false, isCancelled),
+      missing: [
+        ...(input.mats.length === 0 ? ["Сначала добавьте хотя бы один ковёр."] : []),
+        ...(input.eventJudges.length === 0
+          ? ["Сначала назначьте хотя бы одного судью."]
+          : []),
+      ],
+      ctaLabel: "Открыть настройки",
+      parallel: true,
+      parallelWith: "weighing",
+    },
+    {
+      id: "weighing",
+      number: 2,
+      title: "Взвешивание",
+      description:
+        "Проверка документов и данных спортсменов, а также фиксация результатов взвешивания. По результатам определяется весовая категория спортсмена.",
+      href: `/admin/${eventId}/weighing`,
+      state: state(weighingStageDone, false, isCancelled),
+      missing: input.weighingConfirmed
+        ? input.weighed < input.registrations
+          ? [
+              `Взвешивание подтверждено вручную. В сетки попадут ${input.weighed} из ${input.registrations} взвешенных.`,
+            ]
+          : []
+        : input.registrations === 0
+          ? ["Нет зарегистрированных участников."]
+            : input.weighed === 0
+              ? ["Взвешивание не проводилось."]
+              : input.weighed < input.registrations
+                ? [`Взвешивание не завершено: ${input.weighed} из ${input.registrations} спортсменов.`]
+                : [],
+      ctaLabel: "К взвешиванию",
+      parallel: true,
+      parallelWith: "management",
+    },
+    {
+      id: "mats",
+      number: 3,
+      title: "Распределение судей",
+      description:
+        "Назначение судей на ковры для проведения боёв. Распределение можно изменять в процессе соревнования.",
+      href: `/admin/${eventId}/mats`,
+      state: state(hasJudgeOnAnyMat(input.mats), false, isCancelled),
+      missing: hasJudgeOnAnyMat(input.mats)
+        ? []
+        : ["Сначала назначьте хотя бы одного судью на ковёр."],
+      ctaLabel: "Назначить судей",
+    },
+    {
+      id: "brackets",
+      number: 4,
+      title: "Сетки",
+      description:
+        "Формирование сеток на основе взвешивания и характеристик спортсменов. Распределение по сеткам выполняется автоматически.",
+      href: `/admin/${eventId}/brackets`,
+      state: state(bracketsReady, missingForBrackets.length > 0, isCancelled),
+      missing: missingForBrackets,
+      ctaLabel: bracketsReady ? "Просмотреть сетки" : "Сформировать сетки",
+    },
+    {
+      id: "fights",
+      number: 5,
+      title: "Бои",
+      description:
+        "Проведение боёв в соответствии со сформированными турнирными сетками. Бои могут проходить одновременно на нескольких коврах.",
+      href: `/admin/${eventId}/mats`,
+      state: state(allFightsDone, !bracketsReady, isCancelled),
+      missing: !bracketsReady
+        ? ["Сначала сформируйте турнирные сетки."]
+        : [],
+      ctaLabel: "К коврам",
+    },
+    {
+      id: "finish",
+      number: 6,
+      title: "Завершение",
+      description:
+        "Завершение соревнования после окончания всех боёв и фиксация итоговых результатов. После завершения внесение изменений недоступно.",
+      href: `/admin/${eventId}`,
+      state: state(
+        isFinished,
+        !isFinished && (!bracketsReady || !allFightsDone),
+        isCancelled,
+      ),
+      missing: isFinished
+        ? []
+        : !bracketsReady
+          ? ["Сначала сформируйте турнирные сетки."]
+          : !allFightsDone
+            ? [`Завершены бои: ${completedFights} из ${totalFights}.`]
+            : [],
+      ctaLabel: "Завершить соревнование",
+    },
+  ];
+
+  // Mark the current focus stage: first available, otherwise first blocked.
+  const currentIndex = stages.findIndex(
+    (s) => s.state === "available" || s.state === "blocked",
+  );
+  if (currentIndex >= 0 && !isCancelled && !isFinished) {
+    stages[currentIndex] = { ...stages[currentIndex], isCurrent: true };
+  }
+
+  return stages;
+}

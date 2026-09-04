@@ -43,6 +43,8 @@ export type EventDto = {
   canCancel?: boolean;
   /** True when tournament brackets already exist. */
   hasBrackets?: boolean;
+  /** Weigh-in manually confirmed by the supervisor (backend-persisted). */
+  weighingConfirmed?: boolean;
   userId: string;
   createdBy?: { id: string; email?: string; name?: string | null } | null;
   createdAt: string;

@@ -1,1 +1,2 @@
-export { default as BracketAdmin } from "./ui/BracketAdmin";
+export { default as BracketsBoard } from "./ui/BracketsBoard";
+export { default as EventAdminOverview } from "./ui/EventAdminOverview";

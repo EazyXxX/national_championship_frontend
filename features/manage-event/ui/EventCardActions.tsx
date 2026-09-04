@@ -53,6 +53,8 @@ type EventCardActionsProps = {
   variant?: "menu" | "toolbar" | "sheet";
   /** Required for sheet: link to admin panel. */
   adminHref?: string;
+  /** Optional label override for the admin link. */
+  adminLabel?: string;
 };
 
 const toolbarBtnClass = "h-11 w-full border-0 shadow-none sm:h-8 sm:w-auto";
@@ -65,6 +67,7 @@ export function EventCardActions({
   onChanged,
   variant = "menu",
   adminHref,
+  adminLabel = "Администрировать",
 }: EventCardActionsProps) {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isArchiveModalOpen, setIsArchiveModalOpen] = useState(false);
@@ -205,7 +208,7 @@ export function EventCardActions({
             >
               <Link href={adminHref}>
                 <Scale className="h-4 w-4" />
-                Администрировать
+                {adminLabel}
               </Link>
             </Button>
           ) : null}

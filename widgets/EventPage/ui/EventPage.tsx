@@ -112,6 +112,8 @@ const Event = () => {
   });
 
   const emailUnverified = me?.emailVerified === false;
+  const isEventCancelled = Boolean(event?.cancelledAt);
+  const isEventFinished = Boolean(event?.isOver || event?.archivedAt);
 
   const participantsCount = canManageEvent
     ? (managerParticipantsData?.length ?? 0)
@@ -419,17 +421,28 @@ const Event = () => {
           </div>
 
           <div className="flex w-full flex-col justify-center p-4 sm:p-6 lg:p-8">
-            {isAuth && canManageEvent ? (
+            {isAuth && canManageEvent && !isEventCancelled ? (
               <div className="mb-5">
                 {isDesktop ? (
                   <div className="flex w-full flex-row flex-wrap items-center gap-2">
                     <Button
                       asChild
                       className="h-8 bg-[var(--main-blue)] text-white hover:bg-[var(--secondary-blue)] dark:text-white"
+                      title={
+                        isEventFinished
+                          ? "Просмотр этапов и награждения завершённого соревнования"
+                          : undefined
+                      }
                     >
-                      <Link href={`/admin/${id}`}>
+                      <Link
+                        href={
+                          isEventFinished
+                            ? `/admin/${id}/awards`
+                            : `/admin/${id}`
+                        }
+                      >
                         <Scale className="h-4 w-4" />
-                        Администрировать
+                        {isEventFinished ? "Награждение и итоги" : "Администрировать"}
                       </Link>
                     </Button>
                     <EventCardActions
@@ -441,7 +454,12 @@ const Event = () => {
                 ) : (
                   <EventCardActions
                     variant="sheet"
-                    adminHref={`/admin/${id}`}
+                    adminHref={
+                      isEventFinished
+                        ? `/admin/${id}/awards`
+                        : `/admin/${id}`
+                    }
+                    adminLabel={isEventFinished ? "Награждение и итоги" : "Администрировать"}
                     event={manageEventProps}
                     onChanged={() => void handleManageChanged()}
                   />
