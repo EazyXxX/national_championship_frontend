@@ -2,24 +2,23 @@
 
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { notify } from "@/shared/ui/notify";
-import { Plus, Edit, Trash2, Users, Settings } from "lucide-react";
+import { Plus, Users, Settings, Lock } from "lucide-react";
 import { Loader } from "@/shared/ui/loader";
 import { Modal, ModalActions } from "@/shared/ui/modal";
-import { Checkbox } from "@/shared/ui/checkbox";
-import { useMe } from "@/entities/user";
+import { BackToStagesLink } from "@/shared/ui/back-to-stages-link";
+import { canAccessEventAdmin, useMe } from "@/entities/user";
 import { useAsyncResource } from "@/shared/hooks/useAsyncResource";
 import { useEvent } from "@/entities/event";
 import {
-  assignJudgeToMat,
   createMat,
   deleteMat,
-  removeJudgeFromMat,
   updateMat,
   assignJudgeToEvent,
   getJudges,
@@ -28,6 +27,8 @@ import {
   useMatsByEvent,
   type MatDto,
   type JudgeDto,
+  JudgeNameBadge,
+  JudgeSelectChips,
 } from "@/entities/bracket";
 import { ApiError } from "@/shared/api/http";
 
@@ -73,18 +74,9 @@ export default function ManagementPage() {
   const [judgesEventDialogOpen, setJudgesEventDialogOpen] = useState(false);
   const [selectedEventJudges, setSelectedEventJudges] = useState<string[]>([]);
 
-  const [judgesMatDialogOpen, setJudgesMatDialogOpen] = useState(false);
-  const [selectedMat, setSelectedMat] = useState<Mat | null>(null);
-  const [selectedMatJudges, setSelectedMatJudges] = useState<string[]>([]);
-
   useEffect(() => {
     if (!meLoading && !eventLoading && me && eventData) {
-      const user = me;
-      const isAdmin = user.isAdmin || user.isSuperAdmin;
-      const isCreator =
-        eventData.createdBy?.id === user.id || eventData.userId === user.id;
-
-      if (!isAdmin && !isCreator) {
+      if (!canAccessEventAdmin(me, eventData)) {
         notify.error(
           "Доступ запрещен. Требуются права администратора или создателя события.",
         );
@@ -98,14 +90,6 @@ export default function ManagementPage() {
       setSelectedEventJudges(eventJudgesData.map((j) => j.id));
     }
   }, [judgesEventDialogOpen, eventJudgesData]);
-
-  useEffect(() => {
-    if (judgesMatDialogOpen && selectedMat) {
-      setSelectedMatJudges(
-        (selectedMat.judges ?? []).map((j) => j.judge.id),
-      );
-    }
-  }, [judgesMatDialogOpen, selectedMat]);
 
   const handleCreateMat = async () => {
     try {
@@ -181,39 +165,7 @@ export default function ManagementPage() {
     }
   };
 
-  const handleAssignJudgesToMat = async () => {
-    if (!selectedMat) return;
-    try {
-      const currentMatJudges = (selectedMat.judges ?? []).map((j) => j.judge.id);
-
-      for (const judgeId of selectedMatJudges) {
-        if (!currentMatJudges.includes(judgeId)) {
-          await assignJudgeToMat(selectedMat.id, judgeId);
-        }
-      }
-
-      for (const judgeId of currentMatJudges) {
-        if (!selectedMatJudges.includes(judgeId)) {
-          await removeJudgeFromMat(selectedMat.id, judgeId);
-        }
-      }
-
-      notify.success("Судьи назначены на ковёр");
-      setJudgesMatDialogOpen(false);
-      setSelectedMat(null);
-      await refetchMats();
-    } catch (error: unknown) {
-      notify.error(getErrorMessage(error) || "Ошибка при назначении судей");
-    }
-  };
-
-  const openMatJudgesDialog = (mat: Mat) => {
-    setSelectedMat(mat);
-    setSelectedMatJudges((mat.judges ?? []).map((j) => j.judge.id));
-    setJudgesMatDialogOpen(true);
-  };
-
-  if (meLoading || matsLoading || judgesLoading || eventJudgesLoading) {
+  if (meLoading || eventLoading || matsLoading || judgesLoading || eventJudgesLoading) {
     return (
       <div className="flex min-h-[40vh] items-center justify-center">
         <Loader size="lg" label="Загрузка..." />
@@ -224,24 +176,50 @@ export default function ManagementPage() {
   const mats: Mat[] = matsData || [];
   const allJudges: Judge[] = (judgesData || []).filter((j) => j.isActive);
   const eventJudges: Judge[] = eventJudgesData || [];
+  const setupLocked = Boolean(eventData?.hasBrackets || eventData?.isOver);
+
+  const judgeFio = (judge: Judge) =>
+    [judge.lastName, judge.firstName, judge.middleName].filter(Boolean).join(" ");
 
   return (
     <div>
       <div className="mb-6">
-        <h1 className="text-3xl font-bold mb-2">Управление соревнованием</h1>
-        <p className="text-gray-600 dark:text-gray-400">
-          Назначение судей на соревнование, управление коврами и назначение судей на ковры
+        <h1 className="text-2xl font-bold sm:text-3xl">Управление соревнованием</h1>
+        <BackToStagesLink eventId={eventId} />
+        <p className="mt-2 text-muted-foreground">
+          Ковры и состав судей соревнования. Назначить судей на конкретный
+          ковёр можно в{" "}
+          <Link
+            href={`/admin/${eventId}/mats`}
+            className="text-[var(--main-blue)] underline-offset-2 hover:underline"
+          >
+            разделе «Судьи»
+          </Link>
+          .
         </p>
+        {setupLocked ? (
+          <p className="mt-2 flex items-start gap-1.5 text-sm text-amber-700 dark:text-amber-300">
+            <Lock className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>
+              Сетки уже сформированы — состав судей и ковры менять нельзя.
+            </span>
+          </p>
+        ) : null}
       </div>
 
       <Card className="mb-6">
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <CardTitle className="flex items-center gap-2">
               <Users className="h-5 w-5" />
               Судьи на соревновании
             </CardTitle>
-            <Button variant="headerButtonBoth" onClick={() => setJudgesEventDialogOpen(true)}>
+            <Button
+              variant="headerButtonBoth"
+              className="w-full sm:w-auto"
+              disabled={setupLocked}
+              onClick={() => setJudgesEventDialogOpen(true)}
+            >
               <Plus className="h-4 w-4 mr-2" />
               Назначить судей
             </Button>
@@ -249,18 +227,15 @@ export default function ManagementPage() {
         </CardHeader>
         <CardContent>
           {eventJudges.length === 0 ? (
-            <p className="text-gray-500 dark:text-gray-400">
+            <p className="text-muted-foreground">
               Судьи не назначены на это соревнование
             </p>
           ) : (
             <div className="flex flex-wrap gap-2">
               {eventJudges.map((judge) => (
-                <div
-                  key={judge.id}
-                  className="px-3 py-1 bg-blue-100 dark:bg-blue-900 rounded-full text-sm"
-                >
-                  {judge.lastName} {judge.firstName} {judge.middleName || ""}
-                </div>
+                <JudgeNameBadge key={judge.id}>
+                  {judgeFio(judge)}
+                </JudgeNameBadge>
               ))}
             </div>
           )}
@@ -269,13 +244,15 @@ export default function ManagementPage() {
 
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <CardTitle className="flex items-center gap-2">
               <Settings className="h-5 w-5" />
               Ковры
             </CardTitle>
             <Button
               variant="headerButtonBoth"
+              className="w-full sm:w-auto"
+              disabled={setupLocked}
               onClick={() => {
                 setEditingMat(null);
                 setMatFormData({ name: "", number: mats.length + 1 });
@@ -289,60 +266,144 @@ export default function ManagementPage() {
         </CardHeader>
         <CardContent>
           {mats.length === 0 ? (
-            <p className="text-gray-500 dark:text-gray-400">
+            <p className="text-muted-foreground">
               Ковры не созданы. Создайте хотя бы один ковёр перед формированием сеток.
             </p>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Номер</TableHead>
-                  <TableHead>Название</TableHead>
-                  <TableHead>Судьи</TableHead>
-                  <TableHead>Действия</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {mats.map((mat) => (
-                  <TableRow key={mat.id}>
-                    <TableCell>{mat.number}</TableCell>
-                    <TableCell>{mat.name}</TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm text-gray-600 dark:text-gray-400">
-                          {(mat.judges ?? []).length} судей
-                        </span>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => openMatJudgesDialog(mat)}
-                        >
-                          <Users className="h-4 w-4" />
-                        </Button>
+            <>
+              <ul className="space-y-3 md:hidden">
+                {mats.map((mat) => {
+                  const assignments = mat.judges ?? [];
+                  return (
+                    <li key={mat.id} className="rounded-lg border p-3">
+                      <p className="font-medium">
+                        №{mat.number} · {mat.name}
+                      </p>
+                      <div className="mt-2">
+                        {assignments.length > 0 ? (
+                          <div className="flex flex-wrap gap-1.5">
+                            {assignments.map((assignment) => {
+                              const name = [
+                                assignment.judge.lastName,
+                                assignment.judge.firstName,
+                              ]
+                                .filter(Boolean)
+                                .join(" ");
+                              if (!name) return null;
+                              return (
+                                <JudgeNameBadge key={assignment.judge.id}>
+                                  {name}
+                                </JudgeNameBadge>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <span className="text-sm text-amber-700 dark:text-amber-300">
+                            Не назначены
+                          </span>
+                        )}
                       </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex gap-2">
+                      <div className="mt-3 grid grid-cols-2 gap-2">
                         <Button
-                          variant="ghost"
+                          type="button"
+                          variant="outline"
                           size="sm"
+                          disabled={setupLocked}
                           onClick={() => handleEditMat(mat)}
                         >
-                          <Edit className="h-4 w-4" />
+                          Изменить
                         </Button>
                         <Button
-                          variant="ghost"
+                          type="button"
+                          variant="destructive"
                           size="sm"
+                          disabled={setupLocked}
                           onClick={() => handleDeleteMat(mat.id)}
                         >
-                          <Trash2 className="h-4 w-4 text-red-500" />
+                          Удалить
                         </Button>
                       </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="hidden md:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-[72px]">№</TableHead>
+                      <TableHead>Название</TableHead>
+                      <TableHead>Судьи</TableHead>
+                      <TableHead className="text-right">Действия</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {mats.map((mat) => {
+                      const judgeNames = (mat.judges ?? [])
+                        .map((assignment) =>
+                          [assignment.judge.lastName, assignment.judge.firstName]
+                            .filter(Boolean)
+                            .join(" "),
+                        )
+                        .filter(Boolean);
+
+                      return (
+                        <TableRow key={mat.id}>
+                          <TableCell className="font-medium">{mat.number}</TableCell>
+                          <TableCell>{mat.name}</TableCell>
+                          <TableCell>
+                            {judgeNames.length > 0 ? (
+                              <div className="flex flex-wrap gap-1.5">
+                                {(mat.judges ?? []).map((assignment) => {
+                                  const name = [
+                                    assignment.judge.lastName,
+                                    assignment.judge.firstName,
+                                  ]
+                                    .filter(Boolean)
+                                    .join(" ");
+                                  if (!name) return null;
+                                  return (
+                                    <JudgeNameBadge key={assignment.judge.id}>
+                                      {name}
+                                    </JudgeNameBadge>
+                                  );
+                                })}
+                              </div>
+                            ) : (
+                              <span className="text-sm text-amber-700 dark:text-amber-300">
+                                Не назначены
+                              </span>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <div className="flex justify-end gap-2">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={setupLocked}
+                                onClick={() => handleEditMat(mat)}
+                              >
+                                Изменить
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="destructive"
+                                size="sm"
+                                disabled={setupLocked}
+                                onClick={() => handleDeleteMat(mat.id)}
+                              >
+                                Удалить
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>
@@ -350,34 +411,35 @@ export default function ManagementPage() {
       <Modal
         open={matDialogOpen}
         onOpenChange={setMatDialogOpen}
-        title={editingMat ? "Редактировать ковёр" : "Создать ковёр"}
+        title={editingMat ? "Редактировать ковёр" : "Добавить ковёр"}
         description={
           editingMat
-            ? "Измените данные ковра"
-            : "Создайте новый ковёр для соревнования"
+            ? "Измените название или номер ковра"
+            : "Укажите название и номер. Судей на ковёр назначают в разделе «Судьи»."
         }
+        contentClassName="max-w-md"
         footer={
           <ModalActions
-            confirmLabel={editingMat ? "Сохранить" : "Создать"}
+            confirmLabel={editingMat ? "Сохранить" : "Добавить"}
             onCancel={() => setMatDialogOpen(false)}
             onConfirm={editingMat ? handleUpdateMat : handleCreateMat}
           />
         }
       >
-        <div className="space-y-4 py-4">
-          <div>
-            <Label htmlFor="mat-name">Название ковра</Label>
+        <div className="grid gap-4 py-2 sm:grid-cols-[1fr_7rem]">
+          <div className="space-y-1.5">
+            <Label htmlFor="mat-name">Название</Label>
             <Input
               id="mat-name"
               value={matFormData.name}
               onChange={(e) =>
                 setMatFormData({ ...matFormData, name: e.target.value })
               }
-              placeholder="Например: Ковёр 1"
+              placeholder="Ковёр 1"
             />
           </div>
-          <div>
-            <Label htmlFor="mat-number">Номер ковра</Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="mat-number">Номер</Label>
             <Input
               id="mat-number"
               type="number"
@@ -398,8 +460,8 @@ export default function ManagementPage() {
         open={judgesEventDialogOpen}
         onOpenChange={setJudgesEventDialogOpen}
         title="Назначить судей на соревнование"
-        description="Выберите судей, которые будут судить это соревнование"
-        contentClassName="max-w-2xl"
+        description="Выбранные судьи появятся в списке соревнования. На ковры их назначают отдельно."
+        contentClassName="max-w-md"
         footer={
           <ModalActions
             confirmLabel="Сохранить"
@@ -408,80 +470,22 @@ export default function ManagementPage() {
           />
         }
       >
-        <div className="space-y-2 py-4 max-h-[400px] overflow-y-auto">
+        <div className="max-h-[360px] overflow-y-auto py-1">
           {allJudges.length === 0 ? (
-            <p className="text-gray-500">Нет доступных судей</p>
+            <p className="text-sm text-muted-foreground">Нет доступных судей</p>
           ) : (
-            allJudges.map((judge) => (
-              <div key={judge.id} className="flex items-center space-x-2">
-                <Checkbox
-                  id={`judge-${judge.id}`}
-                  checked={selectedEventJudges.includes(judge.id)}
-                  onCheckedChange={(checked) => {
-                    if (checked) {
-                      setSelectedEventJudges([...selectedEventJudges, judge.id]);
-                    } else {
-                      setSelectedEventJudges(
-                        selectedEventJudges.filter((id) => id !== judge.id),
-                      );
-                    }
-                  }}
-                />
-                <Label
-                  htmlFor={`judge-${judge.id}`}
-                  className="flex-1 cursor-pointer"
-                >
-                  {judge.lastName} {judge.firstName} {judge.middleName || ""}
-                </Label>
-              </div>
-            ))
-          )}
-        </div>
-      </Modal>
-
-      <Modal
-        open={judgesMatDialogOpen}
-        onOpenChange={setJudgesMatDialogOpen}
-        title={`Назначить судей на ковёр "${selectedMat?.name}"`}
-        description="Выберите судей из числа назначенных на соревнование"
-        contentClassName="max-w-2xl"
-        footer={
-          <ModalActions
-            confirmLabel="Сохранить"
-            onCancel={() => setJudgesMatDialogOpen(false)}
-            onConfirm={handleAssignJudgesToMat}
-          />
-        }
-      >
-        <div className="space-y-2 py-4 max-h-[400px] overflow-y-auto">
-          {eventJudges.length === 0 ? (
-            <p className="text-gray-500">
-              Сначала назначьте судей на соревнование
-            </p>
-          ) : (
-            eventJudges.map((judge) => (
-              <div key={judge.id} className="flex items-center space-x-2">
-                <Checkbox
-                  id={`mat-judge-${judge.id}`}
-                  checked={selectedMatJudges.includes(judge.id)}
-                  onCheckedChange={(checked) => {
-                    if (checked) {
-                      setSelectedMatJudges([...selectedMatJudges, judge.id]);
-                    } else {
-                      setSelectedMatJudges(
-                        selectedMatJudges.filter((id) => id !== judge.id),
-                      );
-                    }
-                  }}
-                />
-                <Label
-                  htmlFor={`mat-judge-${judge.id}`}
-                  className="flex-1 cursor-pointer"
-                >
-                  {judge.lastName} {judge.firstName} {judge.middleName || ""}
-                </Label>
-              </div>
-            ))
+            <JudgeSelectChips
+              judges={allJudges}
+              selectedIds={selectedEventJudges}
+              onToggle={(id) => {
+                setSelectedEventJudges((current) =>
+                  current.includes(id)
+                    ? current.filter((judgeId) => judgeId !== id)
+                    : [...current, id],
+                );
+              }}
+              nameOf={judgeFio}
+            />
           )}
         </div>
       </Modal>

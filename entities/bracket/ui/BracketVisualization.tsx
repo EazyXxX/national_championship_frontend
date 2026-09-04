@@ -83,20 +83,20 @@ export function CompactBracket({
 
   return (
     <div className="overflow-x-auto pb-2">
-      <div className="flex min-w-max items-stretch">
+      <div className="flex w-full min-w-[min(100%,36rem)] items-stretch">
         {Array.from({ length: totalRounds }, (_, i) => i + 1).map((round, idx) => {
           const roundFights = fightsByRound.get(round) ?? [];
           const isFinal = round === totalRounds;
 
           return (
-            <div key={round} className="flex items-stretch">
+            <div key={round} className="flex min-w-0 flex-1 items-stretch">
               {idx > 0 ? (
-                <div className="relative w-6 shrink-0 self-stretch" aria-hidden>
+                <div className="relative w-4 shrink-0 self-stretch sm:w-6" aria-hidden>
                   <div className="absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-border" />
                 </div>
               ) : null}
 
-              <div className="min-w-[220px]">
+              <div className="min-w-[9.5rem] flex-1 sm:min-w-[11rem]">
                 <div className="mb-2 text-center text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   {isFinal ? 'Финал' : roundLabel(round, totalRounds)}
                 </div>
@@ -168,7 +168,11 @@ export function CompactBracket({
   );
 }
 
-export function BracketVisualization({ bracket, onFightClick, compact }: BracketVisualizationProps) {
+export function BracketVisualization({
+  bracket,
+  onFightClick,
+  compact = true,
+}: BracketVisualizationProps) {
   if (compact) {
     return <CompactBracket bracket={bracket} onFightClick={onFightClick} />;
   }

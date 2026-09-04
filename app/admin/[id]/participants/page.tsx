@@ -1,10 +1,5 @@
+import { EventParticipants } from "@/widgets/EventParticipants";
+
 export default function ParticipantsPage() {
-  return (
-    <div>
-      <h1 className="text-3xl font-bold mb-6">Участники</h1>
-      <p className="text-gray-600 dark:text-gray-400">
-        Здесь будет управление участниками события
-      </p>
-    </div>
-  );
+  return <EventParticipants />;
 }

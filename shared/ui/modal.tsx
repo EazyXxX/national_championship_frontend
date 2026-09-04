@@ -16,7 +16,7 @@ import {
 } from "@/shared/ui/dialog";
 
 export interface ModalProps {
-  title: string;
+  title: ReactNode;
   children?: ReactNode;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;

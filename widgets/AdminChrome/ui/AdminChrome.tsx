@@ -2,53 +2,35 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useParams, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { ThemeToggle } from "@/features/theme";
 import { AuthButton } from "@/features/auth";
 import { useAuthStore } from "@/shared/lib/auth";
 import { useAuthReady, usePermissionsStore } from "@/entities/user";
 import MainNavigation from "@/widgets/Header/ui/MainNavigation";
-import MobileMenu from "@/widgets/Header/ui/MobileMenu";
 import {
   getHeaderNavItems,
   headerNavHasExtras,
   type HeaderNavItem,
 } from "@/widgets/Header/lib/headerNavItems";
 import Footer from "@/widgets/Footer";
-import { AdminSidebarNav, AdminSidebarHeader } from "@/widgets/AdminSidebar";
-import { PAGE_SHELL_CLASS } from "@/shared/config/layout";
-import { Button } from "@/shared/ui/button";
-import { Menu, X } from "lucide-react";
 import {
-  Dialog,
-  DialogClose,
-  DialogOverlay,
-  DialogPortal,
-  DialogTitle,
-  DialogTrigger,
-} from "@/shared/ui/dialog";
-import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { useDrawerDragDismiss } from "@/shared/hooks/useDrawerDragDismiss";
-import { useState } from "react";
-import { cn } from "@/shared/lib/utils";
+  AdminSidebarNav,
+  AdminSidebarHeader,
+  AdminMobileNav,
+} from "@/widgets/AdminSidebar";
+import { PAGE_SHELL_CLASS } from "@/shared/config/layout";
 
 export default function AdminLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const params = useParams();
-  const eventId = params?.id as string;
   const searchParams = useSearchParams();
   const isFullscreen = searchParams?.get("fullscreen") === "1";
   const { isAuthorized } = useAuthStore();
   const { isJudge, isAdmin, isSuperAdmin } = usePermissionsStore();
   const ready = useAuthReady();
-  const [navOpen, setNavOpen] = useState(false);
-  const drag = useDrawerDragDismiss({
-    enabled: navOpen,
-    onDismiss: () => setNavOpen(false),
-  });
 
   const navItems: HeaderNavItem[] = ready
     ? getHeaderNavItems({
@@ -105,8 +87,8 @@ export default function AdminLayout({
       <div
         className={`min-h-dvh bg-gray-50 dark:bg-zinc-900 ${PAGE_SHELL_CLASS}`}
       >
-        <div className="grid gap-6 xl:grid-cols-[16rem_minmax(0,1fr)]">
-          <aside className="hidden xl:block">
+        <div className="grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
+          <aside className="hidden lg:block">
             <div className="sticky top-6">
               <AdminSidebarHeader />
               <div className="h-px bg-foreground/10" />
@@ -116,74 +98,7 @@ export default function AdminLayout({
             </div>
           </aside>
           <main className="min-w-0">
-            <div className="mb-4 xl:hidden">
-              <Dialog open={navOpen} onOpenChange={setNavOpen}>
-                <DialogTrigger asChild>
-                  <Button
-                    variant="sameOutline"
-                    size="sm"
-                    className="gap-1.5"
-                    aria-label="Разделы панели"
-                  >
-                    <Menu className="size-4" />
-                    <span>Разделы</span>
-                  </Button>
-                </DialogTrigger>
-                <DialogPortal>
-                  <DialogOverlay
-                    className={cn(
-                      "bg-black/50 dark:bg-black/70 data-[state=open]:duration-300 data-[state=closed]:duration-300",
-                      drag.isClosing &&
-                        "data-[state=closed]:!animate-none data-[state=closed]:!duration-0 data-[state=closed]:!fade-out-0",
-                    )}
-                    style={drag.overlayStyle}
-                  />
-                  <DialogPrimitive.Content
-                    ref={drag.panelRef}
-                    aria-describedby={undefined}
-                    onPointerDown={drag.onPointerDown}
-                    onOpenAutoFocus={(event) => event.preventDefault()}
-                    onCloseAutoFocus={(event) => event.preventDefault()}
-                    style={drag.sheetStyle}
-                    className={cn(
-                      "fixed inset-y-0 left-0 z-50 flex w-[min(18rem,86vw)] flex-col overflow-hidden outline-none touch-pan-y",
-                      "rounded-r-2xl border-r border-white/15",
-                      "bg-card text-foreground shadow-[12px_0_32px_rgba(0,0,0,0.28)]",
-                      "pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]",
-                      "data-[state=open]:animate-in data-[state=closed]:animate-out",
-                      "data-[state=open]:slide-in-from-left data-[state=closed]:slide-out-to-left",
-                      "data-[state=open]:duration-300 data-[state=closed]:duration-300",
-                      drag.isDragging &&
-                        "!animate-none !duration-0 !transition-none touch-none",
-                      drag.isClosing &&
-                        "pointer-events-none !animate-none data-[state=closed]:!animate-none data-[state=closed]:!duration-0 data-[state=closed]:!fade-out-0 data-[state=closed]:!slide-out-to-left-0",
-                    )}
-                  >
-                    <div className="flex shrink-0 items-center justify-between gap-3 px-3 py-3">
-                      <DialogTitle className="text-sm font-semibold">
-                        Разделы панели
-                      </DialogTitle>
-                      <DialogClose asChild>
-                        <Button
-                          variant="sameOutline"
-                          size="icon"
-                          className="size-8"
-                          aria-label="Закрыть"
-                        >
-                          <X className="size-[1.1rem]" />
-                        </Button>
-                      </DialogClose>
-                    </div>
-                    <div className="h-px bg-foreground/10" />
-                    <AdminSidebarHeader />
-                    <div className="h-px bg-foreground/10" />
-                    <div className="flex-1 overflow-y-auto p-2">
-                      <AdminSidebarNav onNavigate={() => setNavOpen(false)} />
-                    </div>
-                  </DialogPrimitive.Content>
-                </DialogPortal>
-              </Dialog>
-            </div>
+            <AdminMobileNav />
             {children}
           </main>
         </div>

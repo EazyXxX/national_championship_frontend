@@ -45,6 +45,34 @@ export function hasJudgeOnAnyMat(mats: MatDto[]): boolean {
   return mats.some((mat) => (mat.judges ?? []).length > 0);
 }
 
+export type BracketCheckItem = {
+  label: string;
+  done: boolean;
+};
+
+/** Visual checklist for the brackets page: both completed and remaining steps. */
+  export function bracketCheckItems(input: AdminStageInput): BracketCheckItem[] {
+    const allWeighed =
+      input.registrations > 0 && input.weighed >= input.registrations;
+    return [
+      {
+        label: "Добавьте ковры в разделе «Управление».",
+        done: input.mats.length > 0,
+      },
+      {
+        label: "Назначьте судей на ковры в разделе «Судьи».",
+        done: hasJudgeOnAnyMat(input.mats),
+      },
+      {
+        label:
+          input.weighingConfirmed && input.weighed === 0
+            ? "Взвешивание подтверждено вручную."
+            : "Завершите взвешивание спортсменов.",
+        done: allWeighed || Boolean(input.weighingConfirmed),
+      },
+    ];
+  }
+
 export function allFightsCompleted(fights: FightDto[]): boolean {
   return fights.length > 0 && fights.every((fight) => fight.status === "COMPLETED");
 }
@@ -55,19 +83,9 @@ export function countCompletedFights(fights: FightDto[]): number {
 
 /** Brackets can be generated only after mats + judges on a mat + weigh-ins. */
 export function bracketPreconditions(input: AdminStageInput): string[] {
-  const missing: string[] = [];
-  if (input.mats.length === 0) {
-    missing.push("Сначала добавьте ковры в разделе «Управление».");
-  }
-  if (!hasJudgeOnAnyMat(input.mats)) {
-    missing.push(
-      "Сначала назначьте судей на ковры в разделе «Судьи».",
-    );
-  }
-  if (input.weighed === 0 && !input.weighingConfirmed) {
-    missing.push("Сначала завершите взвешивание спортсменов.");
-  }
-  return missing;
+  return bracketCheckItems(input)
+    .filter((item) => !item.done)
+    .map((item) => `Сначала ${item.label.charAt(0).toLowerCase()}${item.label.slice(1)}`);
 }
 
 export const WEIGHING_CONFIRM_KEY = (eventId: string) =>
@@ -84,8 +102,9 @@ export function buildStages(input: AdminStageInput): StageInfo[] {
   const isCancelled = Boolean(input.event?.cancelledAt);
   const isFinished = Boolean(input.event?.isOver || input.event?.archivedAt);
 
+  const judgesOnMats = hasJudgeOnAnyMat(input.mats);
   const managementDone =
-    input.mats.length > 0 && input.eventJudges.length > 0 && hasJudgeOnAnyMat(input.mats);
+    input.mats.length > 0 && input.eventJudges.length > 0;
 
   const weighingStageDone =
     (input.registrations > 0 && input.weighed >= input.registrations) ||
@@ -121,9 +140,11 @@ export function buildStages(input: AdminStageInput): StageInfo[] {
       href: `/admin/${eventId}/management`,
       state: state(managementDone, false, isCancelled),
       missing: [
-        ...(input.mats.length === 0 ? ["Сначала добавьте хотя бы один ковёр."] : []),
+        ...(input.mats.length === 0
+          ? ["Сначала добавьте хотя бы один ковёр."]
+          : []),
         ...(input.eventJudges.length === 0
-          ? ["Сначала назначьте хотя бы одного судью."]
+          ? ["Сначала назначьте хотя бы одного судью на соревнование."]
           : []),
       ],
       ctaLabel: "Открыть настройки",
@@ -163,7 +184,7 @@ export function buildStages(input: AdminStageInput): StageInfo[] {
         "Назначение судей на ковры для проведения боёв. Распределение можно изменять в процессе соревнования.",
       href: `/admin/${eventId}/mats`,
       state: state(
-        hasJudgeOnAnyMat(input.mats),
+        judgesOnMats,
         input.mats.length === 0 || input.eventJudges.length === 0,
         isCancelled,
       ),
@@ -172,7 +193,9 @@ export function buildStages(input: AdminStageInput): StageInfo[] {
           ? ["Сначала добавьте ковры в разделе «Управление»."]
           : input.eventJudges.length === 0
             ? ["Сначала добавьте судей в разделе «Управление»."]
-            : [],
+            : !judgesOnMats
+              ? ["Назначьте хотя бы одного судью на ковёр."]
+              : [],
       ctaLabel: "Назначить судей",
     },
     {

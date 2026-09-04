@@ -75,6 +75,7 @@ export const endpoints = {
       `/eventRegistrations/event/${eventId}/participant-summaries`,
     byEvent: (eventId: string, query?: { page?: number; limit?: number }) =>
       withQuery(`/eventRegistrations/event/${eventId}`, query),
+    byId: (registrationId: string) => `/eventRegistrations/${registrationId}`,
   },
 
   awards: {

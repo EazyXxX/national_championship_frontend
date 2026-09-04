@@ -2,7 +2,7 @@
 
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
-import { useMe } from '@/entities/user';
+import { canAccessEventAdmin, useMe } from '@/entities/user';
 import { useEvent } from '@/entities/event';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
@@ -15,6 +15,7 @@ import {
 } from '@/entities/bracket';
 import { formatDate } from '@/shared/lib/date/formatDate';
 import { Loader } from '@/shared/ui/loader';
+import { BackToStagesLink } from '@/shared/ui/back-to-stages-link';
 import { Button } from '@/shared/ui/button';
 import { Modal, MODAL_CANCEL_CLASS, MODAL_CONFIRM_CLASS } from '@/shared/ui/modal';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
@@ -108,13 +109,7 @@ export default function AwardsPage() {
   const [downloading, setDownloading] = useState(false);
 
   const isAuth = Boolean(me);
-  const isAdmin = Boolean(me?.isAdmin ?? me?.isSuperAdmin);
-  const isCreator = Boolean(
-    me &&
-      event &&
-      (event.createdBy?.id === me.id || event.userId === me.id),
-  );
-  const canAccess = isAdmin || isCreator;
+  const canAccess = canAccessEventAdmin(me, event);
 
   useEffect(() => {
     if (meLoading || eventLoading) return;
@@ -218,10 +213,9 @@ export default function AwardsPage() {
   return (
     <div>
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
-          Награждение
-        </h1>
-        <p className="text-gray-600 dark:text-gray-400">
+        <h1 className="text-2xl font-bold sm:text-3xl">Награждение</h1>
+        <BackToStagesLink eventId={eventId} />
+        <p className="mt-2 text-sm text-muted-foreground">
           Места появляются, когда в категории сыгран финал. Грамоту можно
           посмотреть и напечатать в строке участника или открыть все сразу.
         </p>

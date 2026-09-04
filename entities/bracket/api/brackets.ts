@@ -1,6 +1,7 @@
 import { apiFetch } from "@/shared/api/http";
 import { endpoints } from "@/shared/api/endpoints";
 import { mapGender } from "@/shared/lib/mapGender";
+import { getQueryClient, queryKeys } from "@/shared/lib/query";
 import type { BracketDto } from "../model/types";
 
 export type { BracketDto, BracketFight } from "../model/types";
@@ -23,14 +24,22 @@ export async function getBracketsByEvent(eventId: string): Promise<BracketDto[]>
   return (list ?? []).map(mapBracket);
 }
 
+function invalidateBracketQueries() {
+  const client = getQueryClient();
+  void client.invalidateQueries({ queryKey: queryKeys.fights.all });
+  void client.invalidateQueries({ queryKey: queryKeys.mats.all });
+}
+
 export async function generateBrackets(
   eventId: string,
   weightCategoryId?: string,
 ) {
-  return apiFetch(endpoints.brackets.generate(eventId), {
+  const result = await apiFetch(endpoints.brackets.generate(eventId), {
     method: "POST",
     body: weightCategoryId ? { weightCategoryId } : {},
   });
+  invalidateBracketQueries();
+  return result;
 }
 
 export async function deleteBracket(
@@ -40,4 +49,5 @@ export async function deleteBracket(
   await apiFetch<void>(endpoints.brackets.byId(eventId, bracketId), {
     method: "DELETE",
   });
+  invalidateBracketQueries();
 }

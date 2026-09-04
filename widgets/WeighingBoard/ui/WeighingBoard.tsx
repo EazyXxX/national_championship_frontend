@@ -2,8 +2,7 @@
 
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useParams } from "next/navigation";
-import Link from "next/link";
-import { ArrowLeft, BadgeCheck, Undo2 } from "lucide-react";
+import { BadgeCheck, FileWarning, Lock, Pencil, Search, Trash2, Undo2 } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
@@ -26,19 +25,17 @@ import {
 import {
   useEventRegistrations,
   useEvent,
+  confirmEventWeighing,
   type EventRegistrationWithUser as EventRegistration,
 } from "@/entities/event";
 import { ApiError } from "@/shared/api/http";
 import { getPublicProfile } from "@/entities/user";
-import { formatDate } from "@/shared/lib/date/formatDate";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
-import { Search, Edit, ArrowUpDown, Check, Trash2, FileCheck2, FileWarning, Ban } from "lucide-react";
 import { Loader } from "@/shared/ui/loader";
 import { DatePicker } from "@/shared/ui/date-picker";
 import { ConfirmModal } from "@/shared/ui/confirm-modal";
 import { Modal } from "@/shared/ui/modal";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
-import { confirmEventWeighing } from "@/entities/event";
+import { BackToStagesLink } from "@/shared/ui/back-to-stages-link";
 
 function isSamePersonAsCompetitionReg(
   eventReg: EventRegistration,
@@ -75,6 +72,18 @@ function isSamePersonAsCompetitionReg(
   return false;
 }
 
+function FieldError({ message }: { message?: string }) {
+  return (
+    <p
+      role="alert"
+      aria-live="polite"
+      className="mt-1 min-h-[1rem] text-xs leading-tight text-red-600 dark:text-red-400"
+    >
+      {message || "\u00A0"}
+    </p>
+  );
+}
+
 export default function WeighingPage() {
   const params = useParams();
   const eventId = (params?.id as string) || "";
@@ -93,21 +102,16 @@ export default function WeighingPage() {
   const [foundCategory, setFoundCategory] = useState<WeightCategory | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [allRegistrationsSearchQuery, setAllRegistrationsSearchQuery] = useState("");
-  const [paymentSortOrder, setPaymentSortOrder] = useState<"asc" | "desc" | null>(null);
-  const [weighedPaymentSortOrder, setWeighedPaymentSortOrder] = useState<"asc" | "desc" | null>(null);
   const [visibleAllRegistrationsCount, setVisibleAllRegistrationsCount] = useState(10);
   const [visibleRegistrationsCount, setVisibleRegistrationsCount] = useState(10);
   const allRegistrationsScrollRef = useRef<HTMLDivElement>(null);
   const registrationsScrollRef = useRef<HTMLDivElement>(null);
-  const [validationErrors, setValidationErrors] = useState<{
-    firstName?: boolean;
-    lastName?: boolean;
-    middleName?: boolean;
-    dateOfBirth?: boolean;
-    gender?: boolean;
-    weight?: boolean;
-    disciplineName?: boolean;
-  }>({});
+  type FormErrors = Partial<Record<
+    "firstName" | "lastName" | "middleName" | "dateOfBirth" | "gender" | "weight" | "disciplineName" | "organization",
+    string
+  >>;
+
+  const [validationErrors, setValidationErrors] = useState<FormErrors>({});
 
   const [editingRegistration, setEditingRegistration] = useState<CompetitionRegistration | null>(null);
   const [editFormData, setEditFormData] = useState({
@@ -120,8 +124,10 @@ export default function WeighingPage() {
     organization: "",
     disciplineName: "",
   });
+  const [editErrors, setEditErrors] = useState<FormErrors>({});
   const [editFoundCategory, setEditFoundCategory] = useState<WeightCategory | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [editInitialSnapshot, setEditInitialSnapshot] = useState<string | null>(null);
 
   /** userId -> has identity document; undefined = unknown yet */
   const [idDocStatus, setIdDocStatus] = useState<Record<string, boolean | undefined>>({});
@@ -139,6 +145,7 @@ export default function WeighingPage() {
 
   const { data: eventData } = useEvent(eventId);
   const weighingConfirmed = eventData?.weighingConfirmed ?? false;
+  const setupLocked = Boolean(eventData?.hasBrackets || eventData?.isOver);
 
   const getErrorMessage = (error: unknown) =>
     error instanceof ApiError
@@ -204,6 +211,28 @@ export default function WeighingPage() {
     return age;
   };
 
+  const validateWeighingForm = (data: typeof formData): FormErrors => {
+    const errors: FormErrors = {};
+    if (!data.lastName.trim()) errors.lastName = "Укажите фамилию";
+    if (!data.firstName.trim()) errors.firstName = "Укажите имя";
+    if (!data.middleName.trim()) errors.middleName = "Укажите отчество";
+    if (!data.dateOfBirth) {
+      errors.dateOfBirth = "Выберите дату рождения";
+    } else {
+      const age = calculateAge(data.dateOfBirth);
+      if (age <= 0) errors.dateOfBirth = "Некорректная дата рождения";
+    }
+    if (!data.gender) errors.gender = "Выберите пол";
+    if (!data.weight) {
+      errors.weight = "Укажите вес";
+    } else {
+      const w = parseFloat(data.weight);
+      if (Number.isNaN(w) || w <= 0) errors.weight = "Вес должен быть положительным числом";
+    }
+    if (!data.disciplineName) errors.disciplineName = "Выберите дисциплину";
+    return errors;
+  };
+
   const filteredRegistrations = useMemo(() => {
     if (!registrations) return [];
 
@@ -238,21 +267,8 @@ export default function WeighingPage() {
       });
     }
 
-    if (weighedPaymentSortOrder) {
-      filtered = [...filtered].sort((firstRegistration, secondRegistration) => {
-        const firstPaid = firstRegistration.isPaid;
-        const secondPaid = secondRegistration.isPaid;
-
-        if (weighedPaymentSortOrder === "asc") {
-          return firstPaid === secondPaid ? 0 : firstPaid ? 1 : -1;
-        } else {
-          return firstPaid === secondPaid ? 0 : firstPaid ? -1 : 1;
-        }
-      });
-    }
-
     return filtered;
-  }, [registrations, searchQuery, weighedPaymentSortOrder]);
+  }, [registrations, searchQuery]);
 
   const filteredAllRegistrations = useMemo(() => {
     if (!eventRegistrations) return [];
@@ -281,21 +297,8 @@ export default function WeighingPage() {
       });
     }
 
-    if (paymentSortOrder) {
-      filtered = [...filtered].sort((firstRegistration, secondRegistration) => {
-        const firstPaid = firstRegistration.isPaid;
-        const secondPaid = secondRegistration.isPaid;
-
-        if (paymentSortOrder === "asc") {
-          return firstPaid === secondPaid ? 0 : firstPaid ? 1 : -1;
-        } else {
-          return firstPaid === secondPaid ? 0 : firstPaid ? -1 : 1;
-        }
-      });
-    }
-
     return filtered;
-  }, [eventRegistrations, registrations, allRegistrationsSearchQuery, paymentSortOrder]);
+  }, [eventRegistrations, registrations, allRegistrationsSearchQuery]);
 
   const displayedAllRegistrations = useMemo(() => {
     return filteredAllRegistrations.slice(0, visibleAllRegistrationsCount);
@@ -306,18 +309,11 @@ export default function WeighingPage() {
   }, [filteredRegistrations]);
 
   const handleFindCategory = async () => {
-    const errors: typeof validationErrors = {};
-    if (!formData.firstName) errors.firstName = true;
-    if (!formData.lastName) errors.lastName = true;
-    if (!formData.middleName) errors.middleName = true;
-    if (!formData.dateOfBirth) errors.dateOfBirth = true;
-    if (!formData.gender) errors.gender = true;
-    if (!formData.weight) errors.weight = true;
-    if (!formData.disciplineName) errors.disciplineName = true;
+    const errors = validateWeighingForm(formData);
 
     if (Object.keys(errors).length > 0) {
       setValidationErrors(errors);
-      notify.error("Заполните все обязательные поля");
+      notify.error("Заполните обязательные поля");
       return;
     }
 
@@ -404,6 +400,37 @@ export default function WeighingPage() {
     }
   };
 
+  function serializeEditState(
+    form: {
+      firstName: string;
+      lastName: string;
+      middleName: string;
+      dateOfBirth: Date | undefined;
+      gender: string;
+      weight: string;
+      organization: string;
+      disciplineName: string;
+    },
+    categoryId: string | null,
+  ): string {
+    return JSON.stringify({
+      firstName: form.firstName,
+      lastName: form.lastName,
+      middleName: form.middleName,
+      dateOfBirth: form.dateOfBirth ? form.dateOfBirth.toISOString() : null,
+      gender: form.gender,
+      weight: form.weight,
+      organization: form.organization,
+      disciplineName: form.disciplineName,
+      categoryId,
+    });
+  }
+
+  const isEditDirty =
+    editInitialSnapshot !== null &&
+    serializeEditState(editFormData, editFoundCategory?.id ?? null) !==
+      editInitialSnapshot;
+
   const handleEdit = (registration: CompetitionRegistration) => {
     setEditingRegistration(registration);
     setShowDeleteConfirm(false);
@@ -416,7 +443,7 @@ export default function WeighingPage() {
         ? DISCIPLINES.CLASSICAL.name
         : registration.weightCategory.discipline.name;
 
-    setEditFormData({
+    const initialForm = {
       firstName: participant.firstName,
       lastName: participant.lastName,
       middleName: participant.middleName || "",
@@ -425,9 +452,11 @@ export default function WeighingPage() {
       weight: participant.weight.toString(),
       organization: participant.organization || "",
       disciplineName: disciplineName,
-    });
-
+    };
+    setEditFormData(initialForm);
     setEditFoundCategory(registration.weightCategory);
+    setEditInitialSnapshot(serializeEditState(initialForm, registration.weightCategory.id));
+    setEditErrors({});
   };
 
   const handleDeleteRegistration = async () => {
@@ -440,6 +469,7 @@ export default function WeighingPage() {
       notify.success("Запись о взвешивании удалена");
       setEditingRegistration(null);
       setEditFoundCategory(null);
+      setEditInitialSnapshot(null);
       setShowDeleteConfirm(false);
 
       await registrationsRefetch();
@@ -452,18 +482,13 @@ export default function WeighingPage() {
   };
 
   const handleFindEditCategory = async () => {
-    if (
-      !editFormData.firstName ||
-      !editFormData.lastName ||
-      !editFormData.middleName ||
-      !editFormData.dateOfBirth ||
-      !editFormData.gender ||
-      !editFormData.weight ||
-      !editFormData.disciplineName
-    ) {
-      notify.error("Заполните все обязательные поля");
+    const errors = validateWeighingForm(editFormData);
+    if (Object.keys(errors).length > 0) {
+      setEditErrors(errors);
+      notify.error("Заполните обязательные поля");
       return;
     }
+    setEditErrors({});
 
     setFindingEditCategory(true);
     try {
@@ -494,6 +519,14 @@ export default function WeighingPage() {
       return;
     }
 
+    const errors = validateWeighingForm(editFormData);
+    if (Object.keys(errors).length > 0) {
+      setEditErrors(errors);
+      notify.error("Заполните обязательные поля");
+      return;
+    }
+    setEditErrors({});
+
     setUpdatingParticipant(true);
     setUpdatingRegistration(true);
 
@@ -517,6 +550,7 @@ export default function WeighingPage() {
       notify.success("Данные спортсмена обновлены");
       setEditingRegistration(null);
       setEditFoundCategory(null);
+      setEditInitialSnapshot(null);
 
       await registrationsRefetch();
     } catch (error: unknown) {
@@ -527,16 +561,9 @@ export default function WeighingPage() {
     }
   };
 
-  const handleSelectRegisteredUser = (registration: EventRegistration) => {
+  const fillFormFromRegistration = (registration: EventRegistration) => {
     const user = registration.user;
     if (!user) return;
-
-    // Спортсмен без документа, удостоверяющего личность, не допускается
-    // к взвешиванию — сначала документ должен быть загружен в системе.
-    if (idDocStatus[user.id] === false) {
-      setBlockedByDoc(registration);
-      return;
-    }
 
     const userName = user.name || "";
     const nameParts = userName.trim().split(/\s+/);
@@ -571,6 +598,20 @@ export default function WeighingPage() {
     notify.success("Данные пользователя перенесены в форму");
   };
 
+  const handleSelectRegisteredUser = (registration: EventRegistration) => {
+    const user = registration.user;
+    if (!user) return;
+    if (setupLocked) {
+      notify.error("Сетки уже сформированы. Изменить взвешивание нельзя.");
+      return;
+    }
+    if (idDocStatus[user.id] === false) {
+      setBlockedByDoc(registration);
+      return;
+    }
+    fillFormFromRegistration(registration);
+  };
+
   useEffect(() => {
     if (typeof window === "undefined" || !eventId) return;
 
@@ -602,11 +643,11 @@ export default function WeighingPage() {
 
   useEffect(() => {
     setVisibleAllRegistrationsCount(10);
-  }, [allRegistrationsSearchQuery, paymentSortOrder]);
+  }, [allRegistrationsSearchQuery]);
 
   useEffect(() => {
     setVisibleRegistrationsCount(10);
-  }, [searchQuery, weighedPaymentSortOrder]);
+  }, [searchQuery]);
 
   useEffect(() => {
     const container = allRegistrationsScrollRef.current;
@@ -675,35 +716,32 @@ export default function WeighingPage() {
   };
 
   return (
-    <div className="mx-auto w-fit">
+    <div className="w-full">
       <h1 className="text-2xl font-bold sm:text-3xl">Взвешивание спортсменов</h1>
-      {eventData?.title ? (
-        <p className="mb-4 mt-2 text-sm text-muted-foreground">
-          <span className="font-medium text-foreground">{eventData.title}</span>
-          <span className="mx-2 text-foreground/30">|</span>
-          <Link
-            href={`/admin/${eventId}`}
-            className="inline-flex items-center gap-1 text-[var(--main-blue)] underline-offset-2 hover:underline"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            К этапам соревнования
-          </Link>
-        </p>
-      ) : null}
-      <p className="mb-6 max-w-5xl text-sm text-muted-foreground">
-        Порядок: проверьте документ, удостоверяющий личность спортсмена — без
-        него взвешивание не проводится. Затем нажмите на спортсмена в списке
-        «Зарегистрированные», заполните данные и вес, определите категорию.
+      <BackToStagesLink eventId={eventId} />
+      <p className="mb-6 mt-2 max-w-5xl text-sm text-muted-foreground">
+        Нажмите на спортсмена в списке «Зарегистрированные», заполните вес и
+        определите категорию. Пока сетки не сформированы, данные можно менять.
       </p>
 
-      <div className="mb-6 flex max-w-5xl flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3">
-        <p className="text-sm text-foreground">
+      {setupLocked ? (
+        <p className="mb-4 flex max-w-5xl items-start gap-1.5 text-sm text-amber-700 dark:text-amber-300">
+          <Lock className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>
+            Сетки уже сформированы — добавлять и менять результаты взвешивания
+            нельзя.
+          </span>
+        </p>
+      ) : null}
+
+      <div className="mb-6 flex max-w-5xl flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted-foreground">
           {allWeighed ? (
-            <>Все спортсмены взвешены ({totalWeighed} из {totalEventRegistrations}).</>
+            <>Все спортсмены взвешены ({totalWeighed} из {totalEventRegistrations})</>
           ) : (
             <>
               Взвешено {totalWeighed} из {totalEventRegistrations}
-              {weighingConfirmed ? " (взвешивание подтверждено вручную)" : ""}.
+              {weighingConfirmed ? " · подтверждено вручную" : ""}
             </>
           )}
         </p>
@@ -713,6 +751,7 @@ export default function WeighingPage() {
             variant="sameOutline"
             size="sm"
             onClick={() => setIsRevokeWeighingOpen(true)}
+            disabled={setupLocked}
             className="border-amber-500/40 text-amber-700 hover:bg-amber-500/10 dark:text-amber-300"
           >
             <Undo2 className="mr-1.5 h-4 w-4" />
@@ -723,9 +762,15 @@ export default function WeighingPage() {
             type="button"
             size="sm"
             onClick={() => setIsConfirmWeighingOpen(true)}
-            disabled={allWeighed}
+            disabled={allWeighed || setupLocked}
             className="bg-emerald-600 text-white hover:bg-emerald-700"
-            title={allWeighed ? "Все спортсмены уже взвешены" : undefined}
+            title={
+              setupLocked
+                ? "Сетки уже сформированы"
+                : allWeighed
+                  ? "Все спортсмены уже взвешены"
+                  : undefined
+            }
           >
             <BadgeCheck className="mr-1.5 h-4 w-4" />
             Подтвердить взвешивание
@@ -733,68 +778,75 @@ export default function WeighingPage() {
         )}
       </div>
 
-      <Card className="max-w-5xl">
+      <Card className="w-full max-w-5xl">
         <CardHeader>
           <CardTitle>Данные спортсмена</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-3 gap-4">
-            <div>
-              <Label htmlFor="firstName" className="mb-1">Имя *</Label>
-              <Input
-                id="firstName"
-                value={formData.firstName}
-                onChange={(e) => {
-                  setFormData({ ...formData, firstName: e.target.value });
-                  setValidationErrors({ ...validationErrors, firstName: false });
-                }}
-                placeholder="Имя"
-                className={validationErrors.firstName ? "border-red-500 focus-visible:ring-red-500" : ""}
-              />
-            </div>
-            <div>
-              <Label htmlFor="lastName" className="mb-1">Фамилия *</Label>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="min-w-0">
+              <Label htmlFor="lastName" className="mb-1" required invalid={Boolean(validationErrors.lastName)}>Фамилия</Label>
               <Input
                 id="lastName"
                 value={formData.lastName}
                 onChange={(e) => {
                   setFormData({ ...formData, lastName: e.target.value });
-                  setValidationErrors({ ...validationErrors, lastName: false });
+                  setValidationErrors({ ...validationErrors, lastName: undefined });
                 }}
                 placeholder="Фамилия"
+                aria-invalid={Boolean(validationErrors.lastName)}
                 className={validationErrors.lastName ? "border-red-500 focus-visible:ring-red-500" : ""}
               />
+              <FieldError message={validationErrors.lastName} />
             </div>
-            <div>
-              <Label htmlFor="middleName" className="mb-1">Отчество *</Label>
+            <div className="min-w-0">
+              <Label htmlFor="firstName" className="mb-1" required invalid={Boolean(validationErrors.firstName)}>Имя</Label>
+              <Input
+                id="firstName"
+                value={formData.firstName}
+                onChange={(e) => {
+                  setFormData({ ...formData, firstName: e.target.value });
+                  setValidationErrors({ ...validationErrors, firstName: undefined });
+                }}
+                placeholder="Имя"
+                aria-invalid={Boolean(validationErrors.firstName)}
+                className={validationErrors.firstName ? "border-red-500 focus-visible:ring-red-500" : ""}
+              />
+              <FieldError message={validationErrors.firstName} />
+            </div>
+            <div className="min-w-0">
+              <Label htmlFor="middleName" className="mb-1" required invalid={Boolean(validationErrors.middleName)}>Отчество</Label>
               <Input
                 id="middleName"
                 value={formData.middleName}
                 onChange={(e) => {
                   setFormData({ ...formData, middleName: e.target.value });
-                  setValidationErrors({ ...validationErrors, middleName: false });
+                  setValidationErrors({ ...validationErrors, middleName: undefined });
                 }}
                 placeholder="Отчество"
+                aria-invalid={Boolean(validationErrors.middleName)}
                 className={validationErrors.middleName ? "border-red-500 focus-visible:ring-red-500" : ""}
               />
+              <FieldError message={validationErrors.middleName} />
             </div>
           </div>
 
-          <div className="grid grid-cols-4 gap-4">
-            <div>
-              <Label className="mb-1">Дата рождения *</Label>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="min-w-0">
+              <Label className="mb-1" required invalid={Boolean(validationErrors.dateOfBirth)}>Дата рождения</Label>
               <DatePicker
                 date={formData.dateOfBirth}
                 onSelect={(date) => {
                   setFormData({ ...formData, dateOfBirth: date });
-                  setValidationErrors({ ...validationErrors, dateOfBirth: false });
+                  setValidationErrors({ ...validationErrors, dateOfBirth: undefined });
                 }}
                 placeholder="Дата рождения"
-                error={validationErrors.dateOfBirth}
+                error={Boolean(validationErrors.dateOfBirth)}
               />
+              <FieldError message={validationErrors.dateOfBirth} />
             </div>
-            <div>
-              <Label htmlFor="weight" className="mb-1">Вес (кг) *</Label>
+            <div className="min-w-0">
+              <Label htmlFor="weight" className="mb-1" required invalid={Boolean(validationErrors.weight)}>Вес (кг)</Label>
               <Input
                 id="weight"
                 type="number"
@@ -802,22 +854,24 @@ export default function WeighingPage() {
                 value={formData.weight}
                 onChange={(e) => {
                   setFormData({ ...formData, weight: e.target.value });
-                  setValidationErrors({ ...validationErrors, weight: false });
+                  setValidationErrors({ ...validationErrors, weight: undefined });
                 }}
                 placeholder="Вес в кг"
+                aria-invalid={Boolean(validationErrors.weight)}
                 className={validationErrors.weight ? "border-red-500 focus-visible:ring-red-500" : ""}
               />
+              <FieldError message={validationErrors.weight} />
             </div>
-            <div>
-              <Label htmlFor="gender" className="mb-1">Пол *</Label>
+            <div className="min-w-0">
+              <Label htmlFor="gender" className="mb-1" required invalid={Boolean(validationErrors.gender)}>Пол</Label>
               <Select
                 value={formData.gender}
                 onValueChange={(value) => {
                   setFormData({ ...formData, gender: value });
-                  setValidationErrors({ ...validationErrors, gender: false });
+                  setValidationErrors({ ...validationErrors, gender: undefined });
                 }}
               >
-                <SelectTrigger className={`w-full ${validationErrors.gender ? "border-red-500 focus:ring-red-500" : ""}`}>
+                <SelectTrigger className={`w-full min-w-0 ${validationErrors.gender ? "border-red-500 focus:ring-red-500" : ""}`}>
                   <SelectValue placeholder="Выберите пол" />
                 </SelectTrigger>
                 <SelectContent>
@@ -825,17 +879,21 @@ export default function WeighingPage() {
                   <SelectItem value="FEMALE">Женский</SelectItem>
                 </SelectContent>
               </Select>
+              <FieldError message={validationErrors.gender} />
             </div>
-            <div>
-              <Label htmlFor="discipline" className="mb-1">Дисциплина *</Label>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="min-w-0">
+              <Label htmlFor="discipline" className="mb-1" required invalid={Boolean(validationErrors.disciplineName)}>Дисциплина</Label>
               <Select
                 value={formData.disciplineName}
                 onValueChange={(value) => {
                   setFormData({ ...formData, disciplineName: value });
-                  setValidationErrors({ ...validationErrors, disciplineName: false });
+                  setValidationErrors({ ...validationErrors, disciplineName: undefined });
                 }}
               >
-                <SelectTrigger className={validationErrors.disciplineName ? "border-red-500 focus:ring-red-500" : ""}>
+                <SelectTrigger className={`w-full min-w-0 ${validationErrors.disciplineName ? "border-red-500 focus:ring-red-500" : ""}`}>
                   <SelectValue placeholder="Выберите дисциплину" />
                 </SelectTrigger>
                 <SelectContent>
@@ -847,11 +905,9 @@ export default function WeighingPage() {
                   </SelectItem>
                 </SelectContent>
               </Select>
+              <FieldError message={validationErrors.disciplineName} />
             </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4">
-            <div>
+            <div className="min-w-0 sm:col-span-2">
               <Label htmlFor="organization" className="mb-1">Организация</Label>
               <Input
                 id="organization"
@@ -859,6 +915,7 @@ export default function WeighingPage() {
                 onChange={(e) => setFormData({ ...formData, organization: e.target.value })}
                 placeholder="Название организации/клуба"
               />
+              <FieldError message={validationErrors.organization} />
             </div>
           </div>
 
@@ -911,7 +968,7 @@ export default function WeighingPage() {
 
           <Button
             onClick={handleSubmit}
-            disabled={!foundCategory || creatingParticipant || registering}
+            disabled={!foundCategory || creatingParticipant || registering || setupLocked}
             className="w-full mt-4"
             variant="default"
           >
@@ -922,7 +979,7 @@ export default function WeighingPage() {
         </CardContent>
       </Card>
 
-      <Card className="max-w-5xl mt-8 bg-blue-50/50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800">
+      <Card className="mt-8 w-full max-w-5xl">
         <CardHeader>
           <div className="flex items-center justify-between">
             <CardTitle>Зарегистрированные спортсмены</CardTitle>
@@ -957,86 +1014,48 @@ export default function WeighingPage() {
                   className="max-h-[600px] overflow-y-auto"
                 >
                   <Table>
-                    <TableHeader className="sticky top-0 bg-background z-10">
+                    <TableHeader className="sticky top-0 z-10 bg-background">
                       <TableRow>
-                        <TableHead className="w-[50px]">
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                className="h-6 w-6"
-                                onPointerDown={(e) => {
-                                  e.preventDefault();
-                                  e.stopPropagation();
-                                }}
-                                onClick={(e) => {
-                                  e.preventDefault();
-                                  e.stopPropagation();
-                                  if (paymentSortOrder === null) {
-                                    setPaymentSortOrder("asc");
-                                  } else if (paymentSortOrder === "asc") {
-                                    setPaymentSortOrder("desc");
-                                  } else {
-                                    setPaymentSortOrder(null);
-                                  }
-                                }}
-                              >
-                                <ArrowUpDown className="h-4 w-4" />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <p>Сортировка по оплате</p>
-                            </TooltipContent>
-                          </Tooltip>
-                        </TableHead>
                         <TableHead>Имя</TableHead>
-                        <TableHead>Email</TableHead>
                         <TableHead>Документ</TableHead>
-                        <TableHead>Дата регистрации</TableHead>
                         <TableHead>Оплата</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {displayedAllRegistrations.map((registration) => {
                         const isPaid = registration.isPaid;
-                        const isUnpaid = !isPaid;
+                        const hasDoc = idDocStatus[registration.user.id];
                         return (
                           <TableRow
                             key={registration.id}
-                            className={`cursor-pointer hover:bg-blue-100/50 dark:hover:bg-blue-900/20 ${isUnpaid ? "bg-orange-50 dark:bg-orange-950/20 hover:bg-orange-100 dark:hover:bg-orange-950/30" : ""
-                              }`}
+                            className="cursor-pointer"
                             onClick={() => handleSelectRegisteredUser(registration)}
                           >
-                            <TableCell className="text-center w-[50px]">
-                              {isPaid && <Check className="h-4 w-4 text-green-600 dark:text-green-400" />}
-                            </TableCell>
-                            <TableCell className="font-medium">
+                            <TableCell className="whitespace-normal font-medium">
                               {registration.user.name || "Без имени"}
                             </TableCell>
-                            <TableCell>{registration.user.email}</TableCell>
                             <TableCell>
-                              {idDocStatus[registration.user.id] === undefined ? (
-                                <span className="text-muted-foreground">Проверяется…</span>
-                              ) : idDocStatus[registration.user.id] ? (
-                                <span className="inline-flex items-center gap-1 font-medium text-green-600 dark:text-green-400">
-                                  <FileCheck2 className="h-4 w-4" />
-                                  Есть
+                              {hasDoc === true ? (
+                                <span className="text-emerald-600 dark:text-emerald-400">
+                                  Загружен
+                                </span>
+                              ) : hasDoc === false ? (
+                                <span className="text-amber-600 dark:text-amber-400">
+                                  Не загружен
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1 font-medium text-red-600 dark:text-red-400">
-                                  <FileWarning className="h-4 w-4" />
-                                  Нет
-                                </span>
+                                <span className="text-muted-foreground">—</span>
                               )}
                             </TableCell>
-                            <TableCell>{formatDate(registration.createdAt)}</TableCell>
                             <TableCell>
                               {isPaid ? (
-                                <span className="text-green-600 dark:text-green-400 font-medium">Оплачено</span>
+                                <span className="text-emerald-600 dark:text-emerald-400">
+                                  Оплачено
+                                </span>
                               ) : (
-                                <span className="text-orange-600 dark:text-orange-400 font-medium">Не оплачено</span>
+                                <span className="text-amber-600 dark:text-amber-400">
+                                  Не оплачено
+                                </span>
                               )}
                             </TableCell>
                           </TableRow>
@@ -1053,13 +1072,13 @@ export default function WeighingPage() {
             </>
           ) : (
             <p className="text-center text-gray-500 py-4">
-              Все зарегистрированные, не прошедшие взвешивание спортсмены будут отображаться здесь. Спортсмен без документа, удостоверяющего личность, к взвешиванию не допускается.
+              Все зарегистрированные, не прошедшие взвешивание спортсмены будут отображаться здесь.
             </p>
           )}
         </CardContent>
       </Card>
 
-      <Card className="max-w-5xl mt-8 bg-green-50/50 dark:bg-green-950/20 border-green-200 dark:border-green-800">
+      <Card className="mt-8 w-full max-w-5xl">
         <CardHeader>
           <div className="flex items-center justify-between">
             <CardTitle>Взвешенные спортсмены</CardTitle>
@@ -1081,7 +1100,7 @@ export default function WeighingPage() {
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
                 <Input
                   type="text"
-                  placeholder="Поиск по имени, фамилии, организации, весу, категории, дисциплине..."
+                  placeholder="Поиск по имени..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="pl-10"
@@ -1094,47 +1113,12 @@ export default function WeighingPage() {
                   className="max-h-[600px] overflow-y-auto overflow-x-hidden"
                 >
                   <Table>
-                    <TableHeader className="sticky top-0 bg-background z-10">
+                    <TableHeader className="sticky top-0 z-10 bg-background">
                       <TableRow>
-                        <TableHead className="w-[50px]">
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                className="h-6 w-6"
-                                onPointerDown={(e) => {
-                                  e.preventDefault();
-                                  e.stopPropagation();
-                                }}
-                                onClick={(e) => {
-                                  e.preventDefault();
-                                  e.stopPropagation();
-                                  if (weighedPaymentSortOrder === null) {
-                                    setWeighedPaymentSortOrder("asc");
-                                  } else if (weighedPaymentSortOrder === "asc") {
-                                    setWeighedPaymentSortOrder("desc");
-                                  } else {
-                                    setWeighedPaymentSortOrder(null);
-                                  }
-                                }}
-                              >
-                                <ArrowUpDown className="h-4 w-4" />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <p>Сортировка по оплате</p>
-                            </TooltipContent>
-                          </Tooltip>
-                        </TableHead>
                         <TableHead>ФИО</TableHead>
                         <TableHead>Вес</TableHead>
                         <TableHead>Категория</TableHead>
-                        <TableHead>Возрастная группа</TableHead>
-                        <TableHead>Дисциплина</TableHead>
-                        <TableHead>Дата регистрации</TableHead>
-                        <TableHead>Оплата</TableHead>
+                        <TableHead className="text-right"> </TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -1145,40 +1129,34 @@ export default function WeighingPage() {
                             ? "Классический панкратион"
                             : registration.weightCategory.discipline.displayName;
 
-                        const isUnpaid = !registration.isPaid;
-
                         return (
-                          <TableRow
-                            key={registration.id}
-                            className={isUnpaid ? "bg-orange-50 dark:bg-orange-950/20 hover:bg-orange-100 dark:hover:bg-orange-950/30" : ""}
-                          >
-                            <TableCell className="text-center w-[50px]">
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => handleEdit(registration)}
-                                className="h-8 w-8"
-                              >
-                                <Edit className="h-4 w-4" />
-                              </Button>
-                            </TableCell>
-                            <TableCell className="font-medium">
+                          <TableRow key={registration.id}>
+                            <TableCell className="whitespace-normal font-medium">
                               {registration.participant.lastName} {registration.participant.firstName} {registration.participant.middleName || ""}
                             </TableCell>
                             <TableCell>{registration.participant.weight} кг</TableCell>
-                            <TableCell>
+                            <TableCell className="whitespace-normal">
                               {registration.weightCategory.label} кг
-                              {registration.weightCategory.isOpen && " (открытая)"}
+                              {registration.weightCategory.isOpen ? " · открытая" : ""}
+                              {registration.weightCategory.ageGroup.name
+                                ? ` · ${registration.weightCategory.ageGroup.name}`
+                                : ""}
+                              {disciplineDisplayName
+                                ? ` · ${disciplineDisplayName}`
+                                : ""}
                             </TableCell>
-                            <TableCell>{registration.weightCategory.ageGroup.name}</TableCell>
-                            <TableCell>{disciplineDisplayName}</TableCell>
-                            <TableCell>{formatDate(registration.registrationDate)}</TableCell>
-                            <TableCell>
-                              {registration.isPaid ? (
-                                <span className="text-green-600 dark:text-green-400 font-medium">Оплачено</span>
-                              ) : (
-                                <span className="text-orange-600 dark:text-orange-400 font-medium">Не оплачено</span>
-                              )}
+                            <TableCell className="w-10 text-right">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8"
+                                onClick={() => handleEdit(registration)}
+                                disabled={setupLocked}
+                                aria-label="Изменить"
+                                title="Изменить"
+                              >
+                                <Pencil className="h-4 w-4" />
+                              </Button>
                             </TableCell>
                           </TableRow>
                         );
@@ -1200,10 +1178,21 @@ export default function WeighingPage() {
 
       <Modal
         open={!!editingRegistration}
-        onOpenChange={(open) => !open && setEditingRegistration(null)}
-        title="Редактирование данных спортсмена"
+        onOpenChange={(open) => {
+          if (!open) {
+            setEditingRegistration(null);
+            setEditInitialSnapshot(null);
+            setEditErrors({});
+            setEditFoundCategory(null);
+          }
+        }}
+        title={
+          <span className="text-2xl font-semibold tracking-tight">
+            Редактирование данных спортсмена
+          </span>
+        }
         description="Измените данные спортсмена и переопределите весовую категорию при необходимости"
-        contentClassName="max-w-[calc(100%-2rem)] sm:max-w-5xl"
+        contentClassName="max-w-[calc(100%-2rem)] sm:max-w-5xl sm:max-h-none!"
         footer={
           <div className="flex w-full flex-row justify-end gap-2">
             <Button
@@ -1216,7 +1205,12 @@ export default function WeighingPage() {
             </Button>
             <Button
               onClick={handleSaveEdit}
-              disabled={!editFoundCategory || updatingParticipant || updatingRegistration}
+              disabled={
+                !editFoundCategory ||
+                !isEditDirty ||
+                updatingParticipant ||
+                updatingRegistration
+              }
             >
               {updatingParticipant || updatingRegistration ? "Сохранение..." : "Сохранить"}
             </Button>
@@ -1224,63 +1218,95 @@ export default function WeighingPage() {
         }
       >
         <div className="space-y-4 py-4">
-          <div className="grid grid-cols-3 gap-4">
-            <div>
-              <Label htmlFor="editFirstName" className="mb-1">Имя *</Label>
-              <Input
-                id="editFirstName"
-                value={editFormData.firstName}
-                onChange={(e) => setEditFormData({ ...editFormData, firstName: e.target.value })}
-                placeholder="Имя"
-              />
-            </div>
-            <div>
-              <Label htmlFor="editLastName" className="mb-1">Фамилия *</Label>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="min-w-0">
+              <Label htmlFor="editLastName" className="mb-1" required invalid={Boolean(editErrors.lastName)}>Фамилия</Label>
               <Input
                 id="editLastName"
                 value={editFormData.lastName}
-                onChange={(e) => setEditFormData({ ...editFormData, lastName: e.target.value })}
+                onChange={(e) => {
+                  setEditFormData({ ...editFormData, lastName: e.target.value });
+                  setEditErrors({ ...editErrors, lastName: undefined });
+                }}
                 placeholder="Фамилия"
+                aria-invalid={Boolean(editErrors.lastName)}
+                className={editErrors.lastName ? "border-red-500 focus-visible:ring-red-500" : ""}
               />
+              <FieldError message={editErrors.lastName} />
             </div>
-            <div>
-              <Label htmlFor="editMiddleName" className="mb-1">Отчество *</Label>
+            <div className="min-w-0">
+              <Label htmlFor="editFirstName" className="mb-1" required invalid={Boolean(editErrors.firstName)}>Имя</Label>
+              <Input
+                id="editFirstName"
+                value={editFormData.firstName}
+                onChange={(e) => {
+                  setEditFormData({ ...editFormData, firstName: e.target.value });
+                  setEditErrors({ ...editErrors, firstName: undefined });
+                }}
+                placeholder="Имя"
+                aria-invalid={Boolean(editErrors.firstName)}
+                className={editErrors.firstName ? "border-red-500 focus-visible:ring-red-500" : ""}
+              />
+              <FieldError message={editErrors.firstName} />
+            </div>
+            <div className="min-w-0">
+              <Label htmlFor="editMiddleName" className="mb-1" required invalid={Boolean(editErrors.middleName)}>Отчество</Label>
               <Input
                 id="editMiddleName"
                 value={editFormData.middleName}
-                onChange={(e) => setEditFormData({ ...editFormData, middleName: e.target.value })}
+                onChange={(e) => {
+                  setEditFormData({ ...editFormData, middleName: e.target.value });
+                  setEditErrors({ ...editErrors, middleName: undefined });
+                }}
                 placeholder="Отчество"
+                aria-invalid={Boolean(editErrors.middleName)}
+                className={editErrors.middleName ? "border-red-500 focus-visible:ring-red-500" : ""}
               />
+              <FieldError message={editErrors.middleName} />
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-4">
-            <div>
-              <Label className="mb-1">Дата рождения *</Label>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="min-w-0">
+              <Label className="mb-1" required invalid={Boolean(editErrors.dateOfBirth)}>Дата рождения</Label>
               <DatePicker
                 date={editFormData.dateOfBirth}
-                onSelect={(date) => setEditFormData({ ...editFormData, dateOfBirth: date })}
+                onSelect={(date) => {
+                  setEditFormData({ ...editFormData, dateOfBirth: date });
+                  setEditErrors({ ...editErrors, dateOfBirth: undefined });
+                }}
                 placeholder="Выберите дату рождения"
+                error={Boolean(editErrors.dateOfBirth)}
               />
+              <FieldError message={editErrors.dateOfBirth} />
             </div>
-            <div>
-              <Label htmlFor="editWeight" className="mb-1">Вес (кг) *</Label>
+            <div className="min-w-0">
+              <Label htmlFor="editWeight" className="mb-1" required invalid={Boolean(editErrors.weight)}>Вес (кг)</Label>
               <Input
                 id="editWeight"
                 type="number"
                 step="1"
                 value={editFormData.weight}
-                onChange={(e) => setEditFormData({ ...editFormData, weight: e.target.value })}
+                onChange={(e) => {
+                  setEditFormData({ ...editFormData, weight: e.target.value });
+                  setEditErrors({ ...editErrors, weight: undefined });
+                }}
                 placeholder="Вес в кг"
+                aria-invalid={Boolean(editErrors.weight)}
+                className={editErrors.weight ? "border-red-500 focus-visible:ring-red-500" : ""}
               />
+              <FieldError message={editErrors.weight} />
             </div>
-            <div>
-              <Label htmlFor="editGender" className="mb-1">Пол *</Label>
+            <div className="min-w-0">
+              <Label htmlFor="editGender" className="mb-1" required invalid={Boolean(editErrors.gender)}>Пол</Label>
               <Select
                 value={editFormData.gender}
-                onValueChange={(value) => setEditFormData({ ...editFormData, gender: value })}
+                onValueChange={(value) => {
+                  setEditFormData({ ...editFormData, gender: value });
+                  setEditErrors({ ...editErrors, gender: undefined });
+                }}
               >
-                <SelectTrigger>
+                <SelectTrigger className={`w-full min-w-0 ${editErrors.gender ? "border-red-500 focus:ring-red-500" : ""}`}>
                   <SelectValue placeholder="Выберите пол" />
                 </SelectTrigger>
                 <SelectContent>
@@ -1288,17 +1314,21 @@ export default function WeighingPage() {
                   <SelectItem value="FEMALE">Женский</SelectItem>
                 </SelectContent>
               </Select>
+              <FieldError message={editErrors.gender} />
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label htmlFor="editDiscipline" className="mb-1">Дисциплина *</Label>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="min-w-0">
+              <Label htmlFor="editDiscipline" className="mb-1" required invalid={Boolean(editErrors.disciplineName)}>Дисциплина</Label>
               <Select
                 value={editFormData.disciplineName}
-                onValueChange={(value) => setEditFormData({ ...editFormData, disciplineName: value })}
+                onValueChange={(value) => {
+                  setEditFormData({ ...editFormData, disciplineName: value });
+                  setEditErrors({ ...editErrors, disciplineName: undefined });
+                }}
               >
-                <SelectTrigger>
+                <SelectTrigger className={`w-full min-w-0 ${editErrors.disciplineName ? "border-red-500 focus:ring-red-500" : ""}`}>
                   <SelectValue placeholder="Выберите дисциплину" />
                 </SelectTrigger>
                 <SelectContent>
@@ -1310,8 +1340,9 @@ export default function WeighingPage() {
                   </SelectItem>
                 </SelectContent>
               </Select>
+              <FieldError message={editErrors.disciplineName} />
             </div>
-            <div>
+            <div className="min-w-0 sm:col-span-2">
               <Label htmlFor="editOrganization" className="mb-1">Организация</Label>
               <Input
                 id="editOrganization"
@@ -1319,6 +1350,7 @@ export default function WeighingPage() {
                 onChange={(e) => setEditFormData({ ...editFormData, organization: e.target.value })}
                 placeholder="Название организации/клуба"
               />
+              <FieldError message={editErrors.organization} />
             </div>
           </div>
 
@@ -1400,26 +1432,23 @@ export default function WeighingPage() {
         onOpenChange={(open) => {
           if (!open) setBlockedByDoc(null);
         }}
-        title="Спортсмен не допущен к взвешиванию"
-        cancelLabel="Закрыть"
-        confirmLabel="Понятно"
-        onConfirm={() => setBlockedByDoc(null)}
+        title="Документ не загружен"
+        cancelLabel="Отмена"
+        confirmLabel="Продолжить"
+        onConfirm={() => {
+          if (blockedByDoc) fillFormFromRegistration(blockedByDoc);
+          setBlockedByDoc(null);
+        }}
         onCancel={() => setBlockedByDoc(null)}
       >
-        <div className="space-y-2 text-sm text-muted-foreground">
-          <p className="flex items-start gap-2 text-foreground">
-            <Ban className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
+        <div className="flex items-start gap-2 text-sm leading-relaxed">
+          <FileWarning className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+          <p>
             У спортсмена{" "}
-            <span className="font-medium">
+            <span className="font-bold text-foreground">
               {blockedByDoc?.user.name || "Без имени"}
             </span>{" "}
-            ({blockedByDoc?.user.email}) не загружен документ, удостоверяющий
-            личность.
-          </p>
-          <p>
-            Без документа спортсмен к взвешиванию не допускается. Попросите его
-            загрузить документ в личном кабинете (раздел «Документ,
-            удостоверяющий личность»), после чего обновите эту страницу.
+            не загружен документ. Попросите загрузить его в личном кабинете.
           </p>
         </div>
       </ConfirmModal>

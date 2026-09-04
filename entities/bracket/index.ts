@@ -46,5 +46,10 @@ export {
   formatPlaceLabel,
   athleteDisplayName,
 } from "./lib/ranking";
+export {
+  getFightStatusLabel,
+  getFightStatusColor,
+} from "./lib/fightStatus";
 export type { RankedAthlete } from "./lib/ranking";
 export { BracketVisualization } from "./ui/BracketVisualization";
+export { JudgeNameBadge, JudgeSelectChips } from "./ui/JudgeChips";

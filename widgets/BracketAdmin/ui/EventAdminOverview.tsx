@@ -1,9 +1,8 @@
 'use client';
 
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
 import { ArrowLeft, Ban } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { ConfirmModal } from '@/shared/ui/confirm-modal';
@@ -20,6 +19,7 @@ import { useEventRegistrations } from '@/entities/event';
 import { useCompetitionRegistrations } from '@/entities/participant';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { ApiError } from '@/shared/api/http';
+import { getQueryClient, queryKeys } from '@/shared/lib/query';
 import { buildStages } from '../lib/stages';
 import {
   StageChecklist,
@@ -34,14 +34,13 @@ export default function EventAdminOverview() {
   const [endingEvent, setEndingEvent] = useState(false);
   const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
 
-  const pathname = usePathname();
   const router = useRouter();
 
   const { data: eventData, refetch: refetchEvent } = useEvent(eventId);
   const { data: eventRegistrations } = useEventRegistrations(eventId);
   const { data: competitionRegistrations } = useCompetitionRegistrations(eventId);
   const { data: mats } = useMatsByEvent(eventId);
-  const { data: eventJudges, refetch: refetchJudges } = useAsyncResource(
+  const { data: eventJudges } = useAsyncResource(
     () => getJudgesByEvent(eventId),
     [eventId],
     { enabled: Boolean(eventId) },
@@ -55,10 +54,19 @@ export default function EventAdminOverview() {
     { enabled: Boolean(eventId) },
   );
 
-  // Обновляем судей при возврате на страницу (после распределения на /mats)
   useEffect(() => {
-    void refetchJudges();
-  }, [pathname, refetchJudges]);
+    if (!eventId) return;
+    const client = getQueryClient();
+    void client.invalidateQueries({ queryKey: queryKeys.mats.byEvent(eventId) });
+    void client.invalidateQueries({ queryKey: queryKeys.fights.all });
+    void client.invalidateQueries({ queryKey: queryKeys.events.detail(eventId) });
+    void client.invalidateQueries({
+      queryKey: queryKeys.eventRegistrations.byEvent(eventId),
+    });
+    void client.invalidateQueries({
+      queryKey: queryKeys.competitionRegistrations.byEvent(eventId),
+    });
+  }, [eventId]);
 
   const isEventOver = eventData?.isOver || false;
   const isEventCancelled = Boolean(eventData?.cancelledAt);
@@ -112,27 +120,13 @@ export default function EventAdminOverview() {
       <h1 className="text-2xl font-bold sm:text-3xl">
         {eventData?.title || 'Этапы соревнования'}
       </h1>
-      <div className="mb-6 mt-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <Link
-          href={`/events/${eventId}`}
-          className="inline-flex items-center gap-1 text-sm text-[var(--main-blue)] underline-offset-2 hover:underline"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Вернуться к событию
-        </Link>
-        {!isEventOver && !isEventCancelled ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setIsCancelDialogOpen(true)}
-            className="h-7 gap-1.5 border-red-300 px-2.5 text-xs text-red-700 hover:bg-red-50 hover:text-red-700 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-950/30"
-          >
-            <Ban className="h-3.5 w-3.5" />
-            Отменить соревнование
-          </Button>
-        ) : null}
-      </div>
+      <Link
+        href={`/events/${eventId}`}
+        className="mt-1 mb-6 inline-flex items-center gap-1 text-sm text-[var(--main-blue)] underline-offset-2 hover:underline"
+      >
+        <ArrowLeft className="h-3.5 w-3.5" />
+        Вернуться к событию
+      </Link>
 
       {isEventOver ? (
         <div className="mb-6">
@@ -150,6 +144,21 @@ export default function EventAdminOverview() {
           void router.push(stage.href);
         }}
       />
+
+      {!isEventOver && !isEventCancelled ? (
+        <div className="mt-8 flex justify-center border-t border-border pt-4 sm:justify-end">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setIsCancelDialogOpen(true)}
+            className="h-9 w-full gap-1.5 border-red-300 text-red-700 hover:bg-red-50 hover:text-red-800 sm:w-auto dark:border-red-800 dark:text-red-300 dark:hover:bg-red-950/30"
+          >
+            <Ban className="h-3.5 w-3.5" />
+            Отменить соревнование
+          </Button>
+        </div>
+      ) : null}
 
       <CancelEventModal
         isOpen={isCancelDialogOpen}

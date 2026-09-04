@@ -22,4 +22,9 @@ export type {
 export { useMe } from "./model/useMe";
 export { useAuthReady } from "./model/useAuthReady";
 export { usePermissionsStore } from "./permissions/store/permissionsStore";
+export {
+  isPlatformAdmin,
+  isEventOwner,
+  canAccessEventAdmin,
+} from "./lib/adminAccess";
 export { default as IdDocumentUploader } from "./ui/IdDocumentUploader";

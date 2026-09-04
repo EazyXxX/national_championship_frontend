@@ -8,14 +8,18 @@ import {
 
 type MainNavigationProps = {
   items: HeaderNavItem[];
+  extraSections?: { label: string; routes: HeaderNavItem[] }[];
 };
 
-const MainNavigation = ({ items }: MainNavigationProps) => {
-  if (!headerNavHasExtras(items)) return null;
+const MainNavigation = ({ items, extraSections }: MainNavigationProps) => {
+  const hasMenu =
+    headerNavHasExtras(items) ||
+    Boolean(extraSections?.some((section) => section.routes.length > 0));
+  if (!hasMenu) return null;
 
   return (
-    <div className="xl:hidden">
-      <MobileMenu routes={items} />
+    <div className="lg:hidden">
+      <MobileMenu routes={items} extraSections={extraSections} />
     </div>
   );
 };

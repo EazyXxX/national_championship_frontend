@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
@@ -20,10 +20,51 @@ import type { HeaderNavItem } from "../lib/headerNavItems";
 
 type MobileMenuProps = {
   routes: HeaderNavItem[];
+  extraSections?: { label: string; routes: HeaderNavItem[] }[];
   label?: string;
 };
 
-const MobileMenu = ({ routes, label = "Меню" }: MobileMenuProps) => {
+function NavLink({
+  route,
+  pathname,
+  showDivider,
+}: {
+  route: HeaderNavItem;
+  pathname: string;
+  showDivider: boolean;
+}) {
+  const Icon = route.icon;
+  const isActive =
+    route.match === "exact"
+      ? pathname === route.href
+      : pathname === route.href || pathname.startsWith(`${route.href}/`);
+
+  return (
+    <>
+      {showDivider ? <div className="h-px bg-white/15" /> : null}
+      <DialogClose asChild>
+        <Link
+          href={route.href}
+          aria-current={isActive ? "page" : undefined}
+          className={cn(
+            "flex min-h-14 items-center gap-3 px-5 text-base font-medium transition-colors",
+            "hover:bg-white/10 active:bg-white/16",
+            isActive && "bg-white/12",
+          )}
+        >
+          {Icon ? <Icon className="size-5 shrink-0 opacity-90" /> : null}
+          {route.name}
+        </Link>
+      </DialogClose>
+    </>
+  );
+}
+
+const MobileMenu = ({
+  routes,
+  extraSections = [],
+  label = "Меню",
+}: MobileMenuProps) => {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const drag = useDrawerDragDismiss({
@@ -40,7 +81,8 @@ const MobileMenu = ({ routes, label = "Меню" }: MobileMenuProps) => {
     [],
   );
 
-  if (routes.length === 0) return null;
+  const sections = extraSections.filter((section) => section.routes.length > 0);
+  if (routes.length === 0 && sections.length === 0) return null;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -101,36 +143,32 @@ const MobileMenu = ({ routes, label = "Меню" }: MobileMenuProps) => {
           </div>
           <div className="h-px bg-white/15" />
           <nav className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-            {routes.map((route, index) => {
-              const Icon = route.icon;
-              const isActive =
-                route.match === "exact"
-                  ? pathname === route.href
-                  : pathname === route.href ||
-                    pathname.startsWith(`${route.href}/`);
-
-              return (
-                <Fragment key={route.href}>
-                  {index > 0 ? <div className="h-px bg-white/15" /> : null}
-                  <DialogClose asChild>
-                    <Link
-                      href={route.href}
-                      aria-current={isActive ? "page" : undefined}
-                      className={cn(
-                        "flex min-h-14 items-center gap-3 px-5 text-base font-medium transition-colors",
-                        "hover:bg-white/10 active:bg-white/16",
-                        isActive && "bg-white/12",
-                      )}
-                    >
-                      {Icon ? (
-                        <Icon className="size-5 shrink-0 opacity-90" />
-                      ) : null}
-                      {route.name}
-                    </Link>
-                  </DialogClose>
-                </Fragment>
-              );
-            })}
+            {sections.map((section) => (
+              <div key={section.label} className="pb-2">
+                <p className="px-5 py-2 text-xs font-semibold uppercase tracking-wide text-white/60">
+                  {section.label}
+                </p>
+                {section.routes.map((route, index) => (
+                  <NavLink
+                    key={route.href}
+                    route={route}
+                    pathname={pathname}
+                    showDivider={index > 0}
+                  />
+                ))}
+              </div>
+            ))}
+            {sections.length > 0 && routes.length > 0 ? (
+              <div className="h-px bg-white/15" />
+            ) : null}
+            {routes.map((route, index) => (
+              <NavLink
+                key={route.href}
+                route={route}
+                pathname={pathname}
+                showDivider={index > 0}
+              />
+            ))}
           </nav>
         </DialogPrimitive.Content>
       </DialogPortal>

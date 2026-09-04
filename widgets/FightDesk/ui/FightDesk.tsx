@@ -1,7 +1,7 @@
 'use client';
 
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { useMe } from '@/entities/user';
+import { isPlatformAdmin, useMe } from '@/entities/user';
 import { useEffect, useMemo, useState, useRef } from 'react';
 import {
   adjustFightPausedDuration,
@@ -134,8 +134,7 @@ export default function JudgeFightPage() {
 
   const user = me;
   const isJudge = Boolean(user?.isJudge);
-  const isAdmin = Boolean(user?.isAdmin || user?.isSuperAdmin);
-  const canOperate = isJudge || isAdmin;
+  const canOperate = isJudge || isPlatformAdmin(user);
   const isAuth = Boolean(user);
 
   const [updatingScores, setUpdatingScores] = useState(false);

@@ -27,6 +27,7 @@ export {
   getPublicEventParticipantsCount,
   listEventParticipantSummaries,
   getEventRegistrationsByEvent,
+  updateEventRegistration,
 } from "./api/registrations";
 export type {
   EventRegistrationDto,

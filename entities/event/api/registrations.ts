@@ -134,3 +134,16 @@ export async function getEventRegistrationsByEvent(
       Boolean(registration.user),
   );
 }
+
+export async function updateEventRegistration(
+  registrationId: string,
+  input: { isPaid?: boolean },
+  eventId?: string,
+): Promise<EventRegistrationDto> {
+  const updated = await apiFetch<EventRegistrationDto>(
+    endpoints.eventRegistrations.byId(registrationId),
+    { method: "PATCH", body: input },
+  );
+  invalidateEventRegistrations(eventId);
+  return updated;
+}

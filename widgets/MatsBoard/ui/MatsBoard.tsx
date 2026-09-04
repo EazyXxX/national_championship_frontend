@@ -1,12 +1,30 @@
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
-import { useMe } from '@/entities/user';
+import { canAccessEventAdmin, useMe } from '@/entities/user';
 import { useEvent } from '@/entities/event';
-import { useEffect, useMemo } from 'react';
-import { useEventFights, useMyMatsByEvent, type FightDto } from '@/entities/bracket';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  assignJudgeToMat,
+  getFightStatusColor,
+  getFightStatusLabel,
+  getJudgesByEvent,
+  removeJudgeFromMat,
+  useEventFights,
+  useMatsByEvent,
+  useMyMatsByEvent,
+  type FightDto,
+  type MatDto,
+  JudgeNameBadge,
+  JudgeSelectChips,
+} from '@/entities/bracket';
+import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Modal, ModalActions } from '@/shared/ui/modal';
+import { BackToStagesLink } from '@/shared/ui/back-to-stages-link';
+import { notify } from '@/shared/ui/notify';
+import { ApiError } from '@/shared/api/http';
 import { Loader2, Scale, Clock, Users } from 'lucide-react';
 
 type Fight = FightDto & {
@@ -20,28 +38,7 @@ type MatView = {
   name: string;
   number: number;
   fights: Fight[];
-};
-
-const getFightStatusLabel = (status: string) => {
-  const statusMap: Record<string, string> = {
-    SCHEDULED: 'Запланирован',
-    IN_PROGRESS: 'В процессе',
-    PAUSED: 'Пауза',
-    COMPLETED: 'Завершен',
-    CANCELLED: 'Отменен',
-  };
-  return statusMap[status] || status;
-};
-
-const getFightStatusColor = (status: string) => {
-  const colorMap: Record<string, string> = {
-    SCHEDULED: 'bg-gray-500',
-    IN_PROGRESS: 'bg-blue-500',
-    PAUSED: 'bg-yellow-500',
-    COMPLETED: 'bg-green-500',
-    CANCELLED: 'bg-red-500',
-  };
-  return colorMap[status] || 'bg-gray-500';
+  judges: MatDto['judges'];
 };
 
 export default function JudgeMatsPage() {
@@ -51,16 +48,11 @@ export default function JudgeMatsPage() {
   const { me, loading: meLoading } = useMe();
   const { data: event, loading: eventLoading } = useEvent(eventId);
 
-  const user = me;
-  const isJudge = Boolean(user?.isJudge);
-  const isAdmin = Boolean(user?.isAdmin || user?.isSuperAdmin);
-  const isCreator = Boolean(
-    user &&
-      event &&
-      (event.createdBy?.id === user.id || event.userId === user.id),
-  );
-  const canAccess = isJudge || isAdmin || isCreator;
-  const isAuth = Boolean(user);
+  const isJudge = Boolean(me?.isJudge);
+  const canManage = canAccessEventAdmin(me, event);
+  const seeAllMats = canManage;
+  const canAccess = isJudge || canManage;
+  const isAuth = Boolean(me);
 
   useEffect(() => {
     if (meLoading || eventLoading) return;
@@ -69,13 +61,26 @@ export default function JudgeMatsPage() {
     }
   }, [meLoading, eventLoading, isAuth, canAccess, router]);
 
-  const {
-    data: mats,
-    loading: matsLoading,
-    error: matsError,
-  } = useMyMatsByEvent(eventId, {
-    enabled: Boolean(eventId) && !meLoading && !eventLoading && canAccess,
+  const ready = Boolean(eventId) && !meLoading && !eventLoading && canAccess;
+  const allMatsQuery = useMatsByEvent(seeAllMats ? eventId : undefined);
+  const myMatsQuery = useMyMatsByEvent(eventId, {
+    enabled: ready && !seeAllMats,
   });
+  const mats = seeAllMats ? allMatsQuery.data : myMatsQuery.data;
+  const matsLoading = seeAllMats ? allMatsQuery.loading : myMatsQuery.loading;
+  const matsError = seeAllMats ? allMatsQuery.error : myMatsQuery.error;
+  const refetchMats = seeAllMats ? allMatsQuery.refetch : myMatsQuery.refetch;
+
+  const { data: eventJudges } = useAsyncResource(
+    () => getJudgesByEvent(eventId),
+    [eventId],
+    { enabled: Boolean(eventId) && canManage },
+  );
+
+  const [judgesMatDialogOpen, setJudgesMatDialogOpen] = useState(false);
+  const [selectedMat, setSelectedMat] = useState<MatDto | null>(null);
+  const [selectedMatJudges, setSelectedMatJudges] = useState<string[]>([]);
+  const [savingJudges, setSavingJudges] = useState(false);
 
   const {
     data: fights,
@@ -91,6 +96,7 @@ export default function JudgeMatsPage() {
       id: mat.id,
       name: mat.name,
       number: mat.number,
+      judges: mat.judges ?? [],
       fights: fightList
         .filter((f) => f.mat?.id === mat.id)
         .map((f) => f as Fight)
@@ -102,9 +108,18 @@ export default function JudgeMatsPage() {
     }));
   }, [mats, fights]);
 
+  useEffect(() => {
+    if (judgesMatDialogOpen && selectedMat) {
+      const current = (mats || []).find((mat) => mat.id === selectedMat.id);
+      setSelectedMatJudges(
+        (current?.judges ?? selectedMat.judges ?? []).map((j) => j.judge.id),
+      );
+    }
+  }, [judgesMatDialogOpen, selectedMat, mats]);
+
   if (meLoading || eventLoading || matsLoading || fightsLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="flex min-h-[40vh] items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-[var(--main-red)]" />
       </div>
     );
@@ -129,20 +144,65 @@ export default function JudgeMatsPage() {
     router.push(`/admin/${eventId}/fights/${fightId}`);
   };
 
+  const openMatJudgesDialog = (matId: string) => {
+    const mat = (mats || []).find((item) => item.id === matId);
+    if (!mat) return;
+    setSelectedMat(mat);
+    setSelectedMatJudges((mat.judges ?? []).map((j) => j.judge.id));
+    setJudgesMatDialogOpen(true);
+  };
+
+  const handleAssignJudgesToMat = async () => {
+    if (!selectedMat) return;
+    setSavingJudges(true);
+    try {
+      const current = (selectedMat.judges ?? []).map((j) => j.judge.id);
+      for (const judgeId of selectedMatJudges) {
+        if (!current.includes(judgeId)) {
+          await assignJudgeToMat(selectedMat.id, judgeId);
+        }
+      }
+      for (const judgeId of current) {
+        if (!selectedMatJudges.includes(judgeId)) {
+          await removeJudgeFromMat(selectedMat.id, judgeId);
+        }
+      }
+      notify.success('Судьи назначены на ковёр');
+      setJudgesMatDialogOpen(false);
+      setSelectedMat(null);
+      await refetchMats();
+    } catch (error: unknown) {
+      notify.error(
+        error instanceof ApiError
+          ? error.message
+          : 'Ошибка при назначении судей',
+      );
+    } finally {
+      setSavingJudges(false);
+    }
+  };
+
   return (
     <div>
         <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Мои ковры</h1>
-          <p className="text-gray-600 dark:text-gray-400">
-            Ковры, на которые вы назначены судьей
+          <h1 className="text-2xl font-bold sm:text-3xl">
+            {canManage ? 'Ковры' : 'Мои ковры'}
+          </h1>
+          <BackToStagesLink eventId={eventId} />
+          <p className="mt-2 text-muted-foreground">
+            {canManage
+              ? 'Назначение судей на ковры и бои соревнования'
+              : 'Ковры, на которые вы назначены судьёй'}
           </p>
         </div>
 
         {matsWithFights.length === 0 ? (
           <Card>
             <CardContent className="pt-6">
-              <p className="text-center text-gray-600 dark:text-gray-400">
-                Вы не назначены судьей ни на один ковер для этого события.
+              <p className="text-center text-muted-foreground">
+                {canManage
+                  ? 'Ковры ещё не созданы. Добавьте их в разделе «Управление».'
+                  : 'Вы не назначены судьёй ни на один ковёр для этого события.'}
               </p>
             </CardContent>
           </Card>
@@ -156,25 +216,60 @@ export default function JudgeMatsPage() {
                   f.status === 'PAUSED',
               );
               const nextFight = scheduledFights[0];
+              const judgeBadges = mat.judges
+                .map((assignment) => ({
+                  id: assignment.judge.id,
+                  name: [assignment.judge.lastName, assignment.judge.firstName]
+                    .filter(Boolean)
+                    .join(' '),
+                }))
+                .filter((item) => item.name);
 
               return (
                 <Card key={mat.id}>
                   <CardHeader>
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                       <div className="flex items-center gap-3">
-                        <Scale className="w-6 h-6 text-[var(--main-red)]" />
+                        <Scale className="w-6 h-6 shrink-0 text-[var(--main-red)]" />
                         <div>
                           <CardTitle>{mat.name}</CardTitle>
                           <CardDescription>
-                            Ковер №{mat.number} • {mat.fights.length}{' '}
+                            Ковёр №{mat.number} • {mat.fights.length}{' '}
                             {mat.fights.length === 1
                               ? 'бой'
                               : mat.fights.length < 5
                                 ? 'боя'
-                                : 'боев'}
+                                : 'боёв'}
                           </CardDescription>
+                          <div className="mt-2">
+                            {judgeBadges.length > 0 ? (
+                              <div className="flex flex-wrap gap-1.5">
+                                {judgeBadges.map((judge) => (
+                                  <JudgeNameBadge key={judge.id}>
+                                    {judge.name}
+                                  </JudgeNameBadge>
+                                ))}
+                              </div>
+                            ) : (
+                              <p className="text-sm text-amber-700 dark:text-amber-300">
+                                Судьи на ковёр не назначены
+                              </p>
+                            )}
+                          </div>
                         </div>
                       </div>
+                      {canManage ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="w-fit gap-1.5"
+                          onClick={() => openMatJudgesDialog(mat.id)}
+                        >
+                          <Users className="h-4 w-4" />
+                          Назначить судей
+                        </Button>
+                      ) : null}
                     </div>
                   </CardHeader>
                   <CardContent>
@@ -253,6 +348,48 @@ export default function JudgeMatsPage() {
             })}
           </div>
         )}
+
+      <Modal
+        open={judgesMatDialogOpen}
+        onOpenChange={setJudgesMatDialogOpen}
+        title={`Судьи на ковре «${selectedMat?.name ?? ''}»`}
+        description="Выбранные судьи выделены цветом. Нажмите ещё раз, чтобы убрать."
+        contentClassName="max-w-md"
+        footer={
+          <ModalActions
+            confirmLabel="Сохранить"
+            confirmPendingLabel="Сохранение..."
+            pending={savingJudges}
+            onCancel={() => setJudgesMatDialogOpen(false)}
+            onConfirm={() => void handleAssignJudgesToMat()}
+          />
+        }
+      >
+        <div className="max-h-[360px] overflow-y-auto py-1">
+          {(eventJudges ?? []).length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Сначала назначьте судей на соревнование в разделе «Управление».
+            </p>
+          ) : (
+            <JudgeSelectChips
+              judges={eventJudges ?? []}
+              selectedIds={selectedMatJudges}
+              onToggle={(id) => {
+                setSelectedMatJudges((current) =>
+                  current.includes(id)
+                    ? current.filter((judgeId) => judgeId !== id)
+                    : [...current, id],
+                );
+              }}
+              nameOf={(judge) =>
+                [judge.lastName, judge.firstName, judge.middleName]
+                  .filter(Boolean)
+                  .join(' ')
+              }
+            />
+          )}
+        </div>
+      </Modal>
     </div>
   );
 }

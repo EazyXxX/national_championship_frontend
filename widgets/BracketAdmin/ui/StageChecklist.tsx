@@ -67,6 +67,10 @@ export function StageChecklist({
 
   useLayoutEffect(() => {
     const measure = () => {
+      if (window.matchMedia("(max-width: 639px)").matches) {
+        setDescriptionMinHeight(undefined);
+        return;
+      }
       let max = 0;
       const refs = descriptionRefs.current;
       for (let i = 0; i < refs.length; i++) {
@@ -156,16 +160,16 @@ export function StageChecklist({
                       : cn("border-border/60 border-l-4 bg-card hover:border-foreground/25 dark:hover:border-white/20", meta.accent),
                 )}
               >
-                <div className="flex items-start justify-between gap-3">
-                  <h3 className="flex min-w-0 flex-1 items-baseline gap-2 font-semibold">
+                <div className="flex items-start justify-between gap-2">
+                  <h3 className="flex min-w-0 flex-1 items-start gap-2 font-semibold">
                     <span className="shrink-0 text-muted-foreground">
                       {stage.number}.
                     </span>
-                    <span className="truncate">{stage.title}</span>
+                    <span className="text-pretty">{stage.title}</span>
                   </h3>
                   <span
                     className={cn(
-                      "mt-0.5 inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-medium whitespace-nowrap",
+                      "inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium",
                       meta.className,
                     )}
                   >
@@ -206,9 +210,13 @@ export function StageChecklist({
                         </li>
                       ))}
                     </ul>
+                  ) : isDone ? (
+                    <p className="text-xs text-muted-foreground/70">
+                      Этап выполнен.
+                    </p>
                   ) : !isLocked ? (
                     <p className="text-xs text-muted-foreground/70">
-                      Условия выполнены — этап доступен.
+                      Можно переходить к этому этапу.
                     </p>
                   ) : null}
 

@@ -4,21 +4,22 @@ import { useParams, useRouter } from 'next/navigation';
 import { useState, useMemo } from 'react';
 import { notify } from '@/shared/ui/notify';
 import { Button } from '@/shared/ui/button';
+import { BackToStagesLink } from '@/shared/ui/back-to-stages-link';
 import { BracketVisualization } from '@/entities/bracket';
 import { ConfirmModal } from '@/shared/ui/confirm-modal';
-import { Alert, AlertDescription } from '@/shared/ui/alert';
-import { InfoIcon, Loader2, Trash2, Ban } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Loader2, Trash2 } from 'lucide-react';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
   deleteBracket,
   generateBrackets,
   getBracketsByEvent,
+  useMatsByEvent,
   type BracketDto,
 } from '@/entities/bracket';
 import { useEvent, useEventRegistrations } from '@/entities/event';
 import { useCompetitionRegistrations } from '@/entities/participant';
 import { ApiError } from '@/shared/api/http';
-import { bracketPreconditions } from '../lib/stages';
+import { bracketCheckItems } from '../lib/stages';
 
 export default function BracketsBoard() {
   const params = useParams();
@@ -30,7 +31,6 @@ export default function BracketsBoard() {
   const [generating, setGenerating] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
-  const [compact, setCompact] = useState(true);
   const [collapsedDone, setCollapsedDone] = useState<Record<string, boolean>>({});
 
   const {
@@ -44,6 +44,7 @@ export default function BracketsBoard() {
   const { data: eventData } = useEvent(eventId);
   const { data: eventRegistrations } = useEventRegistrations(eventId);
   const { data: competitionRegistrations } = useCompetitionRegistrations(eventId);
+  const { data: mats } = useMatsByEvent(eventId);
 
   const handleGenerate = async () => {
     setGenerating(true);
@@ -106,9 +107,9 @@ export default function BracketsBoard() {
   const totalRegistrations = eventRegistrations?.length || 0;
   const weighedCount = competitionRegistrations?.length || 0;
 
-  const missingForBrackets = bracketPreconditions({
+  const checkItems = bracketCheckItems({
     event: eventData || null,
-    mats: [],
+    mats: mats || [],
     eventJudges: [],
     registrations: totalRegistrations,
     weighed: weighedCount,
@@ -116,109 +117,106 @@ export default function BracketsBoard() {
     fights: [],
     weighingConfirmed: eventData?.weighingConfirmed ?? false,
   });
-  // Brackets can be regenerated only when no bracket is generated yet.
-  const bracketsBlockedBy =
-    list.length > 0 ? [] : missingForBrackets;
+  const bracketsBlockedBy = list.length > 0
+    ? []
+    : checkItems.filter((item) => !item.done).map((item) => item.label);
   const bracketsLocked = bracketsBlockedBy.length > 0;
 
   return (
     <div>
-      <h1 className="text-2xl font-bold sm:text-3xl">
-        {eventData?.title || 'Турнирные сетки'}
-      </h1>
+      <div className="mb-1 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h1 className="text-2xl font-bold sm:text-3xl">Турнирные сетки</h1>
+        <Button
+          onClick={() => setIsGenerateDialogOpen(true)}
+          disabled={loading || generating || bracketsLocked}
+          title={
+            bracketsBlockedBy.length > 0
+              ? `Сначала выполните: ${bracketsBlockedBy.join('; ')}`
+              : undefined
+          }
+          className="shrink-0 bg-[var(--main-red)] hover:bg-[var(--secondary-red)]"
+        >
+          {generating ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Формирование...
+            </>
+          ) : list.length > 0 ? (
+            'Переформировать сетки'
+          ) : (
+            'Сформировать сетки'
+          )}
+        </Button>
+      </div>
+      <BackToStagesLink eventId={eventId} />
       <p className="mb-6 mt-2 text-sm text-muted-foreground">
         Сформированные сетки по весовым категориям. Чтобы обновить — выполните
         предыдущие этапы и нажмите кнопку.
       </p>
 
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        {list.length > 1 ? (
-          <div className="flex flex-wrap items-center gap-1.5">
+      {list.length === 0 && !loading ? (
+        <div className="mb-6 rounded-lg border bg-card p-4 shadow-sm dark:bg-zinc-800">
+          <p className="mb-3 text-sm font-medium">
+            {bracketsLocked
+              ? 'Формирование сеток пока недоступно. Что нужно сделать:'
+              : 'Можно формировать сетки. Условия:'}
+          </p>
+          <ul className="space-y-1.5 text-sm">
+            {checkItems.map((item) => (
+              <li
+                key={item.label}
+                className={`flex items-start gap-1.5 ${
+                  item.done
+                    ? 'text-emerald-700 dark:text-emerald-300'
+                    : 'text-amber-700 dark:text-amber-300'
+                }`}
+              >
+                {item.done ? (
+                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                ) : (
+                  <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                )}
+                <span>
+                  {item.done
+                    ? item.label
+                    : `Сначала ${item.label.charAt(0).toLowerCase()}${item.label.slice(1)}`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {list.length > 1 ? (
+        <div className="mb-6 flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setCategoryFilter('all')}
+            className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+              categoryFilter === 'all'
+                ? 'border-transparent bg-[var(--main-blue)] text-white'
+                : 'border-border bg-card text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            Все ({list.length})
+          </button>
+          {categories.map((c) => (
             <button
+              key={c.id}
               type="button"
-              onClick={() => setCategoryFilter('all')}
-              className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                categoryFilter === 'all'
+              onClick={() => setCategoryFilter(c.key)}
+              className={`max-w-[260px] truncate rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                categoryFilter === c.key
                   ? 'border-transparent bg-[var(--main-blue)] text-white'
                   : 'border-border bg-card text-muted-foreground hover:text-foreground'
               }`}
+              title={c.label}
             >
-              Все ({list.length})
+              {c.label}
             </button>
-            {categories.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => setCategoryFilter(c.key)}
-                className={`max-w-[260px] truncate rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                  categoryFilter === c.key
-                    ? 'border-transparent bg-[var(--main-blue)] text-white'
-                    : 'border-border bg-card text-muted-foreground hover:text-foreground'
-                }`}
-                title={c.label}
-              >
-                {c.label}
-              </button>
-            ))}
-          </div>
-        ) : null}
-        <div className="flex items-center gap-3">
-          <label className="flex cursor-pointer select-none items-center gap-1.5 text-xs text-muted-foreground">
-            <input
-              type="checkbox"
-              checked={compact}
-              onChange={(e) => setCompact(e.target.checked)}
-              className="h-3.5 w-3.5 accent-[var(--main-blue)]"
-            />
-            Компактно
-          </label>
-          <Button
-            onClick={() => setIsGenerateDialogOpen(true)}
-            disabled={loading || generating || bracketsLocked}
-            title={
-              bracketsBlockedBy.length > 0
-                ? `Сначала выполните: ${bracketsBlockedBy.join('; ')}`
-                : undefined
-            }
-            className="bg-[var(--main-red)] hover:bg-[var(--secondary-red)]"
-          >
-            {generating ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Формирование...
-              </>
-            ) : list.length > 0 ? (
-              'Переформировать сетки'
-            ) : (
-              'Сформировать сетки'
-            )}
-          </Button>
+          ))}
         </div>
-      </div>
-
-      {list.length === 0 && !loading && (
-        bracketsBlockedBy.length > 0 ? (
-          <Alert className="mb-6">
-            <Ban className="h-4 w-4" />
-            <AlertDescription>
-              Формирование сеток пока недоступно. Что нужно сделать:
-              <ul className="mt-2 list-disc space-y-1 pl-4">
-                {bracketsBlockedBy.map((reason) => (
-                  <li key={reason}>{reason}</li>
-                ))}
-              </ul>
-            </AlertDescription>
-          </Alert>
-        ) : (
-          <Alert className="mb-6">
-            <InfoIcon className="h-4 w-4" />
-            <AlertDescription>
-              Сетки еще не сформированы. Нажмите кнопку «Сформировать сетки»
-              для создания турнирных сеток.
-            </AlertDescription>
-          </Alert>
-        )
-      )}
+      ) : null}
 
       {loading && (
         <div className="flex justify-center items-center py-12">
@@ -311,7 +309,6 @@ export default function BracketsBoard() {
                 {!(allDone && winnerName && isCollapsed) ? (
                   <BracketVisualization
                     bracket={bracket}
-                    compact={compact}
                     onFightClick={(fightId) => {
                       router.push(`/admin/${eventId}/fights/${fightId}`);
                     }}

@@ -1,38 +1,47 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useParams } from "next/navigation";
+import { usePathname, useParams, useRouter } from "next/navigation";
 import {
-  Award,
   Calendar,
+  Check,
+  ChevronDown,
   LayoutGrid,
   Scale,
   Settings,
   Swords,
   Trophy,
+  Users,
+  type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
-import { useMe } from "@/entities/user";
+import { Button } from "@/shared/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/shared/ui/dropdown-menu";
+import { canAccessEventAdmin, isPlatformAdmin, useMe } from "@/entities/user";
 import { useEvent } from "@/entities/event";
+import TournamentBracketIcon from "@/shared/ui/tournament-bracket-icon";
 
-type AdminNavItem = {
+export type AdminNavItem = {
   name: string;
   href: string;
   match: "exact" | "prefix";
-  icon: typeof Award;
+  icon: LucideIcon;
 };
 
-function useAdminNav(): AdminNavItem[] {
+export function useAdminNav(): AdminNavItem[] {
   const params = useParams();
   const eventId = (params?.id as string) ?? "";
   const { me } = useMe();
   const { data: event } = useEvent(eventId);
   if (!eventId) return [];
 
-  const isAdmin = me?.isAdmin || me?.isSuperAdmin;
-  const isCreator =
-    event?.createdBy?.id === me?.id || event?.userId === me?.id;
-  const showManagementLink = isAdmin || isCreator;
+  const showManagementLink =
+    isPlatformAdmin(me) || canAccessEventAdmin(me, event);
 
   const items: AdminNavItem[] = [
     { name: "Этапы", href: `/admin/${eventId}`, match: "exact", icon: Calendar },
@@ -40,7 +49,7 @@ function useAdminNav(): AdminNavItem[] {
       name: "Турнирные сетки",
       href: `/admin/${eventId}/brackets`,
       match: "prefix",
-      icon: Swords,
+      icon: TournamentBracketIcon,
     },
     {
       name: "Взвешивание",
@@ -58,7 +67,13 @@ function useAdminNav(): AdminNavItem[] {
       name: "Бои",
       href: `/admin/${eventId}/fights`,
       match: "prefix",
-      icon: Award,
+      icon: Swords,
+    },
+    {
+      name: "Участники",
+      href: `/admin/${eventId}/participants`,
+      match: "prefix",
+      icon: Users,
     },
     {
       name: "Награждение",
@@ -78,6 +93,12 @@ function useAdminNav(): AdminNavItem[] {
   return items;
 }
 
+function isNavItemActive(pathname: string, item: AdminNavItem): boolean {
+  return item.match === "exact"
+    ? pathname === item.href
+    : pathname === item.href || pathname.startsWith(`${item.href}/`);
+}
+
 export function AdminSidebarNav({
   className,
   onNavigate,
@@ -95,10 +116,7 @@ export function AdminSidebarNav({
       className={cn("flex flex-col gap-0.5", className)}
     >
       {items.map((item) => {
-        const isActive =
-          item.match === "exact"
-            ? pathname === item.href
-            : pathname === item.href || pathname.startsWith(`${item.href}/`);
+        const isActive = isNavItemActive(pathname, item);
         const Icon = item.icon;
         return (
           <Link
@@ -128,6 +146,58 @@ export function AdminSidebarHeader() {
       <p className="text-xs uppercase tracking-wide text-muted-foreground">
         Админ-панель
       </p>
+    </div>
+  );
+}
+
+export function AdminMobileNav() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const items = useAdminNav();
+  const current = items.find((item) => isNavItemActive(pathname, item)) ?? items[0];
+
+  if (items.length === 0 || !current) return null;
+
+  const CurrentIcon = current.icon;
+
+  return (
+    <div className="mb-4 lg:hidden">
+      <p className="mb-1 text-xs text-muted-foreground">Раздел соревнования</p>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            className="h-10 w-full justify-between gap-2"
+          >
+            <span className="flex min-w-0 items-center gap-2">
+              <CurrentIcon className="h-4 w-4 shrink-0" />
+              <span className="truncate">{current.name}</span>
+            </span>
+            <ChevronDown className="h-4 w-4 shrink-0 opacity-60" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="start"
+          className="w-[var(--radix-dropdown-menu-trigger-width)]"
+        >
+          {items.map((item) => {
+            const Icon = item.icon;
+            const isActive = isNavItemActive(pathname, item);
+            return (
+              <DropdownMenuItem
+                key={item.href}
+                onSelect={() => router.push(item.href)}
+                className="gap-2"
+              >
+                <Icon className="h-4 w-4" />
+                <span className="flex-1">{item.name}</span>
+                {isActive ? <Check className="h-4 w-4" /> : null}
+              </DropdownMenuItem>
+            );
+          })}
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }
