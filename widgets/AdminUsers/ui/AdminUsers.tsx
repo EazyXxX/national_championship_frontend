@@ -7,7 +7,7 @@ import {
   useQueryClient,
   type InfiniteData,
 } from "@tanstack/react-query";
-import { ChevronsUpDown, Search, X } from "lucide-react";
+import { ChevronsUpDown } from "lucide-react";
 import {
   listUsers,
   updateUserRoles,
@@ -22,11 +22,12 @@ import {
 import { EVENT_PAGE_SURFACE_CLASS } from "@/entities/event";
 import { ApiError } from "@/shared/api/http";
 import { queryKeys } from "@/shared/lib/query";
+import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
 import { cn } from "@/shared/lib/utils";
 import { BackToTopButton } from "@/shared/ui/back-to-top-button";
 import { Button } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
-import { Input } from "@/shared/ui/input";
+import { SearchInput } from "@/shared/ui/search-input";
 import { Loader } from "@/shared/ui/loader";
 import { Modal, ModalActions } from "@/shared/ui/modal";
 import { notify } from "@/shared/ui/notify";
@@ -376,19 +377,12 @@ export function AdminUsers() {
   const { me, loading: meLoading } = useMe();
   const { isAuth } = usePermissionsStore();
   const [searchInput, setSearchInput] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(searchInput.trim(), 300);
   const [pendingUserId, setPendingUserId] = useState<string | null>(null);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   const canAccess = Boolean(me?.isAdmin || me?.isSuperAdmin);
   const canEditAdmin = Boolean(me?.isSuperAdmin);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setDebouncedSearch(searchInput.trim());
-    }, 300);
-    return () => window.clearTimeout(timer);
-  }, [searchInput]);
 
   useEffect(() => {
     if (!ready || meLoading) return;
@@ -492,31 +486,16 @@ export function AdminUsers() {
         Управление пользователями
       </h1>
 
-      <div className="relative mb-4">
-        <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          type="search"
-          value={searchInput}
-          onChange={(event) => setSearchInput(event.target.value)}
-          placeholder="Имя, email или клуб"
-          autoComplete="off"
-          className="h-11 w-full border-foreground/15 bg-[var(--event-page-surface)] pr-10 pl-9 [&::-webkit-search-cancel-button]:hidden"
-          aria-label="Поиск пользователей"
-        />
-        {searchInput ? (
-          <button
-            type="button"
-            onClick={() => {
-              setSearchInput("");
-              setDebouncedSearch("");
-            }}
-            className="absolute top-1/2 right-2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/8 hover:text-foreground"
-            aria-label="Очистить"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        ) : null}
-      </div>
+      <SearchInput
+        value={searchInput}
+        onChange={(event) => setSearchInput(event.target.value)}
+        onClear={() => setSearchInput("")}
+        placeholder="Имя, email или клуб"
+        autoComplete="off"
+        className="h-11 border-foreground/15 bg-[var(--event-page-surface)] [&::-webkit-search-cancel-button]:hidden"
+        aria-label="Поиск пользователей"
+        wrapperClassName="mb-4"
+      />
 
       {usersQuery.isLoading && !usersQuery.data ? (
         <div className="flex justify-center py-16">

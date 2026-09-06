@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Search } from "lucide-react";
 import {
   updateEventRegistration,
   useEvent,
@@ -15,7 +14,7 @@ import { Loader } from "@/shared/ui/loader";
 import { BackToStagesLink } from "@/shared/ui/back-to-stages-link";
 import { notify } from "@/shared/ui/notify";
 import { Card, CardContent } from "@/shared/ui/card";
-import { Input } from "@/shared/ui/input";
+import { SearchInput } from "@/shared/ui/search-input";
 import {
   Select,
   SelectContent,
@@ -139,16 +138,12 @@ export default function EventParticipants() {
         </Card>
       ) : (
         <>
-          <div className="relative mb-4 w-full">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              type="text"
-              placeholder="Поиск по имени, email, организации..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10"
-            />
-          </div>
+          <SearchInput
+            placeholder="Поиск по имени, email, организации..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            wrapperClassName="mb-4"
+          />
           {filteredRows.length === 0 ? (
             <p className="py-8 text-center text-muted-foreground">
               Не найдено участников по запросу «{searchQuery}»

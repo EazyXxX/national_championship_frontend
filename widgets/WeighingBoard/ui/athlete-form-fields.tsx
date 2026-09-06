@@ -1,0 +1,173 @@
+"use client";
+
+import { DatePicker } from "@/shared/ui/date-picker";
+import { Input } from "@/shared/ui/input";
+import { Label } from "@/shared/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/select";
+import { FieldError } from "@/shared/ui/field-error";
+import { DISCIPLINES } from "@/entities/participant";
+
+import type { AthleteFormData, AthleteFormErrors } from "../model/athlete";
+
+type AthleteFormFieldsProps = {
+  idPrefix: string;
+  data: AthleteFormData;
+  errors: AthleteFormErrors;
+  onChange: (patch: Partial<AthleteFormData>) => void;
+};
+
+/**
+ * Поля формы спортсмена (ФИО, дата рождения, вес, пол, дисциплина, организация).
+ * Используется в форме взвешивания и в модалке редактирования.
+ */
+export function AthleteFormFields({
+  idPrefix,
+  data,
+  errors,
+  onChange,
+}: AthleteFormFieldsProps) {
+  const errorClass = (hasError?: string) =>
+    hasError ? "border-red-500 focus-visible:ring-red-500" : "";
+
+  return (
+    <>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="min-w-0">
+          <Label htmlFor={`${idPrefix}LastName`} className="mb-1" required invalid={Boolean(errors.lastName)}>
+            Фамилия
+          </Label>
+          <Input
+            id={`${idPrefix}LastName`}
+            value={data.lastName}
+            onChange={(e) => onChange({ lastName: e.target.value })}
+            placeholder="Фамилия"
+            aria-invalid={Boolean(errors.lastName)}
+            className={errorClass(errors.lastName)}
+          />
+          <FieldError>{errors.lastName}</FieldError>
+        </div>
+        <div className="min-w-0">
+          <Label htmlFor={`${idPrefix}FirstName`} className="mb-1" required invalid={Boolean(errors.firstName)}>
+            Имя
+          </Label>
+          <Input
+            id={`${idPrefix}FirstName`}
+            value={data.firstName}
+            onChange={(e) => onChange({ firstName: e.target.value })}
+            placeholder="Имя"
+            aria-invalid={Boolean(errors.firstName)}
+            className={errorClass(errors.firstName)}
+          />
+          <FieldError>{errors.firstName}</FieldError>
+        </div>
+        <div className="min-w-0">
+          <Label htmlFor={`${idPrefix}MiddleName`} className="mb-1" required invalid={Boolean(errors.middleName)}>
+            Отчество
+          </Label>
+          <Input
+            id={`${idPrefix}MiddleName`}
+            value={data.middleName}
+            onChange={(e) => onChange({ middleName: e.target.value })}
+            placeholder="Отчество"
+            aria-invalid={Boolean(errors.middleName)}
+            className={errorClass(errors.middleName)}
+          />
+          <FieldError>{errors.middleName}</FieldError>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="min-w-0">
+          <Label className="mb-1" required invalid={Boolean(errors.dateOfBirth)}>
+            Дата рождения
+          </Label>
+          <DatePicker
+            date={data.dateOfBirth}
+            onSelect={(date) => onChange({ dateOfBirth: date })}
+            placeholder={idPrefix === "edit" ? "Выберите дату рождения" : "Дата рождения"}
+            error={Boolean(errors.dateOfBirth)}
+          />
+          <FieldError>{errors.dateOfBirth}</FieldError>
+        </div>
+        <div className="min-w-0">
+          <Label htmlFor={`${idPrefix}Weight`} className="mb-1" required invalid={Boolean(errors.weight)}>
+            Вес (кг)
+          </Label>
+          <Input
+            id={`${idPrefix}Weight`}
+            type="number"
+            step="1"
+            value={data.weight}
+            onChange={(e) => onChange({ weight: e.target.value })}
+            placeholder="Вес в кг"
+            aria-invalid={Boolean(errors.weight)}
+            className={errorClass(errors.weight)}
+          />
+          <FieldError>{errors.weight}</FieldError>
+        </div>
+        <div className="min-w-0">
+          <Label htmlFor={`${idPrefix}Gender`} className="mb-1" required invalid={Boolean(errors.gender)}>
+            Пол
+          </Label>
+          <Select value={data.gender} onValueChange={(value) => onChange({ gender: value })}>
+            <SelectTrigger
+              className={`w-full min-w-0 ${errors.gender ? "border-red-500 focus:ring-red-500" : ""}`}
+            >
+              <SelectValue placeholder="Выберите пол" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="MALE">Мужской</SelectItem>
+              <SelectItem value="FEMALE">Женский</SelectItem>
+            </SelectContent>
+          </Select>
+          <FieldError>{errors.gender}</FieldError>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="min-w-0">
+          <Label htmlFor={`${idPrefix}Discipline`} className="mb-1" required invalid={Boolean(errors.disciplineName)}>
+            Дисциплина
+          </Label>
+          <Select
+            value={data.disciplineName}
+            onValueChange={(value) => onChange({ disciplineName: value })}
+          >
+            <SelectTrigger
+              className={`w-full min-w-0 ${errors.disciplineName ? "border-red-500 focus:ring-red-500" : ""}`}
+            >
+              <SelectValue placeholder="Выберите дисциплину" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={DISCIPLINES.TRADITIONAL.name}>
+                {DISCIPLINES.TRADITIONAL.displayName}
+              </SelectItem>
+              <SelectItem value={DISCIPLINES.CLASSICAL.name}>
+                {DISCIPLINES.CLASSICAL.displayName}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+          <FieldError>{errors.disciplineName}</FieldError>
+        </div>
+        <div className="min-w-0 sm:col-span-2">
+          <Label htmlFor={`${idPrefix}Organization`} className="mb-1">
+            Организация
+          </Label>
+          <Input
+            id={`${idPrefix}Organization`}
+            value={data.organization}
+            onChange={(e) => onChange({ organization: e.target.value })}
+            placeholder="Название организации/клуба"
+          />
+          <FieldError>{errors.organization}</FieldError>
+        </div>
+      </div>
+    </>
+  );
+}

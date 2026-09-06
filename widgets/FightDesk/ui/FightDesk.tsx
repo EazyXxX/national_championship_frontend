@@ -610,13 +610,14 @@ export default function JudgeFightPage() {
 
       {/* Основной контент - карточки бойцов */}
       <div className="py-8">
-        <div className="grid grid-cols-1 gap-6">
+        {/* <div className="flex grid-cols-1 gap-6"> */}
+        <div className="flex">
           {/* Участник 1 - сверху */}
           <div className="bg-red-50 dark:bg-red-900/30 rounded-lg shadow-lg border-2 border-red-300 dark:border-red-700 p-8">
             {fight.participant1 ? (
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="text-left flex-1 min-w-0">
-                  <h1 className="text-4xl sm:text-5xl font-bold text-gray-900 dark:text-white mb-5">
+                  <h1 className="text-5xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-5">
                     {fight.participant1.lastName} {fight.participant1.firstName}
                     {fight.participant1.middleName && ` ${fight.participant1.middleName}`}
                   </h1>
@@ -625,7 +626,7 @@ export default function JudgeFightPage() {
                       {fight.participant1.organization}
                     </p>
                   )}
-                  {fight.winner?.id === fight.participant1.id && (
+                  {/* {fight.winner?.id === fight.participant1.id && (
                     <div className="flex items-center gap-2 text-green-600 dark:text-green-400 mt-3">
                       <Trophy className="w-6 h-6" />
                       <span className="text-lg font-semibold">Победитель</span>
@@ -636,15 +637,15 @@ export default function JudgeFightPage() {
                         </span>
                       )}
                     </div>
-                  )}
-                  {fight.participant2Submission && (
+                  )} */}
+                  {/* {fight.participant2Submission && (
                     <div className="mt-3">
                       <span className="px-4 py-2 bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 rounded-full text-base font-semibold">
                         Сдался
                       </span>
                     </div>
-                  )}
-                  {injuryOutcome && fight.winner?.id === fight.participant2?.id && (
+                  )} */}
+                  {/* {injuryOutcome && fight.winner?.id === fight.participant2?.id && (
                     <div className="mt-3">
                       <span className="px-4 py-2 bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 rounded-full text-base font-semibold">
                         Травма
@@ -657,10 +658,10 @@ export default function JudgeFightPage() {
                         Дисквалификация
                       </span>
                     </div>
-                  )}
+                  )} */}
                 </div>
 
-                <div className="flex flex-col items-end gap-2 shrink-0">
+                {/* <div className="flex flex-col items-end gap-2 shrink-0">
                   <div className="flex justify-between w-full">
                     <div className="flex flex-col gap-0.5 rounded-lg border border-red-300 dark:border-red-600 bg-red-50 dark:bg-red-900/30 px-2 py-1.5">
                         <span className="text-[10px] uppercase tracking-wide text-red-600 dark:text-red-300 text-center">Пен</span>
@@ -752,6 +753,14 @@ export default function JudgeFightPage() {
                       Дисквалификация
                     </Button>
                   </div>
+                </div> */}
+                <div className="flex flex-col items-end gap-2 shrink-0">
+                  <div className="flex justify-between w-full">
+                    
+                   
+                  </div>
+                  
+                
                 </div>
               </div>
             ) : (
@@ -881,35 +890,6 @@ export default function JudgeFightPage() {
                         -{v}
                       </Button>
                     ))}
-                  </div>
-                  <div className="flex flex-wrap justify-end gap-1">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="h-8 border-blue-400 text-blue-800 hover:bg-blue-100 dark:border-blue-500 dark:text-blue-200 dark:hover:bg-blue-900/50"
-                      disabled={updatingScores || !canEditScores}
-                      onClick={() => handleSurrender('P2')}
-                    >
-                      Сдался
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="h-8 border-blue-400 text-blue-800 hover:bg-blue-100 dark:border-blue-500 dark:text-blue-200 dark:hover:bg-blue-900/50"
-                      disabled={updatingScores || !canEditScores || !fight.participant1}
-                      onClick={() => handleInjury('P2')}
-                    >
-                      Травма
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="h-8 border-blue-400 text-blue-800 hover:bg-blue-100 dark:border-blue-500 dark:text-blue-200 dark:hover:bg-blue-900/50"
-                      disabled={updatingScores || !canEditScores || !fight.participant1}
-                      onClick={() => handleDisqualification('P2')}
-                    >
-                      Дисквалификация
-                    </Button>
                   </div>
                 </div>
               </div>
