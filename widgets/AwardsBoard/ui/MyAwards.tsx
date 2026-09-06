@@ -12,7 +12,6 @@ import {
   getMyEventRegistrations,
   type EventRegistrationDto,
 } from "@/entities/event";
-import { getMyParticipants } from "@/entities/participant";
 import type { UserProfile } from "@/entities/user";
 import { formatDate } from "@/shared/lib/date/formatDate";
 import { useAsyncResource } from "@/shared/hooks/useAsyncResource";
@@ -58,11 +57,7 @@ function placeTone(place: number): string {
 }
 
 async function loadMyAwards(me: UserProfile): Promise<MyAwardRow[]> {
-  const [registrations, owned] = await Promise.all([
-    getMyEventRegistrations(),
-    getMyParticipants().catch(() => []),
-  ]);
-  const ownedIds = new Set(owned.map((p) => p.id));
+  const registrations = await getMyEventRegistrations();
   const events = (registrations ?? [])
     .map((reg: EventRegistrationDto) => reg.event)
     .filter((event): event is NonNullable<EventRegistrationDto["event"]> =>
@@ -87,7 +82,7 @@ async function loadMyAwards(me: UserProfile): Promise<MyAwardRow[]> {
           const ranking = rankingFromFights(bracket.fights ?? []);
           if (!ranking) continue;
           const mine = ranking.filter((row) =>
-            participantBelongsToUser(row.participant, me, ownedIds),
+            participantBelongsToUser(row.participant, me),
           );
           if (mine.length === 0) continue;
           const label = awardCategoryLabel(bracket.weightCategory);
