@@ -469,18 +469,11 @@ function FightRow({
       {columns.score && (
         <TableCell className="w-20 px-2 text-center">
           {started ? (
-            (fight.participant1Score ?? 0) === 0 &&
-            (fight.participant2Score ?? 0) === 0 ? (
-              <span className="inline-flex w-16 items-center justify-center text-sm text-muted-foreground">
-                —
-              </span>
-            ) : (
-              <span className="inline-flex w-16 items-center justify-center gap-1 rounded-md bg-muted px-2 py-0.5 text-sm font-semibold tabular-nums">
-                {fight.participant1Score}
-                <span className="text-muted-foreground">:</span>
-                {fight.participant2Score}
-              </span>
-            )
+            <span className="inline-flex w-16 items-center justify-center gap-1 rounded-md bg-muted px-2 py-0.5 text-sm font-semibold tabular-nums">
+              {fight.participant1Score ?? 0}
+              <span className="text-muted-foreground">:</span>
+              {fight.participant2Score ?? 0}
+            </span>
           ) : (
             <span className="inline-flex w-16 items-center justify-center text-sm text-muted-foreground">
               —

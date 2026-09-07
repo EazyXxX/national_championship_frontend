@@ -63,16 +63,11 @@ function MatchupLine({ fight }: { fight: FightDto }) {
 }
 
 function CompactScore({ fight }: { fight: FightDto }) {
-  const score1 = fight.participant1Score ?? 0;
-  const score2 = fight.participant2Score ?? 0;
-  // Решение судьи / сдача без очков — счёт 0:0 не информативен.
-  if (score1 === 0 && score2 === 0) return null;
-
   return (
     <span className="inline-flex w-12 shrink-0 items-center justify-center gap-0.5 rounded-md bg-muted px-1.5 py-0.5 text-xs font-semibold tabular-nums">
-      {score1}
+      {fight.participant1Score ?? 0}
       <span className="text-muted-foreground">:</span>
-      {score2}
+      {fight.participant2Score ?? 0}
     </span>
   );
 }
