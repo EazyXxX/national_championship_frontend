@@ -32,6 +32,7 @@ import {
 import {
   buildFightGroups,
   categoryLabel,
+  isReadyFight,
   matShortLabel,
   type FightGroupNode,
 } from "../model/group-fights";
@@ -101,7 +102,7 @@ export default function FightsBoard() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
 
   const rows = useMemo(() => {
-    const list = fights ?? [];
+    const list = (fights ?? []).filter(isReadyFight);
     const filtered = list.filter((fight) => {
       switch (statusFilter) {
         case "SCHEDULED":
@@ -134,7 +135,7 @@ export default function FightsBoard() {
   const colSpan = fightsTableColSpan(columns);
 
   const stats = useMemo(() => {
-    const list = fights ?? [];
+    const list = (fights ?? []).filter(isReadyFight);
     return {
       total: list.length,
       completed: list.filter((fight) => fight.status === "COMPLETED").length,
@@ -403,7 +404,7 @@ function FightRow({
       "truncate font-medium",
       started &&
       (winnerId === participant?.id
-        ? "text-emerald-600 dark:text-emerald-400"
+        ? "font-semibold text-emerald-700 dark:text-emerald-300"
         : winnerId
           ? "text-muted-foreground"
           : "text-foreground"),
@@ -468,11 +469,18 @@ function FightRow({
       {columns.score && (
         <TableCell className="w-20 px-2 text-center">
           {started ? (
-            <span className="inline-flex w-16 items-center justify-center gap-1 rounded-md bg-muted px-2 py-0.5 text-sm font-semibold tabular-nums">
-              {fight.participant1Score}
-              <span className="text-muted-foreground">:</span>
-              {fight.participant2Score}
-            </span>
+            (fight.participant1Score ?? 0) === 0 &&
+            (fight.participant2Score ?? 0) === 0 ? (
+              <span className="inline-flex w-16 items-center justify-center text-sm text-muted-foreground">
+                —
+              </span>
+            ) : (
+              <span className="inline-flex w-16 items-center justify-center gap-1 rounded-md bg-muted px-2 py-0.5 text-sm font-semibold tabular-nums">
+                {fight.participant1Score}
+                <span className="text-muted-foreground">:</span>
+                {fight.participant2Score}
+              </span>
+            )
           ) : (
             <span className="inline-flex w-16 items-center justify-center text-sm text-muted-foreground">
               —

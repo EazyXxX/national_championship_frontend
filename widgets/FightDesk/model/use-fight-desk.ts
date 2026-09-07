@@ -27,6 +27,8 @@ export type UseFightDesk = {
   isFightRunning: boolean;
   isFightPaused: boolean;
   canStart: boolean;
+  /** Почему нельзя стартовать (если canStart = false и бой ещё SCHEDULED). */
+  startBlockedReason: string | null;
   canStop: boolean;
   canPause: boolean;
   canResume: boolean;
@@ -67,12 +69,19 @@ export function useFightDesk(fightId: string, eventId: string): UseFightDesk {
   });
 
   const isFightCompleted = fight?.status === 'COMPLETED';
+  const fightStatus = fight?.status ?? '';
   const matId = fight?.mat?.id;
+  const needsMatOccupancyCheck = fightStatus === 'SCHEDULED';
 
   const { data: matFights } = useEventFights(
     eventId,
     { matId },
-    { enabled: Boolean(eventId && matId && isFightCompleted) },
+    {
+      enabled: Boolean(
+        eventId && matId && (isFightCompleted || needsMatOccupancyCheck),
+      ),
+      refetchInterval: needsMatOccupancyCheck ? 2000 : false,
+    },
   );
 
   const nextFight = useMemo(() => {
@@ -93,6 +102,21 @@ export function useFightDesk(fightId: string, eventId: string): UseFightDesk {
     return upcoming[0] ?? null;
   }, [matFights, fightId]);
 
+  const otherLiveOnMat = useMemo(() => {
+    if (!matFights || !needsMatOccupancyCheck) return null;
+    return (
+      matFights.find(
+        (item) =>
+          item.id !== fightId &&
+          (item.status === 'IN_PROGRESS' || item.status === 'PAUSED'),
+      ) ?? null
+    );
+  }, [matFights, fightId, needsMatOccupancyCheck]);
+
+  const startBlockedReason = otherLiveOnMat
+    ? 'На этом ковре уже идёт другой бой. Дождитесь его завершения.'
+    : null;
+
   const categoryLabel = useMemo(() => {
     const wc = fight?.bracket?.weightCategory;
     if (!wc) return 'Категория не указана';
@@ -107,13 +131,20 @@ export function useFightDesk(fightId: string, eventId: string): UseFightDesk {
         : 'Неизвестная ошибка';
 
   const handleStartFight = useCallback(async () => {
+    if (otherLiveOnMat) {
+      notify.error('Нельзя начать бой', {
+        description:
+          'На этом ковре уже идёт другой бой. Дождитесь его завершения.',
+      });
+      return;
+    }
     try {
       await startFightApi(fightId);
       notify.success('Бой начат');
     } catch (err: unknown) {
       notify.error('Ошибка при запуске боя', { description: getErrorMessage(err) });
     }
-  }, [fightId]);
+  }, [fightId, otherLiveOnMat]);
 
   const handleStopFight = useCallback(async () => {
     try {
@@ -311,11 +342,9 @@ export function useFightDesk(fightId: string, eventId: string): UseFightDesk {
     else router.push(`${basePath}?fullscreen=1`);
   }, [eventId, fightId, isFullscreen, router]);
 
-  const fightStatus = fight?.status ?? '';
-
   const isFightRunning = fightStatus === 'IN_PROGRESS';
   const isFightPaused = fightStatus === 'PAUSED';
-  const canStart = fightStatus === 'SCHEDULED';
+  const canStart = fightStatus === 'SCHEDULED' && !otherLiveOnMat;
   const canStop = isFightRunning || isFightPaused;
   const canPause = isFightRunning;
   const canResume = isFightPaused;
@@ -334,6 +363,7 @@ export function useFightDesk(fightId: string, eventId: string): UseFightDesk {
     isFightRunning,
     isFightPaused,
     canStart,
+    startBlockedReason,
     canStop,
     canPause,
     canResume,

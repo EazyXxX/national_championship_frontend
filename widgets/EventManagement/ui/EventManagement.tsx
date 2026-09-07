@@ -9,7 +9,7 @@ import { Label } from "@/shared/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { notify } from "@/shared/ui/notify";
-import { Plus, Users, Settings, Lock } from "lucide-react";
+import { Plus, Users, Settings, Lock, Pencil, Trash2 } from "lucide-react";
 import { Loader } from "@/shared/ui/loader";
 import { Modal, ModalActions } from "@/shared/ui/modal";
 import { ConfirmModal } from "@/shared/ui/confirm-modal";
@@ -194,14 +194,14 @@ export default function ManagementPage() {
       <div className="mb-6">
         <h1 className="text-2xl font-bold sm:text-3xl">Управление соревнованием</h1>
         <BackToStagesLink eventId={eventId} />
-        <p className="mt-2 text-muted-foreground">
-          Ковры и состав судей соревнования. Назначить судей на конкретный
-          ковёр можно в{" "}
+        <p className="mt-2 text-sm text-muted-foreground">
+          Создайте ковры и назначьте судей на соревнование. Судей на конкретный
+          ковёр назначайте в{" "}
           <Link
             href={`/admin/${eventId}/mats`}
             className="text-[var(--main-blue)] underline-offset-2 hover:underline"
           >
-            разделе «Судьи»
+            разделе «Ковры»
           </Link>
           .
         </p>
@@ -259,7 +259,7 @@ export default function ManagementPage() {
             </CardTitle>
             <Button
               variant="headerButtonBoth"
-              className="w-full sm:w-auto"
+              className="w-full shrink-0 sm:w-auto"
               disabled={setupLocked}
               onClick={() => {
                 setEditingMat(null);
@@ -280,60 +280,42 @@ export default function ManagementPage() {
           ) : (
             <>
               <ul className="space-y-3 md:hidden">
-                {mats.map((mat) => {
-                  const assignments = mat.judges ?? [];
-                  return (
-                    <li key={mat.id} className="rounded-lg border p-3">
-                      <p className="font-medium">
-                        №{mat.number} · {mat.name}
-                      </p>
-                      <div className="mt-2">
-                        {assignments.length > 0 ? (
-                          <div className="flex flex-wrap gap-1.5">
-                            {assignments.map((assignment) => {
-                              const name = [
-                                assignment.judge.lastName,
-                                assignment.judge.firstName,
-                              ]
-                                .filter(Boolean)
-                                .join(" ");
-                              if (!name) return null;
-                              return (
-                                <JudgeNameBadge key={assignment.judge.id}>
-                                  {name}
-                                </JudgeNameBadge>
-                              );
-                            })}
-                          </div>
-                        ) : (
-                          <span className="text-sm text-amber-700 dark:text-amber-300">
-                            Не назначены
-                          </span>
-                        )}
-                      </div>
-                      <div className="mt-3 grid grid-cols-2 gap-2">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          disabled={setupLocked}
-                          onClick={() => handleEditMat(mat)}
-                        >
-                          Изменить
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="destructive"
-                          size="sm"
-                          disabled={setupLocked}
-                              onClick={() => setMatToDelete(mat)}
-                        >
-                          Удалить
-                        </Button>
-                      </div>
-                    </li>
-                  );
-                })}
+                {mats.map((mat) => (
+                  <li
+                    key={mat.id}
+                    className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5"
+                  >
+                    <p className="min-w-0 font-medium">
+                      №{mat.number} · {mat.name}
+                    </p>
+                    <div className="flex shrink-0 gap-1">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className="size-8"
+                        disabled={setupLocked}
+                        title="Изменить"
+                        aria-label="Изменить"
+                        onClick={() => handleEditMat(mat)}
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className="size-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        disabled={setupLocked}
+                        title="Удалить"
+                        aria-label="Удалить"
+                        onClick={() => setMatToDelete(mat)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </li>
+                ))}
               </ul>
               <div className="hidden md:block">
                 <Table>
@@ -341,73 +323,44 @@ export default function ManagementPage() {
                     <TableRow>
                       <TableHead className="w-[72px]">№</TableHead>
                       <TableHead>Название</TableHead>
-                      <TableHead>Судьи</TableHead>
-                      <TableHead className="text-right">Действия</TableHead>
+                      <TableHead className="w-28 text-right">Действия</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {mats.map((mat) => {
-                      const judgeNames = (mat.judges ?? [])
-                        .map((assignment) =>
-                          [assignment.judge.lastName, assignment.judge.firstName]
-                            .filter(Boolean)
-                            .join(" "),
-                        )
-                        .filter(Boolean);
-
-                      return (
-                        <TableRow key={mat.id}>
-                          <TableCell className="font-medium">{mat.number}</TableCell>
-                          <TableCell>{mat.name}</TableCell>
-                          <TableCell>
-                            {judgeNames.length > 0 ? (
-                              <div className="flex flex-wrap gap-1.5">
-                                {(mat.judges ?? []).map((assignment) => {
-                                  const name = [
-                                    assignment.judge.lastName,
-                                    assignment.judge.firstName,
-                                  ]
-                                    .filter(Boolean)
-                                    .join(" ");
-                                  if (!name) return null;
-                                  return (
-                                    <JudgeNameBadge key={assignment.judge.id}>
-                                      {name}
-                                    </JudgeNameBadge>
-                                  );
-                                })}
-                              </div>
-                            ) : (
-                              <span className="text-sm text-amber-700 dark:text-amber-300">
-                                Не назначены
-                              </span>
-                            )}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            <div className="flex justify-end gap-2">
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                disabled={setupLocked}
-                                onClick={() => handleEditMat(mat)}
-                              >
-                                Изменить
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="destructive"
-                                size="sm"
-                                disabled={setupLocked}
-                          onClick={() => setMatToDelete(mat)}
-                              >
-                                Удалить
-                              </Button>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
+                    {mats.map((mat) => (
+                      <TableRow key={mat.id}>
+                        <TableCell className="font-medium">{mat.number}</TableCell>
+                        <TableCell>{mat.name}</TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex justify-end gap-1">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon"
+                              className="size-8"
+                              disabled={setupLocked}
+                              title="Изменить"
+                              aria-label="Изменить"
+                              onClick={() => handleEditMat(mat)}
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon"
+                              className="size-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                              disabled={setupLocked}
+                              title="Удалить"
+                              aria-label="Удалить"
+                              onClick={() => setMatToDelete(mat)}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
                   </TableBody>
                 </Table>
               </div>

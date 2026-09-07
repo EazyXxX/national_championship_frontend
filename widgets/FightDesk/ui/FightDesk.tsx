@@ -225,6 +225,7 @@ export default function JudgeFightPage() {
     isFightRunning,
     isFightPaused,
     canStart,
+    startBlockedReason,
     canStop,
     canPause,
     canResume,
@@ -316,12 +317,14 @@ export default function JudgeFightPage() {
               />
             </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-3 lg:justify-end">
+            <div className="flex flex-col items-center gap-1 lg:items-end">
+              <div className="flex flex-wrap items-center justify-center gap-3 lg:justify-end">
               <Button
                 onClick={handleStartFight}
                 disabled={!canStart || fight.status === 'COMPLETED'}
                 className="bg-green-600 hover:bg-green-700 text-white disabled:opacity-50 disabled:cursor-not-allowed text-base px-6 py-3 h-12"
                 size="lg"
+                title={startBlockedReason ?? undefined}
               >
                 <Play className="w-5 h-5 mr-2" />
                 Старт
@@ -399,6 +402,12 @@ export default function JudgeFightPage() {
                   </Button>
                 </div>
               </div>
+              </div>
+              {startBlockedReason ? (
+                <p className="max-w-md text-center text-xs text-amber-700 dark:text-amber-300 lg:text-right">
+                  {startBlockedReason}
+                </p>
+              ) : null}
             </div>
           </div>
         </div>
