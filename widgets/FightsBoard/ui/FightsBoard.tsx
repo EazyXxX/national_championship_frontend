@@ -169,7 +169,14 @@ export default function FightsBoard() {
         <h1 className="text-2xl font-bold sm:text-3xl">Бои</h1>
         <BackToStagesLink eventId={eventId} />
         <p className="mt-2 text-sm text-muted-foreground">
-          Все бои соревнования. Судейство проходит на ковре.
+          Все бои соревнования. Судить — в{" "}
+          <Link
+            href={`/admin/${eventId}/mats`}
+            className="text-[var(--main-blue)] underline-offset-2 hover:underline"
+          >
+            разделе «Ковры»
+          </Link>
+          .
         </p>
       </div>
 

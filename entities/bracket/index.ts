@@ -10,6 +10,7 @@ export {
   pauseFight,
   resumeFight,
   completeFight,
+  reopenFight,
   submitFightDecision,
   updateFightScores,
   assignFightJudge,

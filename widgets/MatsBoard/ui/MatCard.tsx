@@ -11,13 +11,86 @@ import {
   isActionableFight,
   isByeFight,
   isLiveFight,
-  judgesSummary,
+  judgeCompactName,
   matchupTitle,
   type MatView,
 } from '../model/mat-fights';
 
 const ACTION_BTN =
   'h-7 w-[4.75rem] shrink-0 px-2 text-xs font-medium';
+
+const JUDGE_CHIP =
+  'inline-flex max-w-[8.5rem] truncate rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-foreground/80';
+
+function MatJudges({ judges }: { judges: MatView['judges'] }) {
+  const [expanded, setExpanded] = useState(false);
+  const list = judges ?? [];
+
+  if (list.length === 0) {
+    return (
+      <p className="mt-1.5 text-[11px] text-amber-700 dark:text-amber-300">
+        Судьи не назначены
+      </p>
+    );
+  }
+
+  const fullLabel = list.map(judgeCompactName).filter(Boolean).join(', ');
+  const canExpand = list.length > 2;
+
+  if (!expanded) {
+    const preview = list.slice(0, 2);
+    const rest = list.length - preview.length;
+
+    return (
+      <button
+        type="button"
+        className={cn(
+          'mt-1.5 flex w-full min-w-0 items-center gap-1 text-left',
+          canExpand && 'cursor-pointer hover:opacity-90',
+        )}
+        title={fullLabel}
+        aria-expanded={false}
+        onClick={() => {
+          if (canExpand) setExpanded(true);
+        }}
+        disabled={!canExpand}
+      >
+        {preview.map((assignment) => (
+          <span key={assignment.judge.id} className={JUDGE_CHIP}>
+            {judgeCompactName(assignment)}
+          </span>
+        ))}
+        {rest > 0 ? (
+          <span className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground">
+            +{rest}
+            <ChevronDown className="h-3 w-3" />
+          </span>
+        ) : null}
+      </button>
+    );
+  }
+
+  return (
+    <div className="mt-1.5 space-y-1">
+      <div className="flex max-h-24 min-w-0 flex-wrap gap-1 overflow-y-auto" title={fullLabel}>
+        {list.map((assignment) => (
+          <span key={assignment.judge.id} className={JUDGE_CHIP}>
+            {judgeCompactName(assignment)}
+          </span>
+        ))}
+      </div>
+      <button
+        type="button"
+        className="inline-flex items-center gap-0.5 text-[11px] font-medium text-muted-foreground hover:text-foreground"
+        onClick={() => setExpanded(false)}
+        aria-expanded
+      >
+        Свернуть
+        <ChevronDown className="h-3 w-3 rotate-180" />
+      </button>
+    </div>
+  );
+}
 
 function MatchupLine({ fight }: { fight: FightDto }) {
   const bye = isByeFight(fight);
@@ -205,8 +278,6 @@ export function MatCard({
       : liveFight?.status === 'IN_PROGRESS'
         ? ('IN_PROGRESS' as const)
         : null;
-  const judgesLabel = judgesSummary(mat.judges);
-  const noJudges = (mat.judges ?? []).length === 0;
 
   return (
     <Card
@@ -221,17 +292,7 @@ export function MatCard({
             <h2 className="text-sm font-semibold leading-none">{mat.name}</h2>
             <MatLiveBadge status={liveStatus} />
           </div>
-          <p
-            className={cn(
-              'mt-1 truncate text-[11px]',
-              noJudges
-                ? 'text-amber-700 dark:text-amber-300'
-                : 'text-muted-foreground',
-            )}
-            title={judgesLabel}
-          >
-            {judgesLabel}
-          </p>
+          <MatJudges judges={mat.judges} />
         </div>
         {canManage ? (
           <Button

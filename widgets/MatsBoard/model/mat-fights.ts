@@ -61,14 +61,14 @@ export function matchupTitle(fight: FightDto): string {
   return `${fighterFull(fight.participant1)} vs ${fighterFull(fight.participant2)}`;
 }
 
+export function judgeCompactName(assignment: NonNullable<MatDto['judges']>[number]): string {
+  const { lastName, firstName } = assignment.judge;
+  const initial = firstName?.[0];
+  return [lastName, initial ? `${initial}.` : null].filter(Boolean).join(' ');
+}
+
 export function judgesSummary(judges: MatDto['judges']): string {
-  const names = (judges ?? [])
-    .map((assignment) =>
-      [assignment.judge.lastName, assignment.judge.firstName?.[0]]
-        .filter(Boolean)
-        .join(' '),
-    )
-    .filter(Boolean);
+  const names = (judges ?? []).map(judgeCompactName).filter(Boolean);
 
   if (names.length === 0) return 'Судьи не назначены';
   if (names.length <= 2) return names.join(', ');
