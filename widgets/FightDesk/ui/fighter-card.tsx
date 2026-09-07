@@ -94,6 +94,7 @@ export function FighterCard({
       };
 
   const name = participant ? nameParts(participant) : null;
+  const compact = !largeNames;
 
   return (
     <div
@@ -102,7 +103,9 @@ export function FighterCard({
       <div className={`h-1.5 w-full shrink-0 ${theme.accent}`} aria-hidden />
 
       {participant && name ? (
-        <div className="flex min-h-0 flex-1 flex-col gap-3 p-3 sm:p-4">
+        <div
+          className={`flex min-h-0 flex-1 flex-col ${compact ? 'gap-2.5 p-2.5 sm:p-3' : 'gap-3 p-3 sm:p-4'}`}
+        >
           <p className={`shrink-0 text-[11px] font-semibold uppercase tracking-[0.14em] ${theme.text}`}>
             {theme.cornerLabel}
           </p>
@@ -114,7 +117,7 @@ export function FighterCard({
               <h2
                 className={`font-fight text-gray-900 dark:text-white ${
                   largeNames
-                    ? 'text-2xl leading-[1.05] sm:text-3xl lg:text-4xl'
+                    ? 'text-3xl leading-[1.05] sm:text-4xl lg:text-5xl'
                     : 'text-lg leading-tight sm:text-xl'
                 }`}
                 title={name.full}
@@ -128,7 +131,7 @@ export function FighterCard({
               </h2>
               {participant.organization ? (
                 <p
-                  className={`truncate font-medium ${theme.text} ${largeNames ? 'mt-1 text-base sm:text-lg' : 'mt-0.5 text-sm'}`}
+                  className={`truncate font-medium ${theme.text} ${largeNames ? 'mt-1.5 text-base sm:text-lg' : 'mt-0.5 text-sm'}`}
                 >
                   {participant.organization}
                 </p>
@@ -167,23 +170,25 @@ export function FighterCard({
               </div>
             </div>
 
-            <div className="mt-3 shrink-0 space-y-2.5">
-              <div className="grid grid-cols-4 gap-1.5">
+            <div className={`shrink-0 ${largeNames ? 'mt-5 sm:mt-6' : 'mt-2.5'}`}>
+              <div className={`grid grid-cols-4 ${compact ? 'gap-x-1 gap-y-1.5' : 'gap-x-1.5 gap-y-2.5'}`}>
                 <div
-                  className={`flex min-w-0 flex-col justify-center gap-1 rounded-lg border px-1.5 py-2 ${theme.btnBorder}`}
+                  className={`flex min-w-0 flex-col justify-center gap-1 rounded-lg border ${compact ? 'px-1 py-1.5' : 'px-1 py-2'} ${theme.btnBorder}`}
                 >
                   <span className="text-center text-[10px] font-semibold uppercase tracking-wide opacity-80">
                     Пен
                   </span>
-                  <span className="text-center text-2xl font-bold tabular-nums leading-none sm:text-3xl">
+                  <span
+                    className={`text-center font-bold tabular-nums leading-none ${compact ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-3xl'}`}
+                  >
                     {penalty}
                   </span>
-                  <div className="grid grid-cols-2 gap-1">
+                  <div className="grid grid-cols-2 gap-0.5">
                     <Button
                       type="button"
                       size="sm"
                       variant="outline"
-                      className={`h-8 px-0 text-xs ${theme.btnBorder}`}
+                      className={`${compact ? 'h-7' : 'h-8'} px-0 text-xs ${theme.btnBorder}`}
                       disabled={updatingScores || !canEditScores}
                       onClick={() => onAdjustPenalty(1)}
                     >
@@ -193,7 +198,7 @@ export function FighterCard({
                       type="button"
                       size="sm"
                       variant="outline"
-                      className={`h-8 px-0 text-xs ${theme.btnBorder}`}
+                      className={`${compact ? 'h-7' : 'h-8'} px-0 text-xs ${theme.btnBorder}`}
                       disabled={updatingScores || !canEditScores}
                       onClick={() => onAdjustPenalty(-1)}
                     >
@@ -203,39 +208,42 @@ export function FighterCard({
                 </div>
 
                 <div
-                  className={`col-span-3 flex min-w-0 flex-col items-center justify-center rounded-xl px-3 py-2.5 ${theme.scoreBg}`}
+                  className={`col-span-3 flex min-w-0 flex-col items-center justify-center rounded-xl ${compact ? 'px-2 py-2' : 'px-3 py-2.5'} ${theme.scoreBg}`}
                 >
                   <span className={`text-xs font-semibold uppercase tracking-wide ${theme.text}`}>
                     Очки
                   </span>
                   <span
-                    className={`text-5xl font-bold tabular-nums leading-none sm:text-6xl ${theme.textScore}`}
+                    className={`font-bold tabular-nums leading-none ${theme.textScore} ${
+                      compact ? 'text-4xl sm:text-5xl' : 'text-5xl sm:text-6xl'
+                    }`}
                   >
                     {score}
                   </span>
                 </div>
-              </div>
 
-              <div className="grid grid-cols-4 gap-1.5">
                 {[1, 2, 3, 4].map((v) => (
                   <Button
                     key={`${side}-plus-${v}`}
                     size="sm"
-                    className={`h-12 w-full text-lg font-bold shadow-sm ${theme.plusBtn}`}
+                    className={`w-full min-w-0 font-bold shadow-sm ${theme.plusBtn} ${
+                      compact ? 'h-9 text-base' : 'h-12 text-lg'
+                    }`}
                     disabled={updatingScores || !canEditScores}
                     onClick={() => onAdjustScore(v)}
                   >
                     +{v}
                   </Button>
                 ))}
-              </div>
-              <div className="grid grid-cols-4 gap-1.5">
+
                 {[1, 2, 3, 4].map((v) => (
                   <Button
                     key={`${side}-minus-${v}`}
                     size="sm"
                     variant="outline"
-                    className={`h-9 w-full text-sm font-semibold ${theme.minusBtn}`}
+                    className={`w-full min-w-0 font-semibold ${theme.minusBtn} ${
+                      compact ? 'h-8 text-xs' : 'h-9 text-sm'
+                    }`}
                     disabled={updatingScores || !canEditScores}
                     onClick={() => onAdjustScore(-v)}
                   >
@@ -248,15 +256,19 @@ export function FighterCard({
             <div className="min-h-0 flex-1" aria-hidden />
           </div>
 
-          <div className="shrink-0 border-t border-black/10 pt-2.5 dark:border-white/10">
+          <div className="shrink-0 border-t border-black/10 pt-2 dark:border-white/10">
             <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
               Досрочный исход
             </p>
-            <div className="grid grid-cols-3 gap-1.5">
+            <div className={`grid grid-cols-3 ${compact ? 'gap-1' : 'gap-1.5'}`}>
               <Button
                 type="button"
                 variant="outline"
-                className={`h-10 px-1 text-sm ${theme.actionBtn}`}
+                className={`${theme.actionBtn} ${
+                  compact
+                    ? 'h-8 px-1 text-[11px] leading-tight'
+                    : 'h-10 px-1 text-sm'
+                }`}
                 disabled={updatingScores || !canEditScores}
                 onClick={onSurrender}
               >
@@ -265,7 +277,11 @@ export function FighterCard({
               <Button
                 type="button"
                 variant="outline"
-                className={`h-10 px-1 text-sm ${theme.actionBtn}`}
+                className={`${theme.actionBtn} ${
+                  compact
+                    ? 'h-8 px-1 text-[11px] leading-tight'
+                    : 'h-10 px-1 text-sm'
+                }`}
                 disabled={updatingScores || !canEditScores || !opponent}
                 onClick={onInjury}
               >
@@ -274,12 +290,16 @@ export function FighterCard({
               <Button
                 type="button"
                 variant="outline"
-                className={`h-10 px-1 text-sm ${theme.actionBtn}`}
+                className={`${theme.actionBtn} ${
+                  compact
+                    ? 'h-8 px-0.5 text-[11px] leading-tight'
+                    : 'h-10 px-1 text-sm'
+                }`}
                 disabled={updatingScores || !canEditScores || !opponent}
                 onClick={onDisqualification}
                 title="Дисквалификация"
               >
-                Дисквал.
+                Дисквалификация
               </Button>
             </div>
           </div>

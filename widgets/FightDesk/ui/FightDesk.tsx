@@ -9,6 +9,11 @@ import { Input } from '@/shared/ui/input';
 import { Modal } from '@/shared/ui/modal';
 import { ConfirmModal } from '@/shared/ui/confirm-modal';
 import {
+  setAppFullscreen,
+  useAppFullscreenLayout,
+  useDocumentFullscreen,
+} from '@/shared/hooks/useDocumentFullscreen';
+import {
   Loader2,
   ArrowLeft,
   ArrowRight,
@@ -43,55 +48,77 @@ type PendingTerminal =
 
 function FightTimer({
   startTime,
+  endTime,
   isRunning,
   isPaused,
   pausedAt,
   totalPausedDuration,
+  compact = false,
+  isCompleted = false,
 }: {
   startTime: string | null | undefined;
+  endTime?: string | null | undefined;
   isRunning: boolean;
   isPaused: boolean;
   pausedAt: string | null | undefined;
   totalPausedDuration: number | null | undefined;
+  compact?: boolean;
+  isCompleted?: boolean;
 }) {
   const [elapsed, setElapsed] = useState(0);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+
     if (!startTime) {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-        intervalRef.current = null;
-      }
       setElapsed(0);
       return;
     }
 
-    const updateTimer = () => {
-      if (isPaused && pausedAt) {
-        const start = new Date(startTime).getTime();
-        const pause = new Date(pausedAt).getTime();
-        const paused = totalPausedDuration || 0;
-        const elapsedMs = pause - start - paused * 1000;
-        setElapsed(Math.max(0, Math.floor(elapsedMs / 1000)));
-      } else if (isRunning) {
-        const start = new Date(startTime).getTime();
-        const paused = totalPausedDuration || 0;
-        const now = Date.now();
-        const elapsedMs = now - start - paused * 1000;
-        setElapsed(Math.max(0, Math.floor(elapsedMs / 1000)));
-      } else {
-        setElapsed(0);
+    const computeElapsed = () => {
+      const start = new Date(startTime).getTime();
+      const paused = totalPausedDuration || 0;
+
+      if (isCompleted) {
+        const end = endTime ? new Date(endTime).getTime() : Date.now();
+        return Math.max(0, Math.floor((end - start - paused * 1000) / 1000));
       }
+      if (isPaused && pausedAt) {
+        const pause = new Date(pausedAt).getTime();
+        return Math.max(0, Math.floor((pause - start - paused * 1000) / 1000));
+      }
+      if (isRunning) {
+        return Math.max(
+          0,
+          Math.floor((Date.now() - start - paused * 1000) / 1000),
+        );
+      }
+      return 0;
     };
 
-    updateTimer();
-    intervalRef.current = setInterval(updateTimer, 1000);
+    setElapsed(computeElapsed());
+    if (isRunning) {
+      intervalRef.current = setInterval(() => {
+        setElapsed(computeElapsed());
+      }, 1000);
+    }
 
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
-  }, [startTime, isRunning, isPaused, pausedAt, totalPausedDuration]);
+  }, [
+    startTime,
+    endTime,
+    isRunning,
+    isPaused,
+    pausedAt,
+    totalPausedDuration,
+    isCompleted,
+  ]);
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -99,13 +126,40 @@ function FightTimer({
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
+  const timeLabel = formatTime(elapsed);
+  const wideTime = timeLabel.length > 5;
+
   return (
-    <div className="flex min-w-[8.5rem] flex-col items-center justify-center rounded-xl border border-gray-200 bg-white px-5 py-2.5 shadow-sm dark:border-gray-600 dark:bg-gray-900/70 sm:min-w-[10rem]">
-      <div className="font-mono text-4xl font-bold leading-none tracking-tight text-[var(--main-red)] sm:text-5xl">
-        {formatTime(elapsed)}
+    <div
+      className={
+        compact
+          ? `flex h-full min-h-[4.25rem] flex-col items-center justify-center rounded-lg border border-gray-200 bg-white px-2.5 py-1 shadow-sm dark:border-gray-600 dark:bg-gray-900/70 ${wideTime ? 'min-w-[6.5rem]' : 'min-w-[5.75rem]'}`
+          : `flex h-full min-h-[4.75rem] flex-col items-center justify-center rounded-xl border border-gray-200 bg-white px-3 py-1.5 shadow-sm dark:border-gray-600 dark:bg-gray-900/70 ${wideTime ? 'min-w-[8rem]' : 'min-w-[7rem]'}`
+      }
+    >
+      <div
+        className={
+          compact
+            ? `font-mono font-bold leading-none tracking-tight text-[var(--main-red)] tabular-nums ${wideTime ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-3xl'}`
+            : `font-mono font-bold leading-none tracking-tight text-[var(--main-red)] tabular-nums ${wideTime ? 'text-2xl sm:text-3xl' : 'text-3xl sm:text-4xl'}`
+        }
+      >
+        {timeLabel}
       </div>
-      <div className="mt-1.5 text-[11px] font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
-        {isPaused ? 'Пауза' : isRunning ? 'Бой идет' : 'Бой не начат'}
+      <div
+        className={
+          compact
+            ? 'mt-0.5 text-[9px] font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400'
+            : 'mt-1 text-[10px] font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400'
+        }
+      >
+        {isCompleted
+          ? 'Бой завершён'
+          : isPaused
+            ? 'Пауза'
+            : isRunning
+              ? 'Бой идет'
+              : 'Бой не начат'}
       </div>
     </div>
   );
@@ -115,7 +169,9 @@ export default function JudgeFightPage() {
   const params = useParams();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const isFullscreen = searchParams?.get('fullscreen') === '1';
+  const urlFullscreen = searchParams?.get('fullscreen') === '1';
+  const documentFullscreen = useDocumentFullscreen();
+  const isFullscreen = useAppFullscreenLayout();
   const eventId = (params?.id as string) || '';
   const fightId = (params?.fightId as string) || '';
   const { me, loading: meLoading } = useMe();
@@ -130,9 +186,24 @@ export default function JudgeFightPage() {
   const [pending, setPending] = useState<PendingTerminal | null>(null);
   const [confirming, setConfirming] = useState(false);
 
+  const syncFullscreenUrl = useCallback(
+    (next: boolean) => {
+      const basePath = `/admin/${eventId}/fights/${fightId}`;
+      const hasParam = searchParams?.get('fullscreen') === '1';
+      if (next && !hasParam) {
+        router.replace(`${basePath}?fullscreen=1`, { scroll: false });
+      } else if (!next && hasParam) {
+        router.replace(basePath, { scroll: false });
+      }
+    },
+    [eventId, fightId, router, searchParams],
+  );
+
   const requestFullscreen = useCallback(async () => {
     if (document.fullscreenElement) return;
-    await rootRef.current?.requestFullscreen();
+    // Fullscreen the document root so portaled modals (Stop confirm, etc.)
+    // stay visible — portals render under <body>, outside FightDesk's node.
+    await document.documentElement.requestFullscreen();
   }, []);
 
   const exitFullscreen = useCallback(async () => {
@@ -141,40 +212,60 @@ export default function JudgeFightPage() {
   }, []);
 
   const toggleFullscreen = useCallback(async () => {
-    if (!document.fullscreenElement) {
-      try {
-        await requestFullscreen();
-      } catch {
-        fightDesk.handleToggleFullscreen();
-      }
-    } else {
+    if (isFullscreen) {
+      // Drop layout immediately — do not wait for router to clear ?fullscreen=1.
+      setAppFullscreen(false);
+      syncFullscreenUrl(false);
       try {
         await exitFullscreen();
       } catch {
         /* ignore */
       }
+      return;
     }
-  }, [requestFullscreen, exitFullscreen, fightDesk]);
+
+    // Apply FS layout before the browser paints the expanded surface.
+    setAppFullscreen(true);
+    syncFullscreenUrl(true);
+    try {
+      await requestFullscreen();
+    } catch {
+      // Native FS unavailable — keep app fullscreen via layout flag + URL.
+    }
+  }, [isFullscreen, requestFullscreen, exitFullscreen, syncFullscreenUrl]);
+
+  const wasDocumentFullscreen = useRef(false);
 
   useEffect(() => {
-    const onFsChange = () => {
-      const isFs = Boolean(document.fullscreenElement);
-      const basePath = `/admin/${eventId}/fights/${fightId}`;
-      if (isFs && searchParams?.get('fullscreen') !== '1') {
-        router.replace(`${basePath}?fullscreen=1`, { scroll: false });
-      } else if (!isFs && searchParams?.get('fullscreen') === '1') {
-        router.replace(basePath, { scroll: false });
+    if (documentFullscreen && !wasDocumentFullscreen.current) {
+      setAppFullscreen(true);
+      syncFullscreenUrl(true);
+    } else if (!documentFullscreen && wasDocumentFullscreen.current) {
+      setAppFullscreen(false);
+      syncFullscreenUrl(false);
+    }
+    wasDocumentFullscreen.current = documentFullscreen;
+  }, [documentFullscreen, syncFullscreenUrl]);
+
+  // Deep-link / refresh with ?fullscreen=1 — bootstrap once, never re-enter from a stale URL after exit.
+  const urlBootstrapDone = useRef(false);
+  useEffect(() => {
+    if (!urlFullscreen || urlBootstrapDone.current || document.fullscreenElement) return;
+    urlBootstrapDone.current = true;
+    setAppFullscreen(true);
+    void requestFullscreen().catch(() => {
+      /* URL-only fullscreen */
+    });
+  }, [urlFullscreen, requestFullscreen]);
+
+  useEffect(() => {
+    return () => {
+      setAppFullscreen(false);
+      if (document.fullscreenElement) {
+        void document.exitFullscreen().catch(() => {});
       }
     };
-    document.addEventListener('fullscreenchange', onFsChange);
-    return () => document.removeEventListener('fullscreenchange', onFsChange);
-  }, [eventId, fightId, router, searchParams]);
-
-  useEffect(() => {
-    if (isFullscreen && !document.fullscreenElement) {
-      requestFullscreen().catch(() => {});
-    }
-  }, [isFullscreen, requestFullscreen]);
+  }, []);
 
   useEffect(() => {
     if (!meLoading && (!isAuth || !canOperate)) router.push('/');
@@ -327,34 +418,38 @@ export default function JudgeFightPage() {
       <header
         className={
           isFullscreen
-            ? 'shrink-0 border-b border-gray-200/80 px-3 py-2 dark:border-gray-700/80 sm:px-4'
-            : 'shrink-0 border-b border-gray-200 bg-white/80 dark:border-gray-700 dark:bg-gray-800/80'
+            ? 'shrink-0 border-b border-gray-200/80 px-4 py-2.5 dark:border-gray-700/80 sm:px-5'
+            : 'shrink-0 border-b border-gray-200/70 px-4 py-2.5 dark:border-gray-700/60 sm:px-5'
         }
       >
-        <div className={isFullscreen ? '' : 'px-3 py-2.5 sm:px-4'}>
-          <div className="flex items-center gap-2">
-            <Button
-              onClick={() => router.push(`/admin/${eventId}/mats`)}
-              variant="ghost"
-              size="sm"
-              className="h-8 shrink-0 px-2 text-gray-500 dark:text-gray-400"
-            >
-              <ArrowLeft className="h-4 w-4 sm:mr-1.5" />
-              <span className="hidden sm:inline">К коврам</span>
-            </Button>
-
-            {fight.status === 'COMPLETED' && nextFight ? (
+        <div>
+          <div className="flex items-start gap-3 sm:gap-4">
+            <div className="flex shrink-0 flex-col items-stretch gap-1">
               <Button
-                onClick={() => router.push(`/admin/${eventId}/fights/${nextFight.id}`)}
+                onClick={() => router.push(`/admin/${eventId}/mats`)}
+                variant="ghost"
                 size="sm"
-                className="h-8 shrink-0 bg-[var(--main-red)] text-white hover:bg-[var(--main-red)] hover:opacity-90"
+                className="h-8 justify-start px-2 text-gray-500 dark:text-gray-400"
               >
-                Следующий бой
-                <ArrowRight className="ml-1.5 h-4 w-4" />
+                <ArrowLeft className="h-4 w-4 sm:mr-1.5" />
+                <span className="hidden sm:inline">К коврам</span>
               </Button>
-            ) : null}
 
-            <p className="min-w-0 flex-1 truncate text-center text-xs text-muted-foreground sm:text-sm">
+              {fight.status === 'COMPLETED' && nextFight ? (
+                <Button
+                  onClick={() =>
+                    router.push(`/admin/${eventId}/fights/${nextFight.id}`)
+                  }
+                  size="sm"
+                  className="h-8 justify-start bg-[var(--main-red)] px-2.5 text-white hover:bg-[var(--main-red)] hover:opacity-90"
+                >
+                  Следующий бой
+                  <ArrowRight className="ml-1.5 h-4 w-4" />
+                </Button>
+              ) : null}
+            </div>
+
+            <p className="min-w-0 flex-1 self-center truncate px-2 text-center text-xs text-muted-foreground sm:text-sm">
               {categoryLabel}
               {fight.isFinal ? ' · Финал' : ''}
             </p>
@@ -364,7 +459,7 @@ export default function JudgeFightPage() {
               variant="outline"
               size="sm"
               onClick={toggleFullscreen}
-              className="h-8 shrink-0 gap-1.5 border-gray-300 px-2.5 dark:border-gray-600"
+              className="mt-0.5 h-8 shrink-0 gap-1.5 border-gray-300 px-3 dark:border-gray-600"
             >
               {isFullscreen ? (
                 <Minimize2 className="h-4 w-4" />
@@ -377,105 +472,167 @@ export default function JudgeFightPage() {
             </Button>
           </div>
 
-          <div className="mt-2.5 grid grid-cols-1 items-center gap-2 lg:grid-cols-[1fr_auto_1fr] lg:gap-3">
+          <div
+            className={
+              isFullscreen
+                ? 'mt-4 grid grid-cols-1 items-stretch gap-2 lg:grid-cols-[1fr_auto_1fr] lg:gap-3'
+                : 'mt-3.5 grid grid-cols-1 items-stretch gap-1.5 lg:grid-cols-[1fr_auto_1fr] lg:gap-2'
+            }
+          >
             <div className="hidden lg:block" aria-hidden />
 
             <FightTimer
               startTime={fight.actualStartTime}
+              endTime={fight.actualEndTime}
               isRunning={isFightRunning}
               isPaused={isFightPaused}
               pausedAt={fight.pausedAt}
               totalPausedDuration={fight.totalPausedDuration}
+              compact={!isFullscreen}
+              isCompleted={fight.status === 'COMPLETED'}
             />
 
-            <div className="flex justify-center lg:justify-end">
-              <div className="flex flex-wrap items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white/70 px-2.5 py-1.5 dark:border-gray-600 dark:bg-gray-900/40">
-                <Button
-                  onClick={handleStartFight}
-                  disabled={!canStart || fight.status === 'COMPLETED'}
-                  className="h-9 bg-green-600 px-3.5 text-sm font-semibold text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
-                  title={startBlockedReason ?? undefined}
-                >
-                  <Play className="mr-1.5 h-3.5 w-3.5" />
-                  Старт
-                </Button>
-
-                {canPause ? (
-                  <Button
-                    onClick={handlePauseFight}
-                    disabled={fight.status === 'COMPLETED'}
-                    className="h-9 bg-yellow-600 px-3.5 text-sm font-semibold text-white hover:bg-yellow-700 disabled:cursor-not-allowed disabled:opacity-50"
+            <div className="flex h-full justify-end">
+              {fight.status === 'COMPLETED' ? (
+                canReopen ? (
+                  <div
+                    className={
+                      isFullscreen
+                        ? 'flex flex-col items-end gap-1.5'
+                        : 'flex flex-col items-end gap-1'
+                    }
                   >
-                    <Pause className="mr-1.5 h-3.5 w-3.5" />
-                    Пауза
-                  </Button>
-                ) : null}
-                {canResume ? (
-                  <Button
-                    onClick={handleResumeFight}
-                    disabled={fight.status === 'COMPLETED'}
-                    className="h-9 bg-green-600 px-3.5 text-sm font-semibold text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <PlayCircle className="mr-1.5 h-3.5 w-3.5" />
-                    Возобновить
-                  </Button>
-                ) : null}
-
-                <Button
-                  onClick={() => setPending({ type: 'stop' })}
-                  disabled={!canStop || fight.status === 'COMPLETED'}
-                  className="h-9 bg-red-600 px-3.5 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <Square className="mr-1.5 h-3.5 w-3.5" />
-                  Стоп
-                </Button>
-
-                {canUndo ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => void handleUndo()}
-                    className="h-9 border-amber-400 px-2.5 text-sm text-amber-800 hover:bg-amber-50 dark:border-amber-600 dark:text-amber-200 dark:hover:bg-amber-950/40"
-                    title={`Отменить: ${lastUndoLabel}`}
-                  >
-                    <Undo2 className="mr-1 h-3.5 w-3.5" />
-                    Отменить
-                  </Button>
-                ) : null}
-
-                {canReopen ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setPending({ type: 'reopen' })}
-                    disabled={updatingScores}
-                    className="h-9 border-orange-400 px-2.5 text-sm text-orange-800 hover:bg-orange-50 dark:border-orange-600 dark:text-orange-200 dark:hover:bg-orange-950/40"
-                  >
-                    <RotateCcw className="mr-1 h-3.5 w-3.5" />
-                    Отменить результат
-                  </Button>
-                ) : null}
-
-                <div className="flex items-center gap-1 border-l border-gray-200 pl-1.5 dark:border-gray-600">
-                  {[
-                    { s: 1, label: '+1с' },
-                    { s: 10, label: '+10с' },
-                    { s: 60, label: '+1мин' },
-                  ].map((item) => (
                     <Button
-                      key={item.s}
                       type="button"
-                      onClick={() => handleAddTime(item.s)}
-                      disabled={!canEditScores}
-                      variant="outline"
-                      size="sm"
-                      className="h-8 border-gray-300 px-2 text-xs font-medium dark:border-gray-600"
+                      onClick={() => setPending({ type: 'reopen' })}
+                      disabled={updatingScores}
+                      className={
+                        isFullscreen
+                          ? 'h-10 gap-1.5 bg-orange-600 px-3 text-sm font-semibold text-white hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50'
+                          : 'h-9 gap-1.5 bg-orange-600 px-2.5 text-xs font-semibold text-white hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm'
+                      }
                     >
-                      {item.label}
+                      <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+                      Отменить результат
                     </Button>
-                  ))}
+                    <p className="whitespace-nowrap text-[11px] leading-none text-muted-foreground sm:text-xs">
+                      Допускается пересмотр зафиксированного результата боя
+                    </p>
+                  </div>
+                ) : null
+              ) : (
+                <div
+                  className={
+                    isFullscreen
+                      ? 'flex w-full max-w-[21rem] flex-col justify-center gap-1.5'
+                      : 'flex w-full max-w-[19rem] flex-col justify-center gap-1'
+                  }
+                >
+                  <div
+                    className={
+                      canUndo
+                        ? 'grid grid-cols-[1fr_1.35fr_1fr_auto] gap-1.5'
+                        : 'grid grid-cols-[1fr_1.35fr_1fr] gap-1.5'
+                    }
+                  >
+                    <Button
+                      onClick={handleStartFight}
+                      disabled={!canStart}
+                      className={
+                        isFullscreen
+                          ? 'h-10 gap-1 bg-green-600 px-2 text-sm font-semibold text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-40'
+                          : 'h-9 gap-1 bg-green-600 px-1.5 text-xs font-semibold text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-40 sm:text-sm'
+                      }
+                      title={startBlockedReason ?? undefined}
+                    >
+                      <Play className="h-3.5 w-3.5 shrink-0" />
+                      Старт
+                    </Button>
+
+                    {canResume ? (
+                      <Button
+                        onClick={handleResumeFight}
+                        className={
+                          isFullscreen
+                            ? 'h-10 gap-1 bg-green-600 px-2 text-sm font-semibold text-white hover:bg-green-700'
+                            : 'h-9 gap-1 bg-green-600 px-1.5 text-xs font-semibold text-white hover:bg-green-700 sm:text-sm'
+                        }
+                      >
+                        <PlayCircle className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate">Возобновить</span>
+                      </Button>
+                    ) : (
+                      <Button
+                        onClick={handlePauseFight}
+                        disabled={!canPause}
+                        className={
+                          isFullscreen
+                            ? 'h-10 gap-1 bg-yellow-600 px-2 text-sm font-semibold text-white hover:bg-yellow-700 disabled:cursor-not-allowed disabled:opacity-40'
+                            : 'h-9 gap-1 bg-yellow-600 px-1.5 text-xs font-semibold text-white hover:bg-yellow-700 disabled:cursor-not-allowed disabled:opacity-40 sm:text-sm'
+                        }
+                      >
+                        <Pause className="h-3.5 w-3.5 shrink-0" />
+                        Пауза
+                      </Button>
+                    )}
+
+                    <Button
+                      onClick={() => setPending({ type: 'stop' })}
+                      disabled={!canStop}
+                      className={
+                        isFullscreen
+                          ? 'h-10 gap-1 bg-red-600 px-2 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-40'
+                          : 'h-9 gap-1 bg-red-600 px-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-40 sm:text-sm'
+                      }
+                    >
+                      <Square className="h-3.5 w-3.5 shrink-0" />
+                      Стоп
+                    </Button>
+
+                    {canUndo ? (
+                      <Button
+                        type="button"
+                        onClick={() => void handleUndo()}
+                        className={
+                          isFullscreen
+                            ? 'h-10 w-10 bg-amber-600 px-0 text-white hover:bg-amber-700'
+                            : 'h-9 w-9 bg-amber-600 px-0 text-white hover:bg-amber-700'
+                        }
+                        title={`Отменить: ${lastUndoLabel}`}
+                      >
+                        <Undo2 className="h-4 w-4" />
+                      </Button>
+                    ) : null}
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                      Время
+                    </span>
+                    <div className="flex items-center gap-1">
+                      {[
+                        { s: 1, label: '+1с' },
+                        { s: 10, label: '+10с' },
+                        { s: 60, label: '+1мин' },
+                      ].map((item) => (
+                        <Button
+                          key={item.s}
+                          type="button"
+                          onClick={() => handleAddTime(item.s)}
+                          disabled={!canEditScores}
+                          className={
+                            isFullscreen
+                              ? 'h-7 w-[3.25rem] bg-gray-700 px-0 text-[11px] font-semibold text-white hover:bg-gray-600 disabled:cursor-not-allowed disabled:opacity-40'
+                              : 'h-6 w-[2.85rem] bg-gray-700 px-0 text-[10px] font-semibold text-white hover:bg-gray-600 disabled:cursor-not-allowed disabled:opacity-40'
+                          }
+                        >
+                          {item.label}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           </div>
 
@@ -484,16 +641,10 @@ export default function JudgeFightPage() {
               {startBlockedReason}
             </p>
           ) : null}
-          {canReopen ? (
-            <p className="mt-1.5 text-center text-xs text-muted-foreground">
-              Можно снять результат и исправить счёт, если следующий бой ещё не
-              начат.
-            </p>
-          ) : null}
         </div>
       </header>
 
-      <div className="min-h-0 flex-1 overflow-hidden px-3 py-3 sm:px-4">
+      <div className="min-h-0 flex-1 overflow-hidden px-4 pb-3 pt-4 sm:px-5 sm:pt-5">
         <div className="mx-auto grid h-full max-w-[90rem] grid-cols-1 gap-3 lg:grid-cols-[1fr_auto_1fr] lg:items-stretch">
           <FighterCard
             participant={fight.participant1}
@@ -514,8 +665,8 @@ export default function JudgeFightPage() {
             largeNames={isFullscreen}
           />
 
-          <div className="flex items-center justify-center py-1 lg:px-1">
-            <span className="text-sm font-bold tracking-[0.2em] text-gray-400 dark:text-gray-500 lg:text-base">
+          <div className="flex items-center justify-center px-2 py-1 lg:px-2">
+            <span className="text-xl font-extrabold tracking-[0.18em] text-gray-400 dark:text-gray-500 sm:text-2xl lg:text-3xl">
               VS
             </span>
           </div>

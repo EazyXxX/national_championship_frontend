@@ -123,6 +123,16 @@ export function useFightDesk(fightId: string, eventId: string): UseFightDesk {
     },
   );
 
+  const bracketId = fight?.bracketId;
+  const { data: bracketFights } = useEventFights(
+    eventId,
+    { bracketId },
+    {
+      enabled: Boolean(eventId && bracketId && isFightCompleted),
+      refetchInterval: isFightCompleted ? 3000 : false,
+    },
+  );
+
   const nextFight = useMemo(() => {
     if (!matFights) return null;
     const upcoming = matFights
@@ -140,6 +150,21 @@ export function useFightDesk(fightId: string, eventId: string): UseFightDesk {
       });
     return upcoming[0] ?? null;
   }, [matFights, fightId]);
+
+  /** Next bracket fight already started/finished → reopen would break the grid. */
+  const reopenBlockedByDownstream = useMemo(() => {
+    if (!fight?.winner?.id || !bracketFights) return false;
+    const winnerId = fight.winner.id;
+    return bracketFights.some(
+      (f) =>
+        f.id !== fightId &&
+        f.round > fight.round &&
+        (f.participant1?.id === winnerId || f.participant2?.id === winnerId) &&
+        (f.status === 'IN_PROGRESS' ||
+          f.status === 'PAUSED' ||
+          f.status === 'COMPLETED'),
+    );
+  }, [bracketFights, fight, fightId]);
 
   const otherLiveOnMat = useMemo(() => {
     if (!matFights || !needsMatOccupancyCheck) return null;
@@ -457,7 +482,8 @@ export function useFightDesk(fightId: string, eventId: string): UseFightDesk {
   const canEditScores = isFightRunning || isFightPaused;
   const canUndo = canEditScores && undoStack.length > 0 && !updatingScores;
   const lastUndoLabel = undoStack.length > 0 ? undoStack[undoStack.length - 1].label : null;
-  const canReopen = isFightCompleted && !fight?.isBye;
+  const canReopen =
+    isFightCompleted && !fight?.isBye && !reopenBlockedByDownstream;
 
   return {
     fight,

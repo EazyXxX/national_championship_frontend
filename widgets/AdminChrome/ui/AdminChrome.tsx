@@ -2,11 +2,11 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { ThemeToggle } from "@/features/theme";
 import { AuthButton } from "@/features/auth";
 import { useAuthStore } from "@/shared/lib/auth";
 import { useAuthReady, usePermissionsStore } from "@/entities/user";
+import { useAppFullscreenLayout } from "@/shared/hooks/useDocumentFullscreen";
 import MainNavigation from "@/widgets/Header/ui/MainNavigation";
 import {
   getHeaderNavItems,
@@ -26,8 +26,7 @@ export default function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const searchParams = useSearchParams();
-  const isFullscreen = searchParams?.get("fullscreen") === "1";
+  const isFullscreen = useAppFullscreenLayout();
   const { isAuthorized } = useAuthStore();
   const { isJudge, isAdmin, isSuperAdmin } = usePermissionsStore();
   const ready = useAuthReady();
@@ -81,7 +80,13 @@ export default function AdminLayout({
       <div
         className={`min-h-dvh bg-gray-50 dark:bg-zinc-900 ${PAGE_SHELL_CLASS}`}
       >
-        <div className="grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
+        <div
+          className={
+            isFullscreen
+              ? 'grid gap-6'
+              : 'grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]'
+          }
+        >
           <aside className={isFullscreen ? "hidden" : "hidden lg:block"}>
             <div className="sticky top-6">
               <AdminSidebarHeader />
