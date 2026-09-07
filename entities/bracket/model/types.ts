@@ -17,6 +17,8 @@ export type BracketFight = {
   participant1: BracketParticipant | null;
   participant2: BracketParticipant | null;
   winner: BracketParticipant | null;
+  participant1Score?: number;
+  participant2Score?: number;
   mat: { id: string; name: string; number: number } | null;
   judge?: { id: string; firstName: string; lastName: string } | null;
 };

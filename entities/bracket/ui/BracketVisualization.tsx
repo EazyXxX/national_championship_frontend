@@ -20,10 +20,12 @@ function roundLabel(round: number, totalRounds: number): string {
 /** One ~32px participant row. */
 function ParticipantRow({
   name,
+  score,
   isWinner,
   isBye,
 }: {
   name: string;
+  score?: number | null;
   isWinner: boolean;
   isBye?: boolean;
 }) {
@@ -38,6 +40,11 @@ function ParticipantRow({
       }`}
     >
       <span className="truncate">{name}</span>
+      {typeof score === 'number' ? (
+        <span className="shrink-0 tabular-nums text-xs text-muted-foreground">
+          {score}
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -68,12 +75,20 @@ export function CompactBracket({
     return [p.lastName, p.firstName].filter(Boolean).join(' ');
   };
 
+  const scoreOf = (fight: BracketFight, side: 1 | 2): number | null => {
+    const raw =
+      side === 1 ? fight.participant1Score : fight.participant2Score;
+    return typeof raw === 'number' ? raw : null;
+  };
+
   const statusDot = (status: string): string => {
     switch (status) {
       case 'COMPLETED':
         return 'bg-emerald-500';
       case 'IN_PROGRESS':
         return 'bg-blue-500 animate-pulse';
+      case 'PAUSED':
+        return 'bg-yellow-500';
       case 'CANCELLED':
         return 'bg-red-500';
       default:
@@ -105,6 +120,9 @@ export function CompactBracket({
                   style={{ minHeight: `${Math.max(roundFights.length, 1) * 80}px` }}
                 >
                   {roundFights.map((fight) => {
+                    const isBye =
+                      fight.isBye &&
+                      (!fight.participant1 || !fight.participant2);
                     const clickable =
                       !!onFightClick && !!fight.participant1 && !!fight.participant2;
                     return (
@@ -128,6 +146,8 @@ export function CompactBracket({
                             ? 'border-amber-400/70 bg-amber-500/5'
                             : 'border-border/70 bg-card'
                         } ${
+                          isBye ? 'opacity-60' : ''
+                        } ${
                           clickable
                             ? 'cursor-pointer hover:border-foreground/30 dark:hover:border-white/25'
                             : ''
@@ -135,11 +155,13 @@ export function CompactBracket({
                       >
                         <ParticipantRow
                           name={nameOf(fight.participant1)}
+                          score={scoreOf(fight, 1)}
                           isWinner={fight.winner?.id === fight.participant1?.id}
                           isBye={fight.isBye && !fight.participant1}
                         />
                         <ParticipantRow
                           name={nameOf(fight.participant2)}
+                          score={scoreOf(fight, 2)}
                           isWinner={fight.winner?.id === fight.participant2?.id}
                           isBye={fight.isBye && !fight.participant2}
                         />
@@ -222,13 +244,15 @@ function LegacyBracket({ bracket, onFightClick }: Omit<BracketVisualizationProps
   const getStatusText = (status: string): string => {
     switch (status) {
       case 'COMPLETED':
-        return 'Завершен';
+        return 'Завершён';
       case 'IN_PROGRESS':
-        return 'В процессе';
+        return 'Идёт';
+      case 'PAUSED':
+        return 'Пауза';
       case 'SCHEDULED':
         return 'Запланирован';
       case 'CANCELLED':
-        return 'Отменен';
+        return 'Отменён';
       default:
         return status;
     }

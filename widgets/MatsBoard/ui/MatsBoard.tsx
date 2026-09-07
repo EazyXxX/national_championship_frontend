@@ -25,6 +25,7 @@ import { Modal, ModalActions } from '@/shared/ui/modal';
 import { BackToStagesLink } from '@/shared/ui/back-to-stages-link';
 import { notify } from '@/shared/ui/notify';
 import { ApiError } from '@/shared/api/http';
+import { cn } from '@/shared/lib/utils';
 import { Loader2, Scale, Clock, Users } from 'lucide-react';
 
 type Fight = FightDto & {
@@ -207,13 +208,14 @@ export default function JudgeMatsPage() {
             </CardContent>
           </Card>
         ) : (
-          <div className="space-y-6">
+          <div className="grid gap-6">
             {matsWithFights.map((mat) => {
               const scheduledFights = mat.fights.filter(
                 (f) =>
-                  f.status === 'SCHEDULED' ||
-                  f.status === 'IN_PROGRESS' ||
-                  f.status === 'PAUSED',
+                  !(f.isBye && (!f.participant1 || !f.participant2)) &&
+                  (f.status === 'SCHEDULED' ||
+                    f.status === 'IN_PROGRESS' ||
+                    f.status === 'PAUSED'),
               );
               const nextFight = scheduledFights[0];
               const judgeBadges = mat.judges
@@ -281,28 +283,28 @@ export default function JudgeMatsPage() {
                       <div className="space-y-4">
                         {nextFight && (
                           <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4 mb-4">
-                            <div className="flex items-center justify-between">
-                              <div className="flex-1">
-                                <div className="flex items-center gap-2 mb-2">
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-2 mb-1">
                                   <Clock className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                                   <span className="font-semibold text-blue-900 dark:text-blue-100">
                                     Следующий бой
                                   </span>
                                 </div>
-                                <div className="text-sm text-gray-700 dark:text-gray-300">
-                                  <Users className="w-4 h-4 inline mr-1" />
+                                <div className="truncate text-sm text-gray-700 dark:text-gray-300">
                                   {nextFight.participant1
                                     ? `${nextFight.participant1.lastName} ${nextFight.participant1.firstName}`
-                                    : '—'}{' '}
+                                    : 'TBD'}{' '}
                                   vs{' '}
                                   {nextFight.participant2
                                     ? `${nextFight.participant2.lastName} ${nextFight.participant2.firstName}`
-                                    : '—'}
+                                    : 'TBD'}
                                 </div>
                               </div>
                               <Button
                                 onClick={() => handleJudgeFight(nextFight.id)}
-                                className="bg-[var(--main-red)] hover:bg-[var(--secondary-red)]"
+                                disabled={!nextFight.participant1 || !nextFight.participant2}
+                                className="h-7 bg-[var(--main-red)] px-3 text-xs hover:bg-[var(--secondary-red)] disabled:opacity-50 disabled:cursor-not-allowed"
                               >
                                 Судить
                               </Button>
@@ -311,34 +313,88 @@ export default function JudgeMatsPage() {
                         )}
 
                         <div className="space-y-2">
-                          {mat.fights.map((fight) => (
-                            <div
-                              key={fight.id}
-                              className="flex items-center justify-between border rounded-lg p-3 hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer"
-                              onClick={() => handleJudgeFight(fight.id)}
-                            >
-                              <div>
-                                <div className="font-medium">
-                                  Раунд {fight.round} • Позиция {fight.position}
-                                  {fight.isFinal ? ' • Финал' : ''}
-                                </div>
-                                <div className="text-sm text-gray-600 dark:text-gray-400">
-                                  {fight.participant1
-                                    ? `${fight.participant1.lastName} ${fight.participant1.firstName}`
-                                    : '—'}{' '}
-                                  vs{' '}
-                                  {fight.participant2
-                                    ? `${fight.participant2.lastName} ${fight.participant2.firstName}`
-                                    : '—'}
-                                </div>
-                              </div>
-                              <span
-                                className={`text-xs text-white px-2 py-1 rounded ${getFightStatusColor(fight.status)}`}
+                          {mat.fights.map((fight) => {
+                            const isBye =
+                              fight.isBye &&
+                              (!fight.participant1 || !fight.participant2);
+                            const byeWinner = isBye
+                              ? (fight.participant1 ?? fight.participant2)
+                              : null;
+                            return (
+                              <div
+                                key={fight.id}
+                                className={cn(
+                                  'flex items-center justify-between gap-3 border rounded-lg p-3 transition-colors',
+                                  isBye
+                                    ? 'bg-emerald-50/60 dark:bg-emerald-900/10'
+                                    : 'hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer',
+                                )}
+                                onClick={() => handleJudgeFight(fight.id)}
                               >
-                                {getFightStatusLabel(fight.status)}
-                              </span>
-                            </div>
-                          ))}
+                                <div className="min-w-0">
+                                  <div className="text-xs text-muted-foreground">
+                                    {fight.isFinal ? 'Финал' : `Раунд ${fight.round}`} • Позиция {fight.position}
+                                  </div>
+                                  <div className="truncate text-sm">
+                                    {isBye ? (
+                                      <>
+                                        <span className="font-medium">
+                                          {byeWinner
+                                            ? `${byeWinner.lastName} ${byeWinner.firstName}`
+                                            : '—'}
+                                        </span>
+                                        <span className="ml-1.5 italic text-muted-foreground">
+                                          — автоматический проход в следующий раунд
+                                        </span>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <span
+                                          className={cn(
+                                            'font-medium',
+                                            fight.status === 'COMPLETED' &&
+                                              fight.winner?.id !== fight.participant1?.id &&
+                                              'text-muted-foreground',
+                                          )}
+                                        >
+                                          {fight.participant1
+                                            ? `${fight.participant1.lastName} ${fight.participant1.firstName}`
+                                            : 'TBD'}
+                                        </span>
+                                        <span className="mx-1.5 text-xs font-semibold text-muted-foreground">vs</span>
+                                        <span
+                                          className={cn(
+                                            'font-medium',
+                                            fight.status === 'COMPLETED' &&
+                                              fight.winner?.id !== fight.participant2?.id &&
+                                              'text-muted-foreground',
+                                          )}
+                                        >
+                                          {fight.participant2
+                                            ? `${fight.participant2.lastName} ${fight.participant2.firstName}`
+                                            : 'TBD'}
+                                        </span>
+                                      </>
+                                    )}
+                                  </div>
+                                </div>
+                                {isBye ? (
+                                  <span className="shrink-0 inline-flex h-7 items-center whitespace-nowrap rounded-full bg-emerald-600 px-3 text-xs font-medium text-white">
+                                    Прошёл автоматически
+                                  </span>
+                                ) : (
+                                  <span
+                                    className={cn(
+                                      'shrink-0 inline-flex h-7 items-center whitespace-nowrap rounded-full px-3 text-xs font-medium text-white',
+                                      getFightStatusColor(fight.status),
+                                    )}
+                                  >
+                                    {getFightStatusLabel(fight.status)}
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })}
                         </div>
                       </div>
                     )}

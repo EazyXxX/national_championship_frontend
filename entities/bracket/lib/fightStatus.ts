@@ -1,9 +1,9 @@
 const FIGHT_STATUS_LABEL: Record<string, string> = {
   SCHEDULED: "Запланирован",
-  IN_PROGRESS: "В процессе",
+  IN_PROGRESS: "Идёт",
   PAUSED: "Пауза",
-  COMPLETED: "Завершен",
-  CANCELLED: "Отменен",
+  COMPLETED: "Завершён",
+  CANCELLED: "Отменён",
 };
 
 const FIGHT_STATUS_COLOR: Record<string, string> = {

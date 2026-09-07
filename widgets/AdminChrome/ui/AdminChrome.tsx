@@ -41,54 +41,48 @@ export default function AdminLayout({
     : [];
   const collapseAuthorizedNav = headerNavHasExtras(navItems);
 
-  if (isFullscreen) {
-    return (
-      <div className="min-h-screen bg-gray-50 dark:bg-zinc-900">
-        {children}
-      </div>
-    );
-  }
-
   return (
-    <>
-      <header className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-x-3 bg-gradient-to-br from-[var(--main-red)] to-[var(--secondary-red)] px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:flex sm:h-32 sm:gap-3 sm:px-5 sm:py-0 sm:pt-0 lg:h-40">
-        <div className="col-start-1 z-10 flex items-center justify-self-start sm:order-3 sm:col-auto sm:justify-self-auto">
-          <ThemeToggle />
-        </div>
-        <div className="col-start-2 flex min-w-0 items-center gap-3 justify-self-center sm:order-1 sm:col-auto sm:mr-auto sm:gap-6 sm:justify-self-auto">
-          <Link href="/" className="shrink-0">
-            <Image
-              width="140"
-              height="140"
-              alt="Федерация Панкратиона"
-              src="/pankr_logo.png"
-              className="h-auto w-20 transition-opacity duration-200 hover:opacity-88 sm:w-[6.25rem] lg:w-[8.75rem]"
-              priority
-            />
-          </Link>
-          <div
-            className="hidden min-w-0 sm:block sm:pb-2"
-            style={{ textShadow: "2px 2px 4px rgba(0, 0, 0, 0.3)" }}
-          >
-            <span className="hidden text-sm text-[var(--common-white-80)] italic md:block">
-              Ростовская областная спортивная общественная организация
-            </span>
-            <h1 className="text-xl font-extrabold leading-tight tracking-tight text-[var(--common-white)] md:text-2xl lg:max-w-[420px] lg:text-[32px]">
-              Федерация Панкратиона
-            </h1>
+    <div className="min-h-dvh bg-gray-50 dark:bg-zinc-900">
+      <div className={isFullscreen ? "hidden" : ""}>
+        <header className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-x-3 bg-gradient-to-br from-[var(--main-red)] to-[var(--secondary-red)] px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:flex sm:h-32 sm:gap-3 sm:px-5 sm:py-0 sm:pt-0 lg:h-40">
+          <div className="col-start-1 z-10 flex items-center justify-self-start sm:order-3 sm:col-auto sm:justify-self-auto">
+            <ThemeToggle />
           </div>
-        </div>
-        <div className="col-start-3 z-10 flex shrink-0 items-center justify-end gap-1 justify-self-end sm:order-2 sm:col-auto sm:gap-2 sm:justify-self-auto">
-          <MainNavigation items={navItems} />
-          <AuthButton collapseAuthorizedNav={collapseAuthorizedNav} />
-        </div>
-      </header>
+          <div className="col-start-2 flex min-w-0 items-center gap-3 justify-self-center sm:order-1 sm:col-auto sm:mr-auto sm:gap-6 sm:justify-self-auto">
+            <Link href="/" className="shrink-0">
+              <Image
+                width="140"
+                height="140"
+                alt="Федерация Панкратиона"
+                src="/pankr_logo.png"
+                className="h-auto w-20 transition-opacity duration-200 hover:opacity-88 sm:w-[6.25rem] lg:w-[8.75rem]"
+                priority
+              />
+            </Link>
+            <div
+              className="hidden min-w-0 sm:block sm:pb-2"
+              style={{ textShadow: "2px 2px 4px rgba(0, 0, 0, 0.3)" }}
+            >
+              <span className="hidden text-sm text-[var(--common-white-80)] italic md:block">
+                Ростовская областная спортивная общественная организация
+              </span>
+              <h1 className="text-xl font-extrabold leading-tight tracking-tight text-[var(--common-white)] md:text-2xl lg:max-w-[420px] lg:text-[32px]">
+                Федерация Панкратиона
+              </h1>
+            </div>
+          </div>
+          <div className="col-start-3 z-10 flex shrink-0 items-center justify-end gap-1 justify-self-end sm:order-2 sm:col-auto sm:gap-2 sm:justify-self-auto">
+            <MainNavigation items={navItems} />
+            <AuthButton collapseAuthorizedNav={collapseAuthorizedNav} />
+          </div>
+        </header>
+      </div>
 
       <div
         className={`min-h-dvh bg-gray-50 dark:bg-zinc-900 ${PAGE_SHELL_CLASS}`}
       >
         <div className="grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
-          <aside className="hidden lg:block">
+          <aside className={isFullscreen ? "hidden" : "hidden lg:block"}>
             <div className="sticky top-6">
               <AdminSidebarHeader />
               <div className="h-px bg-foreground/10" />
@@ -98,12 +92,13 @@ export default function AdminLayout({
             </div>
           </aside>
           <main className="min-w-0">
-            <AdminMobileNav />
+            {!isFullscreen && <AdminMobileNav />}
             {children}
           </main>
         </div>
       </div>
-      <Footer />
-    </>
+
+      {!isFullscreen && <Footer />}
+    </div>
   );
 }
