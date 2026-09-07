@@ -50,6 +50,7 @@ export const endpoints = {
         archived: query?.archived === true ? true : undefined,
       }),
     byId: (eventId: string) => `/events/${eventId}`,
+    start: (eventId: string) => `/events/${eventId}/start`,
     end: (eventId: string) => `/events/${eventId}/end`,
     cancel: (eventId: string) => `/events/${eventId}/cancel`,
     confirmWeighing: (eventId: string) => `/events/${eventId}/confirm-weighing`,

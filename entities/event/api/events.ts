@@ -141,6 +141,14 @@ export async function confirmEventWeighing(
   return mapEvent(updated);
 }
 
+export async function startEvent(eventId: string): Promise<EventDto> {
+  const started = await apiFetch<EventDto>(endpoints.events.start(eventId), {
+    method: "POST",
+  });
+  await invalidateEventQueries();
+  return mapEvent(started);
+}
+
 export async function endEvent(eventId: string): Promise<EventDto> {
   const ended = await apiFetch<EventDto>(endpoints.events.end(eventId), {
     method: "POST",

@@ -1,7 +1,6 @@
 export {
   getBracketsByEvent,
   generateBrackets,
-  deleteBracket,
 } from "./api/brackets";
 export type { BracketDto, BracketFight } from "./api/brackets";
 export {

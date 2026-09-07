@@ -8,7 +8,7 @@ import { Button } from '@/shared/ui/button';
 import { ConfirmModal } from '@/shared/ui/confirm-modal';
 import { CancelEventModal } from '@/features/manage-event';
 import { notify } from '@/shared/ui/notify';
-import { useEvent, endEvent } from '@/entities/event';
+import { useEvent, endEvent, startEvent } from '@/entities/event';
 import {
   useEventFights,
   useMatsByEvent,
@@ -31,7 +31,9 @@ export default function EventAdminOverview() {
   const params = useParams();
   const eventId = params?.id as string;
   const [isEndEventDialogOpen, setIsEndEventDialogOpen] = useState(false);
+  const [isStartEventDialogOpen, setIsStartEventDialogOpen] = useState(false);
   const [endingEvent, setEndingEvent] = useState(false);
+  const [startingEvent, setStartingEvent] = useState(false);
   const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
 
   const router = useRouter();
@@ -83,6 +85,24 @@ export default function EventAdminOverview() {
     fights: fights || [],
     weighingConfirmed: eventData?.weighingConfirmed ?? false,
   });
+
+  const handleStartEvent = async () => {
+    setStartingEvent(true);
+    try {
+      await startEvent(eventId);
+      notify.success('Соревнование начато');
+      setIsStartEventDialogOpen(false);
+      await refetchEvent();
+    } catch (error) {
+      notify.error(
+        error instanceof ApiError
+          ? error.message
+          : 'Ошибка при начале соревнования',
+      );
+    } finally {
+      setStartingEvent(false);
+    }
+  };
 
   const handleEndEvent = async () => {
     setEndingEvent(true);
@@ -141,6 +161,14 @@ export default function EventAdminOverview() {
             setIsEndEventDialogOpen(true);
             return;
           }
+          if (
+            stage.id === "fights" &&
+            !eventData?.startedAt &&
+            (brackets?.length ?? 0) > 0
+          ) {
+            setIsStartEventDialogOpen(true);
+            return;
+          }
           void router.push(stage.href);
         }}
       />
@@ -166,6 +194,17 @@ export default function EventAdminOverview() {
         eventId={eventId}
         eventName={eventData?.title || "Без названия"}
         onSuccess={() => void refetchEvent()}
+      />
+
+      <ConfirmModal
+        open={isStartEventDialogOpen}
+        onOpenChange={setIsStartEventDialogOpen}
+        title="Начало соревнования"
+        description="После начала нельзя будет менять участников и турнирные сетки. Это действие нельзя отменить."
+        confirmLabel="Начать соревнование"
+        confirmPendingLabel="Запуск..."
+        pending={startingEvent}
+        onConfirm={() => void handleStartEvent()}
       />
 
       <ConfirmModal

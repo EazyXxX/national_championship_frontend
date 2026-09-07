@@ -35,6 +35,8 @@ export type EventDto = {
   isOver: boolean;
   archivedAt?: string | null;
   cancelledAt?: string | null;
+  /** Set when the organizer explicitly starts the competition. */
+  startedAt?: string | null;
   /** True only for empty drafts — no sign-ups, weigh-ins or brackets. */
   canDelete?: boolean;
   /** True only after the event is finished and not yet archived. */

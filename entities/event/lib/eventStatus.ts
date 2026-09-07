@@ -9,6 +9,7 @@ export type EventStatusSource = {
   isOver?: boolean;
   archivedAt?: string | null;
   cancelledAt?: string | null;
+  startedAt?: string | null;
   canDelete?: boolean;
   canCancel?: boolean;
   hasBrackets?: boolean;
@@ -17,7 +18,7 @@ export type EventStatusSource = {
 export function getEventStatus(event: EventStatusSource): EventStatus {
   if (event.cancelledAt) return "cancelled";
   if (event.isOver || event.archivedAt) return "finished";
-  if (event.hasBrackets === true) return "active";
+  if (event.startedAt) return "active";
   if (event.canDelete === true) return "draft";
   return "registration";
 }
@@ -49,9 +50,9 @@ export const EVENT_STATUS_BADGE_CLASS: Record<
   cancelled: "bg-zinc-700 text-white dark:bg-zinc-600",
 };
 
-/** No sign-up once brackets exist, or event is finished/cancelled. */
+/** No sign-up once brackets exist, competition started, or event is finished/cancelled. */
 export function isEventRegistrationClosed(event: EventStatusSource): boolean {
-  if (event.hasBrackets === true) return true;
+  if (event.hasBrackets === true || event.startedAt) return true;
   const status = getEventStatus(event);
   return (
     status === "active" || status === "finished" || status === "cancelled"

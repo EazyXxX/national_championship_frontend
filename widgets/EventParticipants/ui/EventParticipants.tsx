@@ -15,6 +15,7 @@ import { BackToStagesLink } from "@/shared/ui/back-to-stages-link";
 import { notify } from "@/shared/ui/notify";
 import { Card, CardContent } from "@/shared/ui/card";
 import { SearchInput } from "@/shared/ui/search-input";
+import { Lock } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -97,7 +98,9 @@ export default function EventParticipants() {
 
   if (!me || !canAccess) return null;
 
-  const paymentLocked = Boolean(event?.isOver || event?.cancelledAt);
+  const paymentLocked = Boolean(
+    event?.startedAt || event?.isOver || event?.cancelledAt,
+  );
 
   const handleSetPaid = async (registrationId: string, nextPaid: boolean) => {
     if (paymentLocked) return;
@@ -126,6 +129,14 @@ export default function EventParticipants() {
           Оплату можно изменить в столбце «Оплата». Взвешивание отмечается на
           этапе взвешивания.
         </p>
+        {paymentLocked ? (
+          <p className="mt-2 flex items-start gap-1.5 text-sm text-amber-700 dark:text-amber-300">
+            <Lock className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>
+              Соревнование уже начато — данные участников менять нельзя.
+            </span>
+          </p>
+        ) : null}
       </div>
 
       {rows.length === 0 ? (

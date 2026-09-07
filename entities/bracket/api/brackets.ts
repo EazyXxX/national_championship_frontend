@@ -28,6 +28,7 @@ function invalidateBracketQueries() {
   const client = getQueryClient();
   void client.invalidateQueries({ queryKey: queryKeys.fights.all });
   void client.invalidateQueries({ queryKey: queryKeys.mats.all });
+  void client.invalidateQueries({ queryKey: queryKeys.events.all });
 }
 
 export async function generateBrackets(
@@ -40,14 +41,4 @@ export async function generateBrackets(
   });
   invalidateBracketQueries();
   return result;
-}
-
-export async function deleteBracket(
-  eventId: string,
-  bracketId: string,
-): Promise<void> {
-  await apiFetch<void>(endpoints.brackets.byId(eventId, bracketId), {
-    method: "DELETE",
-  });
-  invalidateBracketQueries();
 }

@@ -95,6 +95,7 @@ export function buildStages(input: AdminStageInput): StageInfo[] {
   const eventId = input.event?.id ?? "";
   const missingForBrackets = bracketPreconditions(input);
   const bracketsReady = input.brackets.length > 0;
+  const competitionStarted = Boolean(input.event?.startedAt);
 
   const totalFights = input.fights.length;
   const completedFights = countCompletedFights(input.fights);
@@ -220,7 +221,10 @@ export function buildStages(input: AdminStageInput): StageInfo[] {
       missing: !bracketsReady
         ? ["Сначала сформируйте турнирные сетки."]
         : [],
-      ctaLabel: "К коврам",
+      ctaLabel:
+        bracketsReady && !competitionStarted
+          ? "Начать соревнование"
+          : "К коврам",
     },
     {
       id: "finish",
@@ -231,16 +235,18 @@ export function buildStages(input: AdminStageInput): StageInfo[] {
       href: `/admin/${eventId}`,
       state: state(
         isFinished,
-        !isFinished && (!bracketsReady || !allFightsDone),
+        !isFinished && (!bracketsReady || !competitionStarted || !allFightsDone),
         isCancelled,
       ),
       missing: isFinished
         ? []
         : !bracketsReady
           ? ["Сначала сформируйте турнирные сетки."]
-          : !allFightsDone
-            ? [`Завершены бои: ${completedFights} из ${totalFights}.`]
-            : [],
+          : !competitionStarted
+            ? ["Сначала начните соревнование."]
+            : !allFightsDone
+              ? [`Завершены бои: ${completedFights} из ${totalFights}.`]
+              : [],
       ctaLabel: isFinished ? "Соревнование завершено" : "Завершить соревнование",
     },
   ];

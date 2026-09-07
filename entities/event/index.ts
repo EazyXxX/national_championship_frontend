@@ -7,6 +7,7 @@ export {
   archiveEvent,
   cancelEvent,
   unarchiveEvent,
+  startEvent,
   endEvent,
   confirmEventWeighing,
   listEventImages,
