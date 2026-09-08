@@ -22,8 +22,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
-import { canAccessEventAdmin, isPlatformAdmin, useMe } from "@/entities/user";
-import { useEvent } from "@/entities/event";
+import { isPlatformAdmin, useMe } from "@/entities/user";
 import TournamentBracketIcon from "@/shared/ui/tournament-bracket-icon";
 
 export type AdminNavItem = {
@@ -37,13 +36,32 @@ export function useAdminNav(): AdminNavItem[] {
   const params = useParams();
   const eventId = (params?.id as string) ?? "";
   const { me } = useMe();
-  const { data: event } = useEvent(eventId);
   if (!eventId) return [];
 
-  const showManagementLink =
-    isPlatformAdmin(me) || canAccessEventAdmin(me, event);
+  const isAdmin = isPlatformAdmin(me);
+  const isJudge = Boolean(me?.isJudge);
 
-  const items: AdminNavItem[] = [
+  if (!isAdmin && !isJudge) return [];
+
+  const matsItem: AdminNavItem = {
+    name: "Ковры",
+    href: `/admin/${eventId}/mats`,
+    match: "prefix",
+    icon: LayoutGrid,
+  };
+  const fightsItem: AdminNavItem = {
+    name: "Бои",
+    href: `/admin/${eventId}/fights`,
+    match: "prefix",
+    icon: Swords,
+  };
+
+  // Judges (non-admin) only get operational judging sections.
+  if (!isAdmin) {
+    return [fightsItem, matsItem];
+  }
+
+  return [
     { name: "Этапы", href: `/admin/${eventId}`, match: "exact", icon: Calendar },
     {
       name: "Турнирные сетки",
@@ -57,18 +75,8 @@ export function useAdminNav(): AdminNavItem[] {
       match: "prefix",
       icon: Scale,
     },
-    {
-      name: "Ковры",
-      href: `/admin/${eventId}/mats`,
-      match: "prefix",
-      icon: LayoutGrid,
-    },
-    {
-      name: "Бои",
-      href: `/admin/${eventId}/fights`,
-      match: "prefix",
-      icon: Swords,
-    },
+    matsItem,
+    fightsItem,
     {
       name: "Участники",
       href: `/admin/${eventId}/participants`,
@@ -81,16 +89,13 @@ export function useAdminNav(): AdminNavItem[] {
       match: "prefix",
       icon: Trophy,
     },
-  ];
-  if (showManagementLink) {
-    items.push({
+    {
       name: "Управление",
       href: `/admin/${eventId}/management`,
       match: "prefix",
       icon: Settings,
-    });
-  }
-  return items;
+    },
+  ];
 }
 
 function isNavItemActive(pathname: string, item: AdminNavItem): boolean {
@@ -141,10 +146,13 @@ export function AdminSidebarNav({
 }
 
 export function AdminSidebarHeader() {
+  const { me } = useMe();
+  const label = isPlatformAdmin(me) ? "Админ-панель" : "Панель судьи";
+
   return (
     <div className="px-3 pb-3 pt-1">
       <p className="text-xs uppercase tracking-wide text-muted-foreground">
-        Админ-панель
+        {label}
       </p>
     </div>
   );

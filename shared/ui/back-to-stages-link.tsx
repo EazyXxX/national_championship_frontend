@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { isPlatformAdmin, useMe } from "@/entities/user";
 import { cn } from "@/shared/lib/utils";
 
 export function BackToStagesLink({
@@ -11,7 +12,9 @@ export function BackToStagesLink({
   eventId: string;
   className?: string;
 }) {
-  if (!eventId) return null;
+  const { me } = useMe();
+
+  if (!eventId || !isPlatformAdmin(me)) return null;
 
   return (
     <Link

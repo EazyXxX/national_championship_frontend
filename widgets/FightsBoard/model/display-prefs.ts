@@ -1,6 +1,14 @@
 export type FightsGroupBy = "category" | "mat" | "none";
 
-export type FightsColumnId = "round" | "score" | "status" | "mat" | "category";
+export type FightsColumnId =
+  | "round"
+  | "score"
+  | "outcome"
+  | "reason"
+  | "judge"
+  | "status"
+  | "mat"
+  | "category";
 
 export type FightsColumnVisibility = Record<FightsColumnId, boolean>;
 
@@ -9,12 +17,15 @@ export type FightsDisplayPrefs = {
   columns: FightsColumnVisibility;
 };
 
-export const FIGHTS_DISPLAY_STORAGE_KEY = "fights_board_display_v1";
+export const FIGHTS_DISPLAY_STORAGE_KEY = "fights_board_display_v4";
 
 /** Always available in the columns constructor. */
 export const BASE_COLUMNS: { id: FightsColumnId; label: string }[] = [
   { id: "round", label: "Раунд" },
   { id: "score", label: "Счёт" },
+  { id: "outcome", label: "Результат" },
+  { id: "reason", label: "Основание" },
+  { id: "judge", label: "Судья" },
   { id: "status", label: "Статус" },
 ];
 
@@ -35,6 +46,9 @@ export const DEFAULT_FIGHTS_DISPLAY_PREFS: FightsDisplayPrefs = {
   columns: {
     round: true,
     score: true,
+    outcome: true,
+    reason: true,
+    judge: true,
     status: true,
     mat: true,
     category: true,
@@ -93,6 +107,9 @@ export function resolveVisibleColumns(
   return {
     round: prefs.columns.round,
     score: prefs.columns.score,
+    outcome: prefs.columns.outcome,
+    reason: prefs.columns.reason,
+    judge: prefs.columns.judge,
     status: prefs.columns.status,
     mat: flat && prefs.columns.mat,
     category: flat && prefs.columns.category,

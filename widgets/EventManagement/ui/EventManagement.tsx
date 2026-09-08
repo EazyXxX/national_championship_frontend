@@ -83,7 +83,7 @@ export default function ManagementPage() {
     if (!meLoading && !eventLoading && me && eventData) {
       if (!canAccessEventAdmin(me, eventData)) {
         notify.error(
-          "Доступ запрещен. Требуются права администратора или создателя события.",
+          "Доступ запрещен. Требуются права администратора.",
         );
         router.push(`/events/${eventId}`);
       }

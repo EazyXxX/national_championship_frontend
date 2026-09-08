@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import type { WeightCategoryDto as WeightCategory } from "@/entities/participant";
 import { notify } from "@/shared/ui/notify";
 import {
@@ -21,6 +21,7 @@ import {
   confirmEventWeighing,
   type EventRegistrationWithUser as EventRegistration,
 } from "@/entities/event";
+import { isPlatformAdmin, useMe } from "@/entities/user";
 import { ApiError } from "@/shared/api/http";
 import {
   calculateAge,
@@ -46,7 +47,17 @@ const getErrorMessage = (error: unknown): string =>
  */
 export function useWeighingBoard() {
   const params = useParams();
+  const router = useRouter();
   const eventId = (params?.id as string) || "";
+  const { me, loading: meLoading } = useMe();
+  const canAccess = isPlatformAdmin(me);
+
+  useEffect(() => {
+    if (meLoading) return;
+    if (!canAccess) {
+      router.push(me?.isJudge && eventId ? `/admin/${eventId}/fights` : "/");
+    }
+  }, [meLoading, canAccess, me?.isJudge, eventId, router]);
 
   // ---- Данные сервера -----------------------------------------------------
   const { data: eventData } = useEvent(eventId);
@@ -469,6 +480,8 @@ export function useWeighingBoard() {
   return {
     // данные
     eventId,
+    canAccess,
+    meLoading,
     weighingConfirmed,
     setupLocked,
     formLocked,

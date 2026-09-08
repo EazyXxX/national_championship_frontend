@@ -17,7 +17,11 @@ import {
   EVENT_PAGE_HERO_CLASS,
   type EventParticipant,
 } from "@/entities/event";
-import { useMe, usePermissionsStore } from "@/entities/user";
+import {
+  isPlatformAdmin,
+  useMe,
+  usePermissionsStore,
+} from "@/entities/user";
 import { accountHref, useAuthModalStore } from "@/features/auth";
 import { EventCardActions } from "@/features/manage-event";
 import { ApiError } from "@/shared/api/http";
@@ -84,11 +88,11 @@ const Event = () => {
   } = useEvent(id);
 
   const canManageEvent = Boolean(
-    me?.isAdmin ||
-      me?.isSuperAdmin ||
+    isPlatformAdmin(me) ||
       event?.userId === me?.id ||
       event?.createdBy?.id === me?.id,
   );
+  const showAdminButton = isPlatformAdmin(me);
 
   const { data: participantsCountData, refetch: refetchParticipantsCount } =
     useAsyncResource(() => getPublicEventParticipantsCount(id), [id], {
@@ -425,26 +429,30 @@ const Event = () => {
               <div className="mb-5">
                 {isDesktop ? (
                   <div className="flex w-full flex-row flex-wrap items-center gap-2">
-                    <Button
-                      asChild
-                      className="h-8 bg-[var(--main-blue)] text-white hover:bg-[var(--secondary-blue)] dark:text-white"
-                      title={
-                        isEventFinished
-                          ? "Просмотр этапов и награждения завершённого соревнования"
-                          : undefined
-                      }
-                    >
-                      <Link
-                        href={
+                    {showAdminButton ? (
+                      <Button
+                        asChild
+                        className="h-8 bg-[var(--main-blue)] text-white hover:bg-[var(--secondary-blue)] dark:text-white"
+                        title={
                           isEventFinished
-                            ? `/admin/${id}/awards`
-                            : `/admin/${id}`
+                            ? "Просмотр этапов и награждения завершённого соревнования"
+                            : undefined
                         }
                       >
-                        <Scale className="h-4 w-4" />
-                        {isEventFinished ? "Награждение и итоги" : "Администрировать"}
-                      </Link>
-                    </Button>
+                        <Link
+                          href={
+                            isEventFinished
+                              ? `/admin/${id}/awards`
+                              : `/admin/${id}`
+                          }
+                        >
+                          <Scale className="h-4 w-4" />
+                          {isEventFinished
+                            ? "Награждение и итоги"
+                            : "Администрировать"}
+                        </Link>
+                      </Button>
+                    ) : null}
                     <EventCardActions
                       variant="toolbar"
                       event={manageEventProps}
@@ -455,11 +463,17 @@ const Event = () => {
                   <EventCardActions
                     variant="sheet"
                     adminHref={
-                      isEventFinished
-                        ? `/admin/${id}/awards`
-                        : `/admin/${id}`
+                      showAdminButton
+                        ? isEventFinished
+                          ? `/admin/${id}/awards`
+                          : `/admin/${id}`
+                        : undefined
                     }
-                    adminLabel={isEventFinished ? "Награждение и итоги" : "Администрировать"}
+                    adminLabel={
+                      isEventFinished
+                        ? "Награждение и итоги"
+                        : "Администрировать"
+                    }
                     event={manageEventProps}
                     onChanged={() => void handleManageChanged()}
                   />

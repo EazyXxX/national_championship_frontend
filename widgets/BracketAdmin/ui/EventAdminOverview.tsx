@@ -17,9 +17,11 @@ import {
 } from '@/entities/bracket';
 import { useEventRegistrations } from '@/entities/event';
 import { useCompetitionRegistrations } from '@/entities/participant';
+import { isPlatformAdmin, useMe } from '@/entities/user';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { ApiError } from '@/shared/api/http';
 import { getQueryClient, queryKeys } from '@/shared/lib/query';
+import { Loader } from '@/shared/ui/loader';
 import { buildStages } from '../lib/stages';
 import {
   StageChecklist,
@@ -37,6 +39,15 @@ export default function EventAdminOverview() {
   const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
 
   const router = useRouter();
+  const { me, loading: meLoading } = useMe();
+  const canAccess = isPlatformAdmin(me);
+
+  useEffect(() => {
+    if (meLoading) return;
+    if (!canAccess) {
+      router.push(me?.isJudge && eventId ? `/admin/${eventId}/fights` : '/');
+    }
+  }, [meLoading, canAccess, me?.isJudge, eventId, router]);
 
   const { data: eventData, refetch: refetchEvent } = useEvent(eventId);
   const { data: eventRegistrations } = useEventRegistrations(eventId);
@@ -45,19 +56,19 @@ export default function EventAdminOverview() {
   const { data: eventJudges } = useAsyncResource(
     () => getJudgesByEvent(eventId),
     [eventId],
-    { enabled: Boolean(eventId) },
+    { enabled: Boolean(eventId) && canAccess },
   );
   const { data: fights } = useEventFights(eventId, undefined, {
-    enabled: Boolean(eventId),
+    enabled: Boolean(eventId) && canAccess,
   });
   const { data: brackets } = useAsyncResource(
     () => getBracketsByEvent(eventId),
     [eventId],
-    { enabled: Boolean(eventId) },
+    { enabled: Boolean(eventId) && canAccess },
   );
 
   useEffect(() => {
-    if (!eventId) return;
+    if (!eventId || !canAccess) return;
     const client = getQueryClient();
     void client.invalidateQueries({ queryKey: queryKeys.mats.byEvent(eventId) });
     void client.invalidateQueries({ queryKey: queryKeys.fights.all });
@@ -68,7 +79,15 @@ export default function EventAdminOverview() {
     void client.invalidateQueries({
       queryKey: queryKeys.competitionRegistrations.byEvent(eventId),
     });
-  }, [eventId]);
+  }, [eventId, canAccess]);
+
+  if (meLoading || !canAccess) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center">
+        <Loader size="lg" label="Загрузка..." />
+      </div>
+    );
+  }
 
   const isEventOver = eventData?.isOver || false;
   const isEventCancelled = Boolean(eventData?.cancelledAt);

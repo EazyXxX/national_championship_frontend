@@ -90,7 +90,7 @@ const AdminPage = () => {
         description: event.description,
         imageUrl: getImageUrl(event.imageUrl ?? event.imageUrls?.[0] ?? null),
         imageUrls: event.imageUrls || [],
-        link: `/admin/${event.id}`,
+        link: `/admin/${event.id}/fights`,
       }}
       priority={index === 0}
     />

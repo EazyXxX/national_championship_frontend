@@ -50,6 +50,12 @@ export {
   getFightStatusLabel,
   getFightStatusColor,
 } from "./lib/fightStatus";
+export {
+  getFightOutcomeLabel,
+  getFightOutcomeDetails,
+  formatFightJudgeName,
+} from "./lib/fightOutcome";
+export type { FightOutcomeDetails } from "./lib/fightOutcome";
 export type { RankedAthlete } from "./lib/ranking";
 export { BracketVisualization } from "./ui/BracketVisualization";
 export { JudgeNameBadge, JudgeSelectChips, JUDGE_SELECT_MODAL_CLASS } from "./ui/JudgeChips";

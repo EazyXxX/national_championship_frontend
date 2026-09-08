@@ -6,6 +6,8 @@ import { useParams, useRouter } from "next/navigation";
 import {
   getFightStatusColor,
   getFightStatusLabel,
+  getFightOutcomeDetails,
+  formatFightJudgeName,
   useEventFights,
   type FightDto,
 } from "@/entities/bracket";
@@ -236,6 +238,15 @@ export default function FightsBoard() {
               {columns.score && (
                 <TableHead className="w-20 text-center">Счёт</TableHead>
               )}
+              {columns.outcome && (
+                <TableHead className="w-36">Результат</TableHead>
+              )}
+              {columns.reason && (
+                <TableHead className="min-w-[8rem]">Основание</TableHead>
+              )}
+              {columns.judge && (
+                <TableHead className="w-36">Судья</TableHead>
+              )}
               {columns.status && (
                 <TableHead className="w-36">Статус</TableHead>
               )}
@@ -406,6 +417,7 @@ function FightRow({
   const hasParticipants = Boolean(fight.participant1 && fight.participant2);
   const canFight = canOpenDesk && hasParticipants;
   const isCompleted = fight.status === "COMPLETED";
+  const outcome = isCompleted ? getFightOutcomeDetails(fight) : null;
 
   const nameClass = (participant: FightDto["participant1"]) =>
     cn(
@@ -487,6 +499,27 @@ function FightRow({
               —
             </span>
           )}
+        </TableCell>
+      )}
+      {columns.outcome && (
+        <TableCell className="w-36 max-w-[10rem] truncate px-2 text-sm text-muted-foreground">
+          {outcome?.method ?? "—"}
+        </TableCell>
+      )}
+      {columns.reason && (
+        <TableCell
+          className="min-w-[8rem] max-w-[14rem] truncate px-2 text-sm text-muted-foreground"
+          title={outcome?.reason ?? undefined}
+        >
+          {outcome?.reason ?? "—"}
+        </TableCell>
+      )}
+      {columns.judge && (
+        <TableCell
+          className="w-36 max-w-[10rem] truncate px-2 text-sm text-muted-foreground"
+          title={formatFightJudgeName(fight.judge) ?? undefined}
+        >
+          {formatFightJudgeName(fight.judge) ?? "—"}
         </TableCell>
       )}
       {columns.status && (

@@ -99,9 +99,13 @@ function FightTimer({
         const end = endTime ? new Date(endTime).getTime() : Date.now();
         return Math.max(0, Math.floor((end - start - paused * 1000) / 1000));
       }
-      if (isPaused && pausedAt) {
-        const pause = new Date(pausedAt).getTime();
-        return Math.max(0, Math.floor((pause - start - paused * 1000) / 1000));
+      if (isPaused) {
+        // Prefer pausedAt; if missing after reopen, fall back to last endTime.
+        const pauseRef = pausedAt || endTime;
+        if (pauseRef) {
+          const pause = new Date(pauseRef).getTime();
+          return Math.max(0, Math.floor((pause - start - paused * 1000) / 1000));
+        }
       }
       if (isRunning) {
         return Math.max(
@@ -193,7 +197,9 @@ export default function JudgeFightPage() {
   const canOperate = isJudge || isPlatformAdmin(user);
   const isAuth = Boolean(user);
 
-  const fightDesk = useFightDesk(fightId, eventId);
+  const fightDesk = useFightDesk(fightId, eventId, {
+    judgeUserId: isJudge ? user?.id : null,
+  });
   const rootRef = useRef<HTMLDivElement>(null);
   const [pending, setPending] = useState<PendingTerminal | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -348,6 +354,7 @@ export default function JudgeFightPage() {
     handleStartFight,
     handleStopFight,
     handleRequestStop,
+    handleEnsurePaused,
     handleSubmitDecision,
     handleAddTime,
     handlePauseFight,
@@ -370,7 +377,7 @@ export default function JudgeFightPage() {
       return {
         title: 'Завершить бой?',
         description:
-          'Таймер на паузе. Отмена — можно возобновить бой. Подтверждение зафиксирует результат по очкам.',
+          'Таймер на паузе. Отмена оставит бой на паузе — можно возобновить. Подтверждение зафиксирует результат по очкам.',
         confirmLabel: 'Завершить',
         cancelLabel: 'Отмена',
       };
@@ -709,15 +716,38 @@ export default function JudgeFightPage() {
             score={fight.participant1Score ?? 0}
             penalty={fight.participant1Penalty ?? 0}
             isWinner={fight.winner?.id === fight.participant1?.id}
+            isLoser={
+              fight.status === 'COMPLETED' &&
+              Boolean(fight.winner) &&
+              fight.winner?.id !== fight.participant1?.id
+            }
             opponentSubmission={fight.participant2Submission}
             judgeDecisionReason={fight.judgeDecisionReason}
             canEditScores={canEditScores}
             updatingScores={updatingScores}
             onAdjustScore={(delta) => handleAdjustScore('P1', delta)}
             onAdjustPenalty={(delta) => handleAdjustPenalty('P1', delta)}
-            onSurrender={() => setPending({ type: 'surrender', side: 'P1' })}
-            onInjury={() => setPending({ type: 'injury', side: 'P1' })}
-            onDisqualification={() => setPending({ type: 'dq', side: 'P1' })}
+            onSurrender={() => {
+              void (async () => {
+                const ok = await handleRequestStop();
+                if (!ok) return;
+                setPending({ type: 'surrender', side: 'P1' });
+              })();
+            }}
+            onInjury={() => {
+              void (async () => {
+                const ok = await handleRequestStop();
+                if (!ok) return;
+                setPending({ type: 'injury', side: 'P1' });
+              })();
+            }}
+            onDisqualification={() => {
+              void (async () => {
+                const ok = await handleRequestStop();
+                if (!ok) return;
+                setPending({ type: 'dq', side: 'P1' });
+              })();
+            }}
             opponent={fight.participant2}
             largeNames={isFullscreen}
           />
@@ -734,15 +764,38 @@ export default function JudgeFightPage() {
             score={fight.participant2Score ?? 0}
             penalty={fight.participant2Penalty ?? 0}
             isWinner={fight.winner?.id === fight.participant2?.id}
+            isLoser={
+              fight.status === 'COMPLETED' &&
+              Boolean(fight.winner) &&
+              fight.winner?.id !== fight.participant2?.id
+            }
             opponentSubmission={fight.participant1Submission}
             judgeDecisionReason={fight.judgeDecisionReason}
             canEditScores={canEditScores}
             updatingScores={updatingScores}
             onAdjustScore={(delta) => handleAdjustScore('P2', delta)}
             onAdjustPenalty={(delta) => handleAdjustPenalty('P2', delta)}
-            onSurrender={() => setPending({ type: 'surrender', side: 'P2' })}
-            onInjury={() => setPending({ type: 'injury', side: 'P2' })}
-            onDisqualification={() => setPending({ type: 'dq', side: 'P2' })}
+            onSurrender={() => {
+              void (async () => {
+                const ok = await handleRequestStop();
+                if (!ok) return;
+                setPending({ type: 'surrender', side: 'P2' });
+              })();
+            }}
+            onInjury={() => {
+              void (async () => {
+                const ok = await handleRequestStop();
+                if (!ok) return;
+                setPending({ type: 'injury', side: 'P2' });
+              })();
+            }}
+            onDisqualification={() => {
+              void (async () => {
+                const ok = await handleRequestStop();
+                if (!ok) return;
+                setPending({ type: 'dq', side: 'P2' });
+              })();
+            }}
             opponent={fight.participant1}
             largeNames={isFullscreen}
           />
@@ -752,7 +805,12 @@ export default function JudgeFightPage() {
       <ConfirmModal
         open={Boolean(pending)}
         onOpenChange={(open) => {
-          if (!open && !confirming) setPending(null);
+          if (!open && !confirming) {
+            if (pending && pending.type !== 'reopen') {
+              void handleEnsurePaused();
+            }
+            setPending(null);
+          }
         }}
         title={confirmCopy?.title ?? ''}
         description={confirmCopy?.description}
@@ -771,6 +829,7 @@ export default function JudgeFightPage() {
           if (!open) {
             fightDesk.setDecisionReason('');
             setDecisionReasonPreset('');
+            void handleEnsurePaused();
           }
         }}
         title="Решение судьи"
@@ -828,16 +887,18 @@ export default function JudgeFightPage() {
                 </SelectItem>
               </SelectContent>
             </Select>
-            {decisionReasonPreset === JUDGE_DECISION_REASON_OTHER ? (
-              <Input
-                value={decisionReason}
-                onChange={(e) => fightDesk.setDecisionReason(e.target.value)}
-                placeholder="Укажите причину"
-                maxLength={255}
-                disabled={submittingDecision}
-                autoFocus
-              />
-            ) : null}
+            <div className="min-h-9">
+              {decisionReasonPreset === JUDGE_DECISION_REASON_OTHER ? (
+                <Input
+                  value={decisionReason}
+                  onChange={(e) => fightDesk.setDecisionReason(e.target.value)}
+                  placeholder="Укажите причину"
+                  maxLength={255}
+                  disabled={submittingDecision}
+                  autoFocus
+                />
+              ) : null}
+            </div>
           </div>
 
           <div className="space-y-2">
@@ -846,7 +907,7 @@ export default function JudgeFightPage() {
               <Button
                 type="button"
                 size="lg"
-                className="h-auto justify-start gap-3 whitespace-normal bg-red-600 py-3.5 text-left text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-40"
+                className="h-auto justify-start gap-3 whitespace-normal bg-red-600/70 py-3.5 text-left text-white hover:bg-red-600/85 disabled:cursor-not-allowed disabled:opacity-40"
                 disabled={
                   submittingDecision ||
                   !fight.participant1 ||
@@ -874,7 +935,7 @@ export default function JudgeFightPage() {
               <Button
                 type="button"
                 size="lg"
-                className="h-auto justify-start gap-3 whitespace-normal bg-blue-600 py-3.5 text-left text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
+                className="h-auto justify-start gap-3 whitespace-normal bg-blue-600/70 py-3.5 text-left text-white hover:bg-blue-600/85 disabled:cursor-not-allowed disabled:opacity-40"
                 disabled={
                   submittingDecision ||
                   !fight.participant2 ||

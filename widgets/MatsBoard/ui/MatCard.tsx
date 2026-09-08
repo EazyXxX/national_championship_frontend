@@ -1,7 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import type { FightDto } from '@/entities/bracket';
+import {
+  type FightDto,
+} from '@/entities/bracket';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent } from '@/shared/ui/card';
 import { thinScroll } from '@/shared/ui/thin-scroll';

@@ -1,7 +1,7 @@
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { notify } from '@/shared/ui/notify';
 import { Button } from '@/shared/ui/button';
 import { BackToStagesLink } from '@/shared/ui/back-to-stages-link';
@@ -27,8 +27,10 @@ import {
 } from '@/entities/bracket';
 import { startEvent, useEvent, useEventRegistrations } from '@/entities/event';
 import { useCompetitionRegistrations } from '@/entities/participant';
+import { isPlatformAdmin, useMe } from '@/entities/user';
 import { ApiError } from '@/shared/api/http';
 import { cn } from '@/shared/lib/utils';
+import { Loader } from '@/shared/ui/loader';
 import { bracketCheckItems } from '../lib/stages';
 import { printBracket } from '../lib/printBracket';
 import { BracketFullscreen } from './BracketFullscreen';
@@ -53,6 +55,8 @@ export default function BracketsBoard() {
   const params = useParams();
   const eventId = params?.id as string;
   const router = useRouter();
+  const { me, loading: meLoading } = useMe();
+  const canAccess = isPlatformAdmin(me);
   const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
   const [isStartDialogOpen, setIsStartDialogOpen] = useState(false);
   const [generating, setGenerating] = useState(false);
@@ -68,12 +72,19 @@ export default function BracketsBoard() {
     null,
   );
 
+  useEffect(() => {
+    if (meLoading) return;
+    if (!canAccess) {
+      router.push(me?.isJudge && eventId ? `/admin/${eventId}/fights` : '/');
+    }
+  }, [meLoading, canAccess, me?.isJudge, eventId, router]);
+
   const {
     data: brackets,
     loading,
     refetch,
   } = useAsyncResource(() => getBracketsByEvent(eventId), [eventId], {
-    enabled: Boolean(eventId),
+    enabled: Boolean(eventId) && canAccess,
   });
 
   const { data: eventData, refetch: refetchEvent } = useEvent(eventId);
@@ -247,6 +258,14 @@ export default function BracketsBoard() {
         ? 'border-transparent bg-[var(--main-blue)] text-white'
         : 'border-border bg-card text-muted-foreground hover:text-foreground',
     );
+
+  if (meLoading || !canAccess) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center">
+        <Loader size="lg" label="Загрузка..." />
+      </div>
+    );
+  }
 
   return (
     <div>

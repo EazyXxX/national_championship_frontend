@@ -17,6 +17,14 @@ import { useWeighingBoard } from "../model/use-weighing-board";
 export default function WeighingBoard() {
   const m = useWeighingBoard();
 
+  if (m.meLoading || !m.canAccess) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center">
+        <Loader size="lg" label="Загрузка..." />
+      </div>
+    );
+  }
+
   return (
     <div className="w-full">
       <h1 className="text-2xl font-bold sm:text-3xl">Взвешивание спортсменов</h1>

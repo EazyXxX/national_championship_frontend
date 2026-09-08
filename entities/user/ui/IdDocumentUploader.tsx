@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Button } from "@/shared/ui/button";
 import { Modal, ModalActions } from "@/shared/ui/modal";
-import { Download, FileText, Lock, X } from "lucide-react";
+import { CheckCircle, Download, FileText, Lock, X } from "lucide-react";
 import { notify } from "@/shared/ui/notify";
 import { uploadIdDoc } from "../api/profile";
 import { toBrowserMediaUrl } from "@/shared/config/api";
@@ -53,7 +53,11 @@ export default function IdDocumentUploader({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
         <div className="min-w-0">
           <div className="flex min-w-0 items-start gap-2.5">
-            <FileText className="mt-1 h-5 w-5 shrink-0" />
+            {resolvedUrl ? (
+              <CheckCircle className="mt-1 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            ) : (
+              <FileText className="mt-1 h-5 w-5 shrink-0" />
+            )}
             <h3 className="min-w-0 text-pretty text-base font-bold leading-snug sm:text-xl">
               Документ, удостоверяющий личность
             </h3>

@@ -111,7 +111,8 @@ export function StageChecklist({
   }, [stages]);
 
   const doneCount = stages.filter((s) => s.state === "done").length;
-  const progressPct = Math.round((doneCount / stages.length) * 100);
+  const progressPct =
+    stages.length > 0 ? Math.round((doneCount / stages.length) * 100) : 0;
 
   return (
     <div className="mb-8">
@@ -122,17 +123,31 @@ export function StageChecklist({
         </span>
       </div>
       <div
-        className="mb-4 h-1.5 w-full overflow-hidden rounded-full bg-foreground/10 dark:bg-white/10"
+        className="mb-4 flex h-1.5 w-full gap-1"
         role="progressbar"
         aria-valuenow={progressPct}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-label="Прогресс подготовки соревнования"
       >
-        <div
-          className="h-full rounded-full bg-[var(--main-blue)] transition-all duration-500"
-          style={{ width: `${progressPct}%` }}
-        />
+        {stages.map((stage) => {
+          const isDone = stage.state === "done";
+          const isCurrent = stage.isCurrent;
+          return (
+            <div
+              key={stage.id}
+              title={`${stage.number}. ${stage.title}`}
+              className={cn(
+                "h-full min-w-0 flex-1 rounded-full transition-colors duration-500",
+                isDone
+                  ? "bg-[var(--main-blue)]"
+                  : isCurrent
+                    ? "bg-[var(--main-blue)]/45 dark:bg-[var(--main-blue)]/50"
+                    : "bg-foreground/10 dark:bg-white/10",
+              )}
+            />
+          );
+        })}
       </div>
       <p className="mb-4 text-sm text-muted-foreground">
         Этапы выполняются последовательно. «Управление» и «Взвешивание» можно

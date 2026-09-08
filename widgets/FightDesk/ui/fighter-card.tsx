@@ -23,6 +23,7 @@ export function FighterCard({
   score,
   penalty,
   isWinner,
+  isLoser = false,
   opponentSubmission,
   judgeDecisionReason,
   canEditScores,
@@ -40,6 +41,7 @@ export function FighterCard({
   score: number;
   penalty: number;
   isWinner: boolean;
+  isLoser?: boolean;
   opponentSubmission: boolean;
   judgeDecisionReason: string | null;
   canEditScores: boolean;
@@ -55,41 +57,39 @@ export function FighterCard({
   const isRed = side === 'left';
   const theme = isRed
     ? {
-        bg: 'bg-red-50 dark:bg-red-950/35',
-        border: 'border-red-500 dark:border-red-600',
-        accent: 'bg-red-600',
-        text: 'text-red-700 dark:text-red-300',
-        textScore: 'text-red-950 dark:text-red-50',
+        shell: 'fight-card-metal fight-card-metal-red',
+        text: 'text-red-100/90',
+        textScore: 'text-white',
+        nameText: 'text-white',
         btnBorder:
-          'border-red-300 text-red-800 hover:bg-red-100 dark:border-red-600 dark:text-red-200 dark:hover:bg-red-900/50',
+          'border-white/60 bg-black/40 text-white hover:bg-black/55',
         plusBtn:
-          'bg-red-600 text-white hover:bg-red-700 border-transparent dark:bg-red-600 dark:hover:bg-red-500',
+          'border-transparent bg-[var(--common-white)] text-[var(--secondary-red)] shadow-sm hover:bg-[var(--common-white-90)]',
         minusBtn:
-          'border-red-300/80 text-red-800 hover:bg-red-100 dark:border-red-700 dark:text-red-200 dark:hover:bg-red-900/40',
+          'border-white/60 bg-black/40 text-white hover:bg-black/55',
         actionBtn:
-          'border-red-400 text-red-900 hover:bg-red-100 dark:border-red-500 dark:text-red-100 dark:hover:bg-red-900/50',
-        scoreBg: 'bg-red-100 dark:bg-red-900/55',
-        outcomeBg: 'bg-red-100 dark:bg-red-900',
-        outcomeText: 'text-red-800 dark:text-red-200',
+          'border-white/60 bg-black/40 text-white hover:bg-black/55',
+        scoreBg: 'border border-white/25 bg-black/30 shadow-inner',
+        outcomeBg: 'bg-black/40',
+        outcomeText: 'text-red-50/90',
         cornerLabel: 'Красный',
       }
     : {
-        bg: 'bg-blue-50 dark:bg-blue-950/35',
-        border: 'border-blue-500 dark:border-blue-600',
-        accent: 'bg-blue-600',
-        text: 'text-blue-700 dark:text-blue-300',
-        textScore: 'text-blue-950 dark:text-blue-50',
+        shell: 'fight-card-metal fight-card-metal-blue',
+        text: 'text-sky-100/90',
+        textScore: 'text-white',
+        nameText: 'text-white',
         btnBorder:
-          'border-blue-300 text-blue-800 hover:bg-blue-100 dark:border-blue-600 dark:text-blue-200 dark:hover:bg-blue-900/50',
+          'border-white/60 bg-black/40 text-white hover:bg-black/55',
         plusBtn:
-          'bg-blue-600 text-white hover:bg-blue-700 border-transparent dark:bg-blue-600 dark:hover:bg-blue-500',
+          'border-transparent bg-[var(--common-white)] text-[var(--secondary-blue)] shadow-sm hover:bg-[var(--common-white-90)]',
         minusBtn:
-          'border-blue-300/80 text-blue-800 hover:bg-blue-100 dark:border-blue-700 dark:text-blue-200 dark:hover:bg-blue-900/40',
+          'border-white/60 bg-black/40 text-white hover:bg-black/55',
         actionBtn:
-          'border-blue-400 text-blue-900 hover:bg-blue-100 dark:border-blue-500 dark:text-blue-100 dark:hover:bg-blue-900/50',
-        scoreBg: 'bg-blue-100 dark:bg-blue-900/55',
-        outcomeBg: 'bg-blue-100 dark:bg-blue-900',
-        outcomeText: 'text-blue-800 dark:text-blue-200',
+          'border-white/60 bg-black/40 text-white hover:bg-black/55',
+        scoreBg: 'border border-white/25 bg-black/30 shadow-inner',
+        outcomeBg: 'bg-black/35',
+        outcomeText: 'text-sky-50',
         cornerLabel: 'Синий',
       };
 
@@ -98,10 +98,10 @@ export function FighterCard({
 
   return (
     <div
-      className={`relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border-2 ${theme.border} ${theme.bg}`}
+      className={`relative flex min-h-0 min-w-0 flex-1 flex-col rounded-xl ${theme.shell} ${
+        isLoser ? 'opacity-45 grayscale-[0.35]' : ''
+      }`}
     >
-      <div className={`h-1.5 w-full shrink-0 ${theme.accent}`} aria-hidden />
-
       {participant && name ? (
         <div
           className={`flex min-h-0 flex-1 flex-col ${compact ? 'gap-2.5 p-2.5 sm:p-3' : 'gap-3 p-3 sm:p-4'}`}
@@ -115,7 +115,7 @@ export function FighterCard({
 
             <div className="min-w-0 shrink-0">
               <h2
-                className={`font-fight text-gray-900 dark:text-white ${
+                className={`font-fight drop-shadow-[0_1px_2px_rgb(0_0_0_/_0.45)] ${theme.nameText} ${
                   largeNames
                     ? 'text-3xl leading-[1.05] sm:text-4xl lg:text-5xl'
                     : 'text-lg leading-tight sm:text-xl'
@@ -136,13 +136,13 @@ export function FighterCard({
                   {participant.organization}
                 </p>
               ) : null}
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
+              <div className="mt-1.5 flex min-h-8 flex-wrap items-center gap-1.5">
                 {isWinner ? (
-                  <div className="flex items-center gap-1.5 text-green-600 dark:text-green-400">
+                  <div className="flex items-center gap-1.5 rounded-md bg-emerald-400 px-2 py-1 text-emerald-950 shadow-sm">
                     <Trophy className="h-4 w-4" />
-                    <span className="text-sm font-semibold">Победитель</span>
+                    <span className="text-sm font-bold">Победитель</span>
                     {judgeDecisionReason && isJudgePickOutcome(judgeDecisionReason) ? (
-                      <span className="text-xs font-medium">
+                      <span className="text-xs font-semibold">
                         · {judgeDecisionReason}
                       </span>
                     ) : null}
@@ -228,7 +228,7 @@ export function FighterCard({
                   <Button
                     key={`${side}-plus-${v}`}
                     size="sm"
-                    className={`w-full min-w-0 font-bold shadow-sm ${theme.plusBtn} ${
+                    className={`w-full min-w-0 font-bold ${theme.plusBtn} ${
                       compact ? 'h-9 text-base' : 'h-12 text-lg'
                     }`}
                     disabled={updatingScores || !canEditScores}
@@ -258,8 +258,8 @@ export function FighterCard({
             <div className="min-h-0 flex-1" aria-hidden />
           </div>
 
-          <div className="shrink-0 border-t border-black/10 pt-2 dark:border-white/10">
-            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+          <div className="shrink-0 border-t border-white/20 pt-2">
+            <p className={`mb-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] ${theme.text}`}>
               Досрочный исход
             </p>
             <div className={`grid grid-cols-3 ${compact ? 'gap-1' : 'gap-1.5'}`}>
@@ -308,7 +308,7 @@ export function FighterCard({
         </div>
       ) : (
         <div className="flex flex-1 items-center justify-center p-4">
-          <p className="text-3xl text-gray-400 dark:text-gray-500">TBD</p>
+          <p className={`text-3xl ${theme.text} opacity-60`}>TBD</p>
         </div>
       )}
     </div>

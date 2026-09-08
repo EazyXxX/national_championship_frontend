@@ -161,3 +161,71 @@
     }
   }
 }
+
+/* Fight desk corner cards — same gradient language as header */
+.fight-card-metal {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-width: 2px;
+  box-shadow:
+    inset 0 -1px 0 rgb(0 0 0 / 0.25),
+    0 10px 28px rgb(0 0 0 / 0.22);
+}
+
+.fight-card-metal::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.fight-card-metal > * {
+  position: relative;
+  z-index: 2;
+}
+
+.fight-card-metal-red {
+  border-color: color-mix(in oklch, var(--main-red) 70%, white);
+  color: #fff7f7;
+}
+
+.fight-card-metal-red::before {
+  background-image:
+    linear-gradient(
+      125deg,
+      transparent 36%,
+      rgb(255 255 255 / 0.07) 46%,
+      rgb(255 255 255 / 0.16) 50%,
+      rgb(255 255 255 / 0.07) 54%,
+      transparent 64%
+    ),
+    linear-gradient(
+      to bottom right,
+      color-mix(in oklch, var(--main-red) 72%, black),
+      color-mix(in oklch, var(--secondary-red) 88%, black)
+    );
+}
+
+.fight-card-metal-blue {
+  border-color: color-mix(in oklch, var(--main-blue) 70%, white);
+  color: #f5f9ff;
+}
+
+.fight-card-metal-blue::before {
+  background-image:
+    linear-gradient(
+      125deg,
+      transparent 36%,
+      rgb(255 255 255 / 0.07) 46%,
+      rgb(255 255 255 / 0.16) 50%,
+      rgb(255 255 255 / 0.07) 54%,
+      transparent 64%
+    ),
+    linear-gradient(
+      to bottom right,
+      color-mix(in oklch, var(--main-blue) 72%, black),
+      color-mix(in oklch, var(--secondary-blue) 88%, black)
+    );
+}

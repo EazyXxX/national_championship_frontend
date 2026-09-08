@@ -19,12 +19,10 @@ export function isEventOwner(
   return event.createdBy?.id === user.id || event.userId === user.id;
 }
 
+/** Event admin panel (/admin/[id]/…) — platform admins only. */
 export function canAccessEventAdmin(
-  user:
-    | (Pick<UserProfile, "id" | "isAdmin" | "isSuperAdmin">)
-    | null
-    | undefined,
-  event: EventOwnership | null | undefined,
+  user?: Pick<UserProfile, "isAdmin" | "isSuperAdmin"> | null,
+  _event?: EventOwnership | null,
 ): boolean {
-  return isPlatformAdmin(user) || isEventOwner(user, event);
+  return isPlatformAdmin(user);
 }
