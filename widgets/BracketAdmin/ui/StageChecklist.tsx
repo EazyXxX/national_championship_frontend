@@ -17,7 +17,13 @@ import type { StageInfo } from "../lib/stages";
 
 const STATE_META: Record<
   StageInfo["state"],
-  { label: string; icon: typeof Circle; className: string; accent: string }
+  {
+    label: string;
+    icon: typeof Circle;
+    className: string;
+    accent: string;
+    hover: string;
+  }
 > = {
   done: {
     label: "Готово",
@@ -25,6 +31,8 @@ const STATE_META: Record<
     className:
       "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
     accent: "border-l-emerald-500/70",
+    hover:
+      "hover:border-emerald-500/55 hover:bg-emerald-500/[0.1] dark:hover:border-emerald-400/60 dark:hover:bg-emerald-500/[0.14]",
   },
   available: {
     label: "Доступно",
@@ -32,6 +40,8 @@ const STATE_META: Record<
     className:
       "bg-blue-500/12 text-blue-700 dark:text-blue-300 border-blue-500/30",
     accent: "border-l-blue-500/70",
+    hover:
+      "hover:border-blue-500/55 hover:bg-blue-500/[0.1] dark:hover:border-blue-400/60 dark:hover:bg-blue-500/[0.14]",
   },
   blocked: {
     label: "Нужны действия",
@@ -39,6 +49,8 @@ const STATE_META: Record<
     className:
       "bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/30",
     accent: "border-l-amber-500/70",
+    hover:
+      "hover:border-amber-500/55 hover:bg-amber-500/[0.1] dark:hover:border-amber-400/60 dark:hover:bg-amber-500/[0.14]",
   },
   locked: {
     label: "Заблокировано",
@@ -46,6 +58,7 @@ const STATE_META: Record<
     className:
       "bg-zinc-500/10 text-zinc-600 dark:text-zinc-400 border-zinc-500/25",
     accent: "border-l-zinc-400/50",
+    hover: "",
   },
 };
 
@@ -152,12 +165,16 @@ export function StageChecklist({
             <li key={stage.id} className="flex">
               <div
                 className={cn(
-                  "flex h-full w-full flex-col rounded-lg border p-4 shadow-sm transition-colors dark:bg-zinc-800",
+                  "flex h-full w-full flex-col rounded-lg border p-4 shadow-sm transition-colors",
                   stage.isCurrent
-                    ? "border-2 border-blue-500 bg-blue-500/[0.08] ring-2 ring-blue-500/30 dark:border-blue-400 dark:bg-blue-500/[0.1] dark:ring-blue-400/30"
+                    ? "border-2 border-blue-500 bg-blue-500/[0.08] ring-2 ring-blue-500/30 hover:border-blue-400 hover:bg-blue-500/[0.14] dark:border-blue-400 dark:bg-blue-500/[0.1] dark:ring-blue-400/30 dark:hover:border-blue-300 dark:hover:bg-blue-500/[0.18]"
                     : isLocked
-                      ? "border-border/60 opacity-70"
-                      : cn("border-border/60 border-l-4 bg-card hover:border-foreground/25 dark:hover:border-white/20", meta.accent),
+                      ? "border-border/60 bg-card opacity-70 dark:bg-zinc-800"
+                      : cn(
+                          "border-border/60 border-l-4 bg-card dark:bg-zinc-800",
+                          meta.accent,
+                          meta.hover,
+                        ),
                 )}
               >
                 <div className="flex items-start justify-between gap-2">

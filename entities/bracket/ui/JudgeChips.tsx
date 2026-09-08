@@ -13,7 +13,7 @@ export function JudgeNameBadge({
   children: React.ReactNode;
 }) {
   return (
-    <span className="inline-flex max-w-full truncate rounded-full bg-[var(--main-blue)]/15 px-2.5 py-0.5 text-xs font-medium text-[var(--main-blue)] dark:text-blue-200">
+    <span className="inline-flex max-w-full truncate rounded-full border border-[var(--main-blue)]/25 bg-[var(--main-blue)]/15 px-2.5 py-0.5 text-xs font-semibold text-[var(--main-blue)] dark:border-blue-400/35 dark:bg-blue-500/20 dark:text-blue-100">
       {children}
     </span>
   );
