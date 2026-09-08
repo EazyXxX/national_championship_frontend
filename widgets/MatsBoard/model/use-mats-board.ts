@@ -61,6 +61,7 @@ export function useMatsBoard() {
   const [judgesMatDialogOpen, setJudgesMatDialogOpen] = useState(false);
   const [selectedMat, setSelectedMat] = useState<MatDto | null>(null);
   const [selectedMatJudges, setSelectedMatJudges] = useState<string[]>([]);
+  const [initialMatJudges, setInitialMatJudges] = useState<string[]>([]);
   const [savingJudges, setSavingJudges] = useState(false);
 
   const {
@@ -76,18 +77,42 @@ export function useMatsBoard() {
     [mats, fights],
   );
 
+  /** judgeId → имена других ковров, куда судья уже назначен */
+  const otherMatNamesByJudgeId = useMemo(() => {
+    const map = new Map<string, string[]>();
+    const currentMatId = selectedMat?.id;
+    for (const mat of mats ?? []) {
+      if (mat.id === currentMatId) continue;
+      for (const assignment of mat.judges ?? []) {
+        const judgeId = assignment.judge.id;
+        const names = map.get(judgeId) ?? [];
+        names.push(mat.name);
+        map.set(judgeId, names);
+      }
+    }
+    return map;
+  }, [mats, selectedMat?.id]);
+
   useEffect(() => {
     if (judgesMatDialogOpen && selectedMat) {
       const current = (mats || []).find((mat) => mat.id === selectedMat.id);
-      setSelectedMatJudges(
-        (current?.judges ?? selectedMat.judges ?? []).map((j) => j.judge.id),
+      const ids = (current?.judges ?? selectedMat.judges ?? []).map(
+        (j) => j.judge.id,
       );
+      setSelectedMatJudges(ids);
+      setInitialMatJudges(ids);
     }
   }, [judgesMatDialogOpen, selectedMat, mats]);
 
   const loading =
     meLoading || eventLoading || matsLoading || fightsLoading;
   const error = matsError || fightsError;
+
+  const matJudgesDirty = useMemo(() => {
+    if (selectedMatJudges.length !== initialMatJudges.length) return true;
+    const initial = new Set(initialMatJudges);
+    return selectedMatJudges.some((id) => !initial.has(id));
+  }, [selectedMatJudges, initialMatJudges]);
 
   const openFight = (fightId: string) => {
     router.push(`/admin/${eventId}/fights/${fightId}`);
@@ -96,8 +121,10 @@ export function useMatsBoard() {
   const openMatJudgesDialog = (matId: string) => {
     const mat = (mats || []).find((item) => item.id === matId);
     if (!mat) return;
+    const ids = (mat.judges ?? []).map((j) => j.judge.id);
     setSelectedMat(mat);
-    setSelectedMatJudges((mat.judges ?? []).map((j) => j.judge.id));
+    setSelectedMatJudges(ids);
+    setInitialMatJudges(ids);
     setJudgesMatDialogOpen(true);
   };
 
@@ -110,10 +137,10 @@ export function useMatsBoard() {
   };
 
   const handleAssignJudgesToMat = async () => {
-    if (!selectedMat) return;
+    if (!selectedMat || !matJudgesDirty) return;
     setSavingJudges(true);
     try {
-      const current = (selectedMat.judges ?? []).map((j) => j.judge.id);
+      const current = initialMatJudges;
       for (const judgeId of selectedMatJudges) {
         if (!current.includes(judgeId)) {
           await assignJudgeToMat(selectedMat.id, judgeId);
@@ -152,7 +179,10 @@ export function useMatsBoard() {
     setJudgesMatDialogOpen,
     selectedMat,
     selectedMatJudges,
+    setSelectedMatJudges,
+    matJudgesDirty,
     savingJudges,
+    otherMatNamesByJudgeId,
     openFight,
     openMatJudgesDialog,
     toggleMatJudge,

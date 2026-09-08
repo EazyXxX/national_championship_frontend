@@ -197,6 +197,14 @@ export function useWeighingBoard() {
 
   // ---- Регистрация (создание) --------------------------------------------
   const handleSubmit = async () => {
+    if (setupLocked || weighingConfirmed) {
+      notify.error(
+        weighingConfirmed
+          ? "Сначала отмените подтверждение взвешивания"
+          : "Сетки уже сформированы — добавлять нельзя",
+      );
+      return;
+    }
     if (!foundCategory) {
       notify.error("Сначала найдите весовую категорию");
       return;
@@ -253,6 +261,14 @@ export function useWeighingBoard() {
     serializeAthleteForm(editFormData, editFoundCategory?.id ?? null) !== editInitialSnapshot;
 
   const handleEdit = (registration: CompetitionRegistration) => {
+    if (setupLocked || weighingConfirmed) {
+      notify.error(
+        weighingConfirmed
+          ? "Взвешивание подтверждено. Сначала отмените подтверждение."
+          : "Сетки уже сформированы. Изменить взвешивание нельзя.",
+      );
+      return;
+    }
     setEditingRegistration(registration);
     setShowDeleteConfirm(false);
     const participant = registration.participant;
@@ -368,6 +384,12 @@ export function useWeighingBoard() {
       notify.error("Сетки уже сформированы. Изменить взвешивание нельзя.");
       return;
     }
+    if (weighingConfirmed) {
+      notify.error(
+        "Взвешивание подтверждено. Сначала отмените подтверждение.",
+      );
+      return;
+    }
     if (idDocStatus[registration.user.id] === false) {
       setBlockedByDoc(registration);
       return;
@@ -429,16 +451,31 @@ export function useWeighingBoard() {
 
   const totalEventRegistrations = eventRegistrations?.length || 0;
   const totalWeighed = registrations?.length || 0;
-  const allWeighed = totalEventRegistrations > 0 && totalWeighed >= totalEventRegistrations;
+  /** Сколько регистраций на событие ещё без записи взвешивания. */
+  const pendingWeighCount = useMemo(
+    () =>
+      filterPendingRegistrations(
+        eventRegistrations ?? [],
+        registrations ?? undefined,
+        "",
+      ).length,
+    [eventRegistrations, registrations],
+  );
+  const allWeighed =
+    totalEventRegistrations > 0 && pendingWeighCount === 0;
+  /** Форма заблокирована после подтверждения или когда сетки уже есть. */
+  const formLocked = setupLocked || weighingConfirmed;
 
   return {
     // данные
     eventId,
     weighingConfirmed,
     setupLocked,
+    formLocked,
     allWeighed,
     totalWeighed,
     totalEventRegistrations,
+    pendingWeighCount,
     // основная форма
     formData,
     validationErrors,

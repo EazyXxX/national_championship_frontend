@@ -52,4 +52,4 @@ export {
 } from "./lib/fightStatus";
 export type { RankedAthlete } from "./lib/ranking";
 export { BracketVisualization } from "./ui/BracketVisualization";
-export { JudgeNameBadge, JudgeSelectChips } from "./ui/JudgeChips";
+export { JudgeNameBadge, JudgeSelectChips, JUDGE_SELECT_MODAL_CLASS } from "./ui/JudgeChips";

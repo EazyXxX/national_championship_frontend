@@ -20,6 +20,7 @@ type AthleteFormFieldsProps = {
   data: AthleteFormData;
   errors: AthleteFormErrors;
   onChange: (patch: Partial<AthleteFormData>) => void;
+  disabled?: boolean;
 };
 
 /**
@@ -31,6 +32,7 @@ export function AthleteFormFields({
   data,
   errors,
   onChange,
+  disabled = false,
 }: AthleteFormFieldsProps) {
   const errorClass = (hasError?: string) =>
     hasError ? "border-red-500 focus-visible:ring-red-500" : "";
@@ -47,6 +49,7 @@ export function AthleteFormFields({
             value={data.lastName}
             onChange={(e) => onChange({ lastName: e.target.value })}
             placeholder="Фамилия"
+            disabled={disabled}
             aria-invalid={Boolean(errors.lastName)}
             className={errorClass(errors.lastName)}
           />
@@ -61,6 +64,7 @@ export function AthleteFormFields({
             value={data.firstName}
             onChange={(e) => onChange({ firstName: e.target.value })}
             placeholder="Имя"
+            disabled={disabled}
             aria-invalid={Boolean(errors.firstName)}
             className={errorClass(errors.firstName)}
           />
@@ -75,6 +79,7 @@ export function AthleteFormFields({
             value={data.middleName}
             onChange={(e) => onChange({ middleName: e.target.value })}
             placeholder="Отчество"
+            disabled={disabled}
             aria-invalid={Boolean(errors.middleName)}
             className={errorClass(errors.middleName)}
           />
@@ -92,6 +97,7 @@ export function AthleteFormFields({
             onSelect={(date) => onChange({ dateOfBirth: date })}
             placeholder={idPrefix === "edit" ? "Выберите дату рождения" : "Дата рождения"}
             error={Boolean(errors.dateOfBirth)}
+            disabled={disabled}
           />
           <FieldError>{errors.dateOfBirth}</FieldError>
         </div>
@@ -106,6 +112,7 @@ export function AthleteFormFields({
             value={data.weight}
             onChange={(e) => onChange({ weight: e.target.value })}
             placeholder="Вес в кг"
+            disabled={disabled}
             aria-invalid={Boolean(errors.weight)}
             className={errorClass(errors.weight)}
           />
@@ -115,7 +122,11 @@ export function AthleteFormFields({
           <Label htmlFor={`${idPrefix}Gender`} className="mb-1" required invalid={Boolean(errors.gender)}>
             Пол
           </Label>
-          <Select value={data.gender} onValueChange={(value) => onChange({ gender: value })}>
+          <Select
+            value={data.gender}
+            onValueChange={(value) => onChange({ gender: value })}
+            disabled={disabled}
+          >
             <SelectTrigger
               className={`w-full min-w-0 ${errors.gender ? "border-red-500 focus:ring-red-500" : ""}`}
             >
@@ -138,6 +149,7 @@ export function AthleteFormFields({
           <Select
             value={data.disciplineName}
             onValueChange={(value) => onChange({ disciplineName: value })}
+            disabled={disabled}
           >
             <SelectTrigger
               className={`w-full min-w-0 ${errors.disciplineName ? "border-red-500 focus:ring-red-500" : ""}`}
@@ -164,6 +176,7 @@ export function AthleteFormFields({
             value={data.organization}
             onChange={(e) => onChange({ organization: e.target.value })}
             placeholder="Название организации/клуба"
+            disabled={disabled}
           />
           <FieldError>{errors.organization}</FieldError>
         </div>
@@ -171,3 +184,4 @@ export function AthleteFormFields({
     </>
   );
 }
+

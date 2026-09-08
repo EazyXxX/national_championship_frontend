@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { cn } from "@/shared/lib/utils";
 import { Modal, ModalActions } from "@/shared/ui/modal";
 
 export type ConfirmModalProps = {
@@ -39,13 +40,24 @@ export function ConfirmModal({
     onOpenChange(false);
   };
 
+  const hasChildren = children != null && children !== false;
+  // Description-only: body copy uses full width (header has pr-10 for close).
+  const body = hasChildren ? (
+    children
+  ) : description ? (
+    <p className="text-sm leading-relaxed text-muted-foreground">{description}</p>
+  ) : null;
+
   return (
     <Modal
       open={open}
       onOpenChange={onOpenChange}
       title={title}
-      description={description}
-      contentClassName={contentClassName ?? "sm:max-w-[425px]"}
+      description={hasChildren ? description : undefined}
+      contentClassName={cn("sm:max-w-lg", contentClassName)}
+      bodyClassName="!flex-none"
+      bodyInnerClassName="!pr-0"
+      divided={false}
       footer={
         <ModalActions
           cancelLabel={cancelLabel}
@@ -58,7 +70,7 @@ export function ConfirmModal({
         />
       }
     >
-      {children}
+      {body}
     </Modal>
   );
 }

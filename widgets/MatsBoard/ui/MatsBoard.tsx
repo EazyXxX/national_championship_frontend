@@ -1,6 +1,6 @@
 'use client';
 
-import { JudgeSelectChips } from '@/entities/bracket';
+import { JudgeSelectChips, JUDGE_SELECT_MODAL_CLASS } from '@/entities/bracket';
 import { Card, CardContent } from '@/shared/ui/card';
 import { Modal, ModalActions } from '@/shared/ui/modal';
 import { BackToStagesLink } from '@/shared/ui/back-to-stages-link';
@@ -77,36 +77,44 @@ export default function MatsBoard() {
         open={board.judgesMatDialogOpen}
         onOpenChange={board.setJudgesMatDialogOpen}
         title={`Судьи на ковре «${board.selectedMat?.name ?? ''}»`}
-        description="Выбранные судьи выделены цветом. Нажмите ещё раз, чтобы убрать."
-        contentClassName="max-w-md"
+        description="Состав ковра сверху. Ниже — полный список: отметьте или снимите галочку."
+        contentClassName={JUDGE_SELECT_MODAL_CLASS}
+        headerClassName="max-lg:gap-1.5 max-lg:pb-3 max-lg:[&_[data-slot=dialog-title]]:text-lg"
+        pinEnd
+        sheetUntil="lg"
         footer={
           <ModalActions
             confirmLabel="Сохранить"
             confirmPendingLabel="Сохранение..."
             pending={board.savingJudges}
+            disabled={!board.matJudgesDirty}
             onCancel={() => board.setJudgesMatDialogOpen(false)}
             onConfirm={() => void board.handleAssignJudgesToMat()}
           />
         }
       >
-        <div className="max-h-[360px] overflow-y-auto py-1">
-          {board.eventJudges.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Сначала назначьте судей на соревнование в разделе «Управление».
-            </p>
-          ) : (
-            <JudgeSelectChips
-              judges={board.eventJudges}
-              selectedIds={board.selectedMatJudges}
-              onToggle={board.toggleMatJudge}
-              nameOf={(judge) =>
-                [judge.lastName, judge.firstName, judge.middleName]
-                  .filter(Boolean)
-                  .join(' ')
-              }
-            />
-          )}
-        </div>
+        {board.eventJudges.length === 0 ? (
+          <p className="py-2 text-sm text-muted-foreground">
+            Сначала назначьте судей на соревнование в разделе «Управление».
+          </p>
+        ) : (
+          <JudgeSelectChips
+            judges={board.eventJudges}
+            selectedIds={board.selectedMatJudges}
+            onToggle={board.toggleMatJudge}
+            onSelectedIdsChange={board.setSelectedMatJudges}
+            selectedLabel="На ковре"
+            nameOf={(judge) =>
+              [judge.lastName, judge.firstName, judge.middleName]
+                .filter(Boolean)
+                .join(' ')
+            }
+            otherAssignmentOf={(judge) => {
+              const names = board.otherMatNamesByJudgeId.get(judge.id);
+              return names?.length ? names.join(', ') : null;
+            }}
+          />
+        )}
       </Modal>
     </div>
   );

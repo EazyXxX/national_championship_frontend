@@ -4,6 +4,7 @@ import type { RefObject } from "react";
 import { Pencil } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
+import { thinScroll } from "@/shared/ui/thin-scroll";
 import type { CompetitionRegistrationDto as CompetitionRegistration } from "@/entities/participant";
 import type { EventRegistrationWithUser as EventRegistration } from "@/entities/event";
 import { disciplineLabel } from "../model/athlete";
@@ -27,7 +28,7 @@ export function AllRegistrationsTable({
   return (
     <>
       {registrations.length > 0 ? (
-        <div ref={scrollRef} className="max-h-[600px] overflow-y-auto">
+        <div ref={scrollRef} className={thinScroll("max-h-[600px] overflow-y-auto")}>
           <Table>
             <TableHeader className="sticky top-0 z-10 bg-background">
               <TableRow>
@@ -99,7 +100,10 @@ export function WeighedTable({
   return (
     <>
       {registrations.length > 0 ? (
-        <div ref={scrollRef} className="max-h-[600px] overflow-y-auto overflow-x-hidden">
+        <div
+          ref={scrollRef}
+          className={thinScroll("max-h-[600px] overflow-y-auto overflow-x-hidden")}
+        >
           <Table>
             <TableHeader className="sticky top-0 z-10 bg-background">
               <TableRow>

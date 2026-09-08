@@ -123,7 +123,7 @@ export async function assignFightJudge(
   );
 }
 
-/** Adjusts fight clock time via totalPausedDuration. Positive adds, negative subtracts. */
+/** Adjusts fight clock via totalPausedDuration. Positive adds time (pause may go negative), negative subtracts (clock floored at 00:00). */
 export async function adjustFightPausedDuration(
   id: string,
   seconds: number,

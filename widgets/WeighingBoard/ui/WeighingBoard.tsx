@@ -34,12 +34,30 @@ export default function WeighingBoard() {
             нельзя.
           </span>
         </p>
+      ) : m.weighingConfirmed ? (
+        <p className="mb-4 flex max-w-5xl items-start gap-1.5 text-sm text-amber-700 dark:text-amber-300">
+          <Lock className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>
+            Взвешивание подтверждено — форма заблокирована. Чтобы добавить или
+            изменить данные, отмените подтверждение.
+          </span>
+        </p>
       ) : null}
 
       <div className="mb-6 flex max-w-5xl flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
           {m.allWeighed ? (
-            <>Все спортсмены взвешены ({m.totalWeighed} из {m.totalEventRegistrations})</>
+            m.totalWeighed > m.totalEventRegistrations ? (
+              <>
+                Все зарегистрированные на событие взвешены · всего взвешено{" "}
+                {m.totalWeighed} (на событии {m.totalEventRegistrations})
+              </>
+            ) : (
+              <>
+                Все спортсмены взвешены ({m.totalWeighed} из{" "}
+                {m.totalEventRegistrations})
+              </>
+            )
           ) : (
             <>
               Взвешено {m.totalWeighed} из {m.totalEventRegistrations}
@@ -90,11 +108,12 @@ export default function WeighingBoard() {
             data={m.formData}
             errors={m.validationErrors}
             onChange={m.updateForm}
+            disabled={m.formLocked}
           />
 
           <Button
             onClick={m.handleFindCategory}
-            disabled={m.findingCategory}
+            disabled={m.findingCategory || m.formLocked}
             className="w-full"
           >
             {m.findingCategory ? "Поиск категории..." : "Определить весовую категорию"}
@@ -104,7 +123,7 @@ export default function WeighingBoard() {
 
           <Button
             onClick={m.handleSubmit}
-            disabled={!m.foundCategory || m.creatingParticipant || m.setupLocked}
+            disabled={!m.foundCategory || m.creatingParticipant || m.formLocked}
             className="w-full mt-4"
             variant="default"
           >
@@ -183,7 +202,7 @@ export default function WeighingBoard() {
                 registrations={m.displayedRegistrations}
                 scrollRef={m.weighedListScrollRef}
                 onEdit={m.handleEdit}
-                editDisabled={m.setupLocked}
+                editDisabled={m.formLocked}
                 searchQuery={m.searchQuery}
               />
             </>
@@ -210,7 +229,7 @@ export default function WeighingBoard() {
             <Button
               variant="destructive"
               onClick={() => m.setShowDeleteConfirm(true)}
-              disabled={m.deletingRegistration}
+              disabled={m.formLocked || m.deletingRegistration}
             >
               <Trash2 className="h-4 w-4" />
               {m.deletingRegistration ? "Удаление..." : "Удалить"}
@@ -218,6 +237,7 @@ export default function WeighingBoard() {
             <Button
               onClick={m.handleSaveEdit}
               disabled={
+                m.formLocked ||
                 !m.editFoundCategory ||
                 !m.isEditDirty ||
                 m.updatingParticipant
@@ -234,11 +254,12 @@ export default function WeighingBoard() {
             data={m.editFormData}
             errors={m.editErrors}
             onChange={m.updateEditForm}
+            disabled={m.formLocked}
           />
 
           <Button
             onClick={m.handleFindEditCategory}
-            disabled={m.findingEditCategory || !m.isEditDirty}
+            disabled={m.formLocked || m.findingEditCategory || !m.isEditDirty}
             className="w-full"
           >
             {m.findingEditCategory ? "Поиск категории..." : "Определить весовую категорию"}

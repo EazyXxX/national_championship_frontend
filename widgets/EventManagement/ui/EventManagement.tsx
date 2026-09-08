@@ -30,6 +30,7 @@ import {
   type JudgeDto,
   JudgeNameBadge,
   JudgeSelectChips,
+  JUDGE_SELECT_MODAL_CLASS,
 } from "@/entities/bracket";
 import { ApiError } from "@/shared/api/http";
 
@@ -378,7 +379,10 @@ export default function ManagementPage() {
             ? "Измените название или номер"
             : "Укажите название и номер"
         }
-        contentClassName="max-w-sm"
+        contentClassName="sm:max-w-lg sm:gap-3"
+        bodyClassName="!flex-none"
+        bodyInnerClassName="!pr-0"
+        divided={false}
         footer={
           <ModalActions
             confirmLabel={editingMat ? "Сохранить" : "Добавить"}
@@ -387,7 +391,7 @@ export default function ManagementPage() {
           />
         }
       >
-        <div className="grid gap-4 py-2 sm:grid-cols-[1fr_7rem]">
+        <div className="grid gap-3 sm:grid-cols-[1fr_5.5rem]">
           <div className="space-y-1.5">
             <Label htmlFor="mat-name">Название</Label>
             <Input
@@ -397,6 +401,7 @@ export default function ManagementPage() {
                 setMatFormData({ ...matFormData, name: e.target.value })
               }
               placeholder="Ковёр 1"
+              autoComplete="off"
             />
           </div>
           <div className="space-y-1.5">
@@ -422,7 +427,10 @@ export default function ManagementPage() {
         onOpenChange={setJudgesEventDialogOpen}
         title="Назначить судей на соревнование"
         description="Выбранные судьи появятся в списке соревнования. На ковры их назначают отдельно."
-        contentClassName="max-w-md"
+        contentClassName={JUDGE_SELECT_MODAL_CLASS}
+        headerClassName="max-lg:gap-1.5 max-lg:pb-3 max-lg:[&_[data-slot=dialog-title]]:text-lg"
+        pinEnd
+        sheetUntil="lg"
         footer={
           <ModalActions
             confirmLabel="Сохранить"
@@ -431,24 +439,25 @@ export default function ManagementPage() {
           />
         }
       >
-        <div className="max-h-[360px] overflow-y-auto py-1">
-          {allJudges.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Нет доступных судей</p>
-          ) : (
-            <JudgeSelectChips
-              judges={allJudges}
-              selectedIds={selectedEventJudges}
-              onToggle={(id) => {
-                setSelectedEventJudges((current) =>
-                  current.includes(id)
-                    ? current.filter((judgeId) => judgeId !== id)
-                    : [...current, id],
-                );
-              }}
-              nameOf={judgeFio}
-            />
-          )}
-        </div>
+        {allJudges.length === 0 ? (
+          <p className="py-2 text-sm text-muted-foreground">
+            Нет доступных судей
+          </p>
+        ) : (
+          <JudgeSelectChips
+            judges={allJudges}
+            selectedIds={selectedEventJudges}
+            onToggle={(id) => {
+              setSelectedEventJudges((current) =>
+                current.includes(id)
+                  ? current.filter((judgeId) => judgeId !== id)
+                  : [...current, id],
+              );
+            }}
+            onSelectedIdsChange={setSelectedEventJudges}
+            nameOf={judgeFio}
+          />
+        )}
       </Modal>
 
       <ConfirmModal
