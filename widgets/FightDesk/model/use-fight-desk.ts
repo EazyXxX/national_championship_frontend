@@ -49,8 +49,12 @@ export type UseFightDesk = {
   canUndo: boolean;
   lastUndoLabel: string | null;
   canReopen: boolean;
+  /** Счёт равный — после Стоп сразу модалка решения судьи. */
+  isScoreDraw: boolean;
   handleStartFight: () => Promise<void>;
   handleStopFight: () => Promise<void>;
+  /** Пауза (если бой идёт) перед модалкой завершения. */
+  handleRequestStop: () => Promise<boolean>;
   handleSubmitDecision: (winnerId: string) => Promise<void>;
   handleAddTime: (seconds: number) => Promise<void>;
   handlePauseFight: () => Promise<void>;
@@ -230,6 +234,7 @@ export function useFightDesk(fightId: string, eventId: string): UseFightDesk {
       notify.success('Бой завершен');
     } catch (err: unknown) {
       const message = getErrorMessage(err);
+      // Ничью обрабатываем на клиенте до вызова API; этот путь — запасной.
       if (message.includes('Ничья')) {
         setDecisionReason('');
         setDecisionOpen(true);
@@ -238,16 +243,40 @@ export function useFightDesk(fightId: string, eventId: string): UseFightDesk {
       notify.error('Ошибка при завершении боя', {
         description: message,
       });
+      throw err;
     }
   }, [fightId]);
 
+  const isScoreDraw = Boolean(
+    fight &&
+      (fight.participant1Score ?? 0) === (fight.participant2Score ?? 0),
+  );
+
+  const handleRequestStop = useCallback(async () => {
+    if (fight?.status === 'IN_PROGRESS') {
+      try {
+        await pauseFightApi(fightId);
+      } catch (err: unknown) {
+        notify.error('Ошибка при постановке на паузу', {
+          description: getErrorMessage(err),
+        });
+        return false;
+      }
+    }
+    return true;
+  }, [fight?.status, fightId]);
+
   const handleSubmitDecision = useCallback(async (winnerId: string) => {
+    const reason = decisionReason.trim();
+    if (!reason) {
+      notify.error('Укажите причину решения');
+      return;
+    }
     setSubmittingDecision(true);
     try {
-      const reason = decisionReason.trim();
       await submitFightDecisionApi(fightId, {
         winnerId,
-        ...(reason ? { reason } : {}),
+        reason,
       });
       setDecisionOpen(false);
       setDecisionReason('');
@@ -265,13 +294,12 @@ export function useFightDesk(fightId: string, eventId: string): UseFightDesk {
   const handleAddTime = useCallback(async (seconds: number) => {
     try {
       await adjustFightPausedDuration(fightId, seconds);
-      notify.success(
-        seconds >= 60
-          ? `Добавлено ${Math.floor(seconds / 60)} мин`
-          : `Добавлено ${seconds} с`,
-      );
+      const abs = Math.abs(seconds);
+      const amount =
+        abs >= 60 ? `${Math.floor(abs / 60)} мин` : `${abs} с`;
+      notify.success(seconds >= 0 ? `Добавлено ${amount}` : `Убрано ${amount}`);
     } catch (err: unknown) {
-      notify.error('Ошибка при добавлении времени', {
+      notify.error('Ошибка при изменении времени', {
         description: getErrorMessage(err),
       });
     }
@@ -506,8 +534,10 @@ export function useFightDesk(fightId: string, eventId: string): UseFightDesk {
     canUndo,
     lastUndoLabel,
     canReopen,
+    isScoreDraw,
     handleStartFight,
     handleStopFight,
+    handleRequestStop,
     handleSubmitDecision,
     handleAddTime,
     handlePauseFight,

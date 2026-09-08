@@ -142,7 +142,9 @@ export function FighterCard({
                     <Trophy className="h-4 w-4" />
                     <span className="text-sm font-semibold">Победитель</span>
                     {judgeDecisionReason && isJudgePickOutcome(judgeDecisionReason) ? (
-                      <span className="text-xs font-medium">· решение судьи</span>
+                      <span className="text-xs font-medium">
+                        · {judgeDecisionReason}
+                      </span>
                     ) : null}
                   </div>
                 ) : null}
@@ -173,7 +175,7 @@ export function FighterCard({
             <div className={`shrink-0 ${largeNames ? 'mt-5 sm:mt-6' : 'mt-2.5'}`}>
               <div className={`grid grid-cols-4 ${compact ? 'gap-x-1 gap-y-1.5' : 'gap-x-1.5 gap-y-2.5'}`}>
                 <div
-                  className={`flex min-w-0 flex-col justify-center gap-1 rounded-lg border ${compact ? 'px-1 py-1.5' : 'px-1 py-2'} ${theme.btnBorder}`}
+                  className={`flex min-w-0 flex-col justify-center gap-1 rounded-lg border ${compact ? 'px-1.5 py-2' : 'px-1.5 py-2.5'} ${theme.btnBorder}`}
                 >
                   <span className="text-center text-[10px] font-semibold uppercase tracking-wide opacity-80">
                     Пен
@@ -183,12 +185,12 @@ export function FighterCard({
                   >
                     {penalty}
                   </span>
-                  <div className="grid grid-cols-2 gap-0.5">
+                  <div className="grid grid-cols-2 gap-1.5">
                     <Button
                       type="button"
                       size="sm"
                       variant="outline"
-                      className={`${compact ? 'h-7' : 'h-8'} px-0 text-xs ${theme.btnBorder}`}
+                      className={`${compact ? 'h-7' : 'h-8'} px-1.5 text-xs ${theme.btnBorder}`}
                       disabled={updatingScores || !canEditScores}
                       onClick={() => onAdjustPenalty(1)}
                     >
@@ -198,7 +200,7 @@ export function FighterCard({
                       type="button"
                       size="sm"
                       variant="outline"
-                      className={`${compact ? 'h-7' : 'h-8'} px-0 text-xs ${theme.btnBorder}`}
+                      className={`${compact ? 'h-7' : 'h-8'} px-1.5 text-xs ${theme.btnBorder}`}
                       disabled={updatingScores || !canEditScores}
                       onClick={() => onAdjustPenalty(-1)}
                     >
