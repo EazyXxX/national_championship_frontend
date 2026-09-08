@@ -26,6 +26,10 @@ export const queryKeys = {
     mineByEvent: (eventId: string) =>
       [...queryKeys.mats.all, "mine", eventId] as const,
   },
+  judges: {
+    all: ["judges"] as const,
+    myEvents: ["judges", "my-events"] as const,
+  },
   fights: {
     all: ["fights"] as const,
     byEvent: (

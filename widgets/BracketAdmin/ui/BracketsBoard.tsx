@@ -75,7 +75,7 @@ export default function BracketsBoard() {
   useEffect(() => {
     if (meLoading) return;
     if (!canAccess) {
-      router.push(me?.isJudge && eventId ? `/admin/${eventId}/fights` : '/');
+      router.push(me?.isJudge && eventId ? `/admin/${eventId}/mats` : '/');
     }
   }, [meLoading, canAccess, me?.isJudge, eventId, router]);
 

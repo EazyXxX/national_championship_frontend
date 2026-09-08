@@ -49,7 +49,10 @@ const AuthButton = ({ collapseAuthorizedNav = false }: AuthButtonProps) => {
               ) : null}
               {showJudgeButton ? (
                 <Button variant="headerButtonAlt" size="sm" asChild>
-                  <Link href="/admin">Панель судьи</Link>
+                  <Link href="/admin">
+                    <span className="sm:hidden">Соревнования</span>
+                    <span className="hidden sm:inline">Мои соревнования</span>
+                  </Link>
                 </Button>
               ) : null}
               <Button variant="headerButton" size="sm" asChild>

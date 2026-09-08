@@ -2,13 +2,13 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { canAccessEventAdmin, useMe } from '@/entities/user';
 import { useEvent } from '@/entities/event';
 import {
   assignJudgeToMat,
   getJudgesByEvent,
   removeJudgeFromMat,
   useEventFights,
+  useJudgeEventAccess,
   useMatsByEvent,
   useMyMatsByEvent,
   type MatDto,
@@ -26,23 +26,37 @@ export function useMatsBoard() {
   const router = useRouter();
   const eventId = (params?.id as string) || '';
 
-  const { me, loading: meLoading } = useMe();
-  const { data: event, loading: eventLoading } = useEvent(eventId);
+  const access = useJudgeEventAccess(eventId);
+  const { loading: eventLoading } = useEvent(eventId);
 
-  const isJudge = Boolean(me?.isJudge);
-  const canManage = canAccessEventAdmin(me, event);
+  const canManage = access.isAdmin;
   const seeAllMats = canManage;
-  const canAccess = isJudge || canManage;
-  const isAuth = Boolean(me);
+  const canAccess = access.canAccessEvent;
+  const isAuth = access.isAuth;
 
   useEffect(() => {
-    if (meLoading || eventLoading) return;
-    if (!isAuth || !canAccess) {
+    if (access.loading || eventLoading) return;
+    if (!isAuth) {
       router.push('/');
+      return;
     }
-  }, [meLoading, eventLoading, isAuth, canAccess, router]);
+    if (!canAccess) {
+      router.push(access.isJudgeOnly ? '/admin' : '/');
+    }
+  }, [
+    access.loading,
+    access.isJudgeOnly,
+    eventLoading,
+    isAuth,
+    canAccess,
+    router,
+  ]);
 
-  const ready = Boolean(eventId) && !meLoading && !eventLoading && canAccess;
+  const ready =
+    Boolean(eventId) &&
+    !access.loading &&
+    !eventLoading &&
+    canAccess;
   const allMatsQuery = useMatsByEvent(seeAllMats ? eventId : undefined);
   const myMatsQuery = useMyMatsByEvent(eventId, {
     enabled: ready && !seeAllMats,
@@ -69,7 +83,7 @@ export function useMatsBoard() {
     loading: fightsLoading,
     error: fightsError,
   } = useEventFights(eventId, undefined, {
-    enabled: Boolean(eventId) && !meLoading && !eventLoading && canAccess,
+    enabled: ready,
   });
 
   const matsWithFights = useMemo(
@@ -105,7 +119,7 @@ export function useMatsBoard() {
   }, [judgesMatDialogOpen, selectedMat, mats]);
 
   const loading =
-    meLoading || eventLoading || matsLoading || fightsLoading;
+    access.loading || eventLoading || matsLoading || fightsLoading;
   const error = matsError || fightsError;
 
   const matJudgesDirty = useMemo(() => {

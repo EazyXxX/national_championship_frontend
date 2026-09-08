@@ -9,10 +9,11 @@ import {
   getFightOutcomeDetails,
   formatFightJudgeName,
   useEventFights,
+  useJudgeEventAccess,
   type FightDto,
 } from "@/entities/bracket";
 import { useEvent } from "@/entities/event";
-import { canAccessEventAdmin, isPlatformAdmin, useMe } from "@/entities/user";
+import { isPlatformAdmin } from "@/entities/user";
 import { cn } from "@/shared/lib/utils";
 import { Loader } from "@/shared/ui/loader";
 import { BackToStagesLink } from "@/shared/ui/back-to-stages-link";
@@ -78,27 +79,39 @@ export default function FightsBoard() {
   const params = useParams();
   const router = useRouter();
   const eventId = (params?.id as string) || "";
-  const { me, loading: meLoading } = useMe();
-  const { data: event, loading: eventLoading } = useEvent(eventId);
+  const access = useJudgeEventAccess(eventId);
+  const { loading: eventLoading } = useEvent(eventId);
   const { prefs, setGroupBy, setColumnVisible, reset } = useFightsDisplay();
 
-  const canAccess =
-    Boolean(me?.isJudge) || canAccessEventAdmin(me, event);
-  const canOpenDesk = Boolean(me?.isJudge) || isPlatformAdmin(me);
+  // Fights overview is admin-only; judges go to mats.
+  const canAccess = access.isAdmin;
+  const canOpenDesk = isPlatformAdmin(access.me);
 
   useEffect(() => {
-    if (meLoading || eventLoading) return;
-    if (!me || !canAccess) {
+    if (access.loading || eventLoading) return;
+    if (access.isJudgeOnly) {
+      router.replace(eventId ? `/admin/${eventId}/mats` : "/admin");
+      return;
+    }
+    if (!access.isAuth || !canAccess) {
       router.push("/");
     }
-  }, [meLoading, eventLoading, me, canAccess, router]);
+  }, [
+    access.loading,
+    access.isJudgeOnly,
+    access.isAuth,
+    eventLoading,
+    eventId,
+    canAccess,
+    router,
+  ]);
 
   const {
     data: fights,
     loading: fightsLoading,
     error,
   } = useEventFights(eventId, undefined, {
-    enabled: Boolean(eventId) && !meLoading && canAccess,
+    enabled: Boolean(eventId) && !access.loading && canAccess,
   });
 
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
@@ -147,7 +160,7 @@ export default function FightsBoard() {
     };
   }, [fights]);
 
-  if (meLoading || eventLoading || fightsLoading) {
+  if (access.loading || eventLoading || fightsLoading) {
     return (
       <div className="flex min-h-[40vh] items-center justify-center">
         <Loader size="lg" label="Загрузка..." />
@@ -155,7 +168,7 @@ export default function FightsBoard() {
     );
   }
 
-  if (!me || !canAccess) return null;
+  if (!access.me || !canAccess) return null;
 
   if (error) {
     return (

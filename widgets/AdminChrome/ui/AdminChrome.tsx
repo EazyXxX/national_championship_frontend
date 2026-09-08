@@ -31,11 +31,15 @@ export default function AdminLayout({
   const { isJudge, isAdmin, isSuperAdmin } = usePermissionsStore();
   const ready = useAuthReady();
 
+  const isPlatformAdmin = isAdmin || isSuperAdmin;
+  // Judges without admin rights get flat pages, not the admin sidebar panel.
+  const showAdminSidebar = ready && isPlatformAdmin;
+
   const navItems: HeaderNavItem[] = ready
     ? getHeaderNavItems({
         isAuthorized,
         isJudge,
-        isAdmin: isAdmin || isSuperAdmin,
+        isAdmin: isPlatformAdmin,
       })
     : [];
   const collapseAuthorizedNav = headerNavHasExtras(navItems);
@@ -82,22 +86,24 @@ export default function AdminLayout({
       >
         <div
           className={
-            isFullscreen
-              ? 'grid gap-6'
-              : 'grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]'
+            isFullscreen || !showAdminSidebar
+              ? "grid gap-6"
+              : "grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]"
           }
         >
-          <aside className={isFullscreen ? "hidden" : "hidden lg:block"}>
-            <div className="sticky top-6">
-              <AdminSidebarHeader />
-              <div className="h-px bg-foreground/10" />
-              <div className="p-2">
-                <AdminSidebarNav />
+          {showAdminSidebar ? (
+            <aside className={isFullscreen ? "hidden" : "hidden lg:block"}>
+              <div className="sticky top-6">
+                <AdminSidebarHeader />
+                <div className="h-px bg-foreground/10" />
+                <div className="p-2">
+                  <AdminSidebarNav />
+                </div>
               </div>
-            </div>
-          </aside>
+            </aside>
+          ) : null}
           <main className="min-w-0">
-            {!isFullscreen && <AdminMobileNav />}
+            {!isFullscreen && showAdminSidebar ? <AdminMobileNav /> : null}
             {children}
           </main>
         </div>

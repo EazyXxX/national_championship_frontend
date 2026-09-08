@@ -2,8 +2,8 @@
 
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { isPlatformAdmin, useMe } from '@/entities/user';
+import { useJudgeEventAccess, type BracketParticipant } from '@/entities/bracket';
 import { useEffect, useState, useRef, useCallback } from 'react';
-import { type BracketParticipant } from '@/entities/bracket';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Modal } from '@/shared/ui/modal';
@@ -191,11 +191,12 @@ export default function JudgeFightPage() {
   const eventId = (params?.id as string) || '';
   const fightId = (params?.fightId as string) || '';
   const { me, loading: meLoading } = useMe();
+  const access = useJudgeEventAccess(eventId);
 
   const user = me;
   const isJudge = Boolean(user?.isJudge);
-  const canOperate = isJudge || isPlatformAdmin(user);
   const isAuth = Boolean(user);
+  const roleCanOperate = isJudge || isPlatformAdmin(user);
 
   const fightDesk = useFightDesk(fightId, eventId, {
     judgeUserId: isJudge ? user?.id : null,
@@ -205,6 +206,17 @@ export default function JudgeFightPage() {
   const [confirming, setConfirming] = useState(false);
   const [requestingStop, setRequestingStop] = useState(false);
   const [decisionReasonPreset, setDecisionReasonPreset] = useState('');
+
+  const fightAllowed =
+    access.isAdmin ||
+    (access.isJudgeOnly &&
+      access.assignedToEvent &&
+      access.canAccessFight(fightDesk.fight));
+
+  const accessReady =
+    !meLoading &&
+    !access.fightAccessLoading &&
+    !(fightDesk.loading && !fightDesk.fight);
 
   const syncFullscreenUrl = useCallback(
     (next: boolean) => {
@@ -288,10 +300,31 @@ export default function JudgeFightPage() {
   }, []);
 
   useEffect(() => {
-    if (!meLoading && (!isAuth || !canOperate)) router.push('/');
-  }, [meLoading, isAuth, canOperate, router]);
+    if (!accessReady) return;
+    if (!isAuth || !roleCanOperate) {
+      router.push('/');
+      return;
+    }
+    if (access.isJudgeOnly && !access.assignedToEvent) {
+      router.push('/admin');
+      return;
+    }
+    if (fightDesk.fight && !fightAllowed) {
+      router.push(eventId ? `/admin/${eventId}/mats` : '/admin');
+    }
+  }, [
+    accessReady,
+    isAuth,
+    roleCanOperate,
+    access.isJudgeOnly,
+    access.assignedToEvent,
+    fightDesk.fight,
+    fightAllowed,
+    eventId,
+    router,
+  ]);
 
-  if (meLoading) {
+  if (meLoading || access.fightAccessLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-[var(--main-red)]" />
@@ -299,7 +332,9 @@ export default function JudgeFightPage() {
     );
   }
 
-  if (!isAuth || !canOperate) return null;
+  if (!isAuth || !roleCanOperate) return null;
+  if (access.isJudgeOnly && !access.assignedToEvent) return null;
+  if (fightDesk.fight && !fightAllowed) return null;
 
   if (fightDesk.loading && !fightDesk.fight) {
     return (

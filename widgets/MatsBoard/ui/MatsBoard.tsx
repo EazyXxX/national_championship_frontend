@@ -60,7 +60,13 @@ export default function MatsBoard() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-3 lg:grid-cols-2">
+        <div
+          className={
+            board.canManage || board.matsWithFights.length > 1
+              ? 'grid gap-3 lg:grid-cols-2'
+              : 'grid w-full max-w-3xl gap-3'
+          }
+        >
           {board.matsWithFights.map((mat) => (
             <MatCard
               key={mat.id}

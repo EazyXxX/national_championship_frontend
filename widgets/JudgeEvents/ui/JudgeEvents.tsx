@@ -1,26 +1,55 @@
 "use client";
 
-import { EventCard, formatEventTitle } from "@/entities/event";
-import { getMyJudgeEvents } from "@/entities/bracket";
-import { useMe } from "@/entities/user";
-import { useAsyncResource } from "@/shared/hooks/useAsyncResource";
-import { normalizeMediaUrl } from "@/shared/config/api";
-import { Loader } from "@/shared/ui/loader";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { Calendar, ChevronRight, MapPin } from "lucide-react";
+import { formatEventTitle } from "@/entities/event";
+import { useMyJudgeEvents } from "@/entities/bracket";
+import { useMe } from "@/entities/user";
+import { formatDate } from "@/shared/lib/date/formatDate";
+import { cn } from "@/shared/lib/utils";
+import { Loader } from "@/shared/ui/loader";
 
-export type Event = {
+type JudgeEvent = {
   id: string;
   title: string;
   date: string;
-  imageUrl: string | null;
-  imageUrls?: string[] | null;
   location: string;
-  description?: string;
-  isOver?: boolean;
 };
 
-const AdminPage = () => {
+function EventRow({ event }: { event: JudgeEvent }) {
+  return (
+    <Link
+      href={`/admin/${event.id}/mats`}
+      className={cn(
+        "flex w-full items-center gap-3 rounded-lg border border-border bg-card px-4 py-3.5",
+        "transition-colors hover:border-foreground/20 hover:bg-foreground/[0.04]",
+      )}
+    >
+      <div className="min-w-0 flex-1 space-y-1.5">
+        <p className="truncate text-base font-semibold text-foreground">
+          {formatEventTitle(event.title)}
+        </p>
+        <div className="flex flex-col gap-1 text-sm text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4 sm:gap-y-1">
+          <p className="flex min-w-0 items-center gap-1.5">
+            <Calendar className="h-3.5 w-3.5 shrink-0" />
+            <time dateTime={event.date}>
+              {formatDate(event.date, { weekday: "short" })}
+            </time>
+          </p>
+          <p className="flex min-w-0 items-start gap-1.5 sm:items-center">
+            <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 sm:mt-0" />
+            <span className="line-clamp-2 sm:line-clamp-1">{event.location}</span>
+          </p>
+        </div>
+      </div>
+      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+    </Link>
+  );
+}
+
+const JudgeEvents = () => {
   const { me, loading: meLoading } = useMe();
   const router = useRouter();
 
@@ -37,7 +66,7 @@ const AdminPage = () => {
     data: eventsData,
     loading,
     error,
-  } = useAsyncResource(() => getMyJudgeEvents(), [isAuth, isJudge], {
+  } = useMyJudgeEvents({
     enabled: !meLoading && isAuth && isJudge,
   });
 
@@ -61,103 +90,40 @@ const AdminPage = () => {
     );
   }
 
-  const events: Event[] = (eventsData ?? []).map((event) => ({
-    id: event.id,
-    title: event.title,
-    date: event.date,
-    imageUrl: event.imageUrl ?? null,
-    imageUrls: event.imageUrls ?? [],
-    location: event.location,
-    description: event.description ?? undefined,
-    isOver: event.isOver,
-  }));
-
-  const activeEvents = events.filter((event: Event) => !event.isOver);
-  const completedEvents = events.filter((event: Event) => event.isOver);
-
-  const getImageUrl = (url: string | null) => {
-    return normalizeMediaUrl(url) || "/pankr_mock.png";
-  };
-
-  const renderEventCard = (event: Event, index: number) => (
-    <EventCard
-      key={event.id}
-      event={{
-        id: event.id,
-        title: formatEventTitle(event.title),
-        date: event.date,
-        location: event.location,
-        description: event.description,
-        imageUrl: getImageUrl(event.imageUrl ?? event.imageUrls?.[0] ?? null),
-        imageUrls: event.imageUrls || [],
-        link: `/admin/${event.id}/fights`,
-      }}
-      priority={index === 0}
-    />
-  );
+  const activeEvents: JudgeEvent[] = (eventsData ?? [])
+    .filter((event) => !event.isOver)
+    .map((event) => ({
+      id: event.id,
+      title: event.title,
+      date: event.date,
+      location: event.location,
+    }));
 
   const showLoader = meLoading || loading;
 
   return (
-    <main suppressHydrationWarning>
-      <h1 className="mb-8 text-3xl font-bold">Административная панель судьи</h1>
+    <main>
+      <h1 className="mb-6 text-3xl font-bold">Мои соревнования</h1>
+
       {showLoader ? (
         <div className="flex justify-center py-16">
           <Loader size="lg" label="Загрузка..." />
         </div>
-      ) : events.length === 0 ? (
-        <div className="rounded border border-blue-400 bg-blue-100 px-4 py-3 text-blue-700">
-          <p>На данный момент вы не назначены судьей ни на одно соревнование.</p>
-        </div>
+      ) : activeEvents.length === 0 ? (
+        <p className="text-muted-foreground">
+          Нет активных соревнований, на которые вы назначены судьёй.
+        </p>
       ) : (
-        <>
-          {activeEvents.length > 0 ? (
-            <div className="mb-12">
-              <h2 className="mb-4 text-2xl font-semibold">Активные соревнования</h2>
-              <p className="mb-6 text-gray-600">
-                Вы назначены судьей на {activeEvents.length}{" "}
-                {activeEvents.length === 1
-                  ? "активное соревнование"
-                  : "активных соревнований"}
-                :
-              </p>
-              <div
-                className="grid w-full grid-cols-1 place-items-center gap-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
-                suppressHydrationWarning
-              >
-                {activeEvents.map((event: Event, index: number) =>
-                  renderEventCard(event, index),
-                )}
-              </div>
-            </div>
-          ) : (
-            <div className="mb-12 rounded-lg border border-yellow-200 bg-yellow-50 p-4 dark:border-yellow-800 dark:bg-yellow-900/20">
-              <p className="text-yellow-800 dark:text-yellow-200">
-                У вас нет активных соревнований на данный момент.
-              </p>
-            </div>
-          )}
-
-          {completedEvents.length > 0 && (
-            <div>
-              <h2 className="mb-4 text-2xl font-semibold">Завершённые соревнования</h2>
-              <p className="mb-6 text-gray-600">
-                Завершённых соревнований: {completedEvents.length}
-              </p>
-              <div
-                className="grid w-full grid-cols-1 place-items-center gap-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
-                suppressHydrationWarning
-              >
-                {completedEvents.map((event: Event, index: number) =>
-                  renderEventCard(event, index),
-                )}
-              </div>
-            </div>
-          )}
-        </>
+        <ul className="flex w-full max-w-xl flex-col gap-2">
+          {activeEvents.map((event) => (
+            <li key={event.id}>
+              <EventRow event={event} />
+            </li>
+          ))}
+        </ul>
       )}
     </main>
   );
 };
 
-export default AdminPage;
+export default JudgeEvents;

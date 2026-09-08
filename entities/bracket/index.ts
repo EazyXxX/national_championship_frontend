@@ -20,6 +20,10 @@ export type { FightDto } from "./api/fights";
 export { useEventFights, useFight } from "./model/useFights";
 export { useMatsByEvent, useMyMatsByEvent } from "./model/useMats";
 export {
+  useMyJudgeEvents,
+  useJudgeEventAccess,
+} from "./model/useJudgeEventAccess";
+export {
   getMatsByEvent,
   getMyMatsByEvent,
   createMat,

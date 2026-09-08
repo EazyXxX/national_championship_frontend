@@ -39,9 +39,8 @@ export function useAdminNav(): AdminNavItem[] {
   if (!eventId) return [];
 
   const isAdmin = isPlatformAdmin(me);
-  const isJudge = Boolean(me?.isJudge);
 
-  if (!isAdmin && !isJudge) return [];
+  if (!isAdmin) return [];
 
   const matsItem: AdminNavItem = {
     name: "Ковры",
@@ -55,11 +54,6 @@ export function useAdminNav(): AdminNavItem[] {
     match: "prefix",
     icon: Swords,
   };
-
-  // Judges (non-admin) only get operational judging sections.
-  if (!isAdmin) {
-    return [fightsItem, matsItem];
-  }
 
   return [
     { name: "Этапы", href: `/admin/${eventId}`, match: "exact", icon: Calendar },
@@ -146,13 +140,10 @@ export function AdminSidebarNav({
 }
 
 export function AdminSidebarHeader() {
-  const { me } = useMe();
-  const label = isPlatformAdmin(me) ? "Админ-панель" : "Панель судьи";
-
   return (
     <div className="px-3 pb-3 pt-1">
       <p className="text-xs uppercase tracking-wide text-muted-foreground">
-        {label}
+        Админ-панель
       </p>
     </div>
   );

@@ -34,10 +34,9 @@ export function getHeaderNavItems({
 
   if (isJudge) {
     items.push({
-      name: "Панель судьи",
+      name: "Мои соревнования",
       href: "/admin",
       icon: Gavel,
-      extra: true,
       match: "exact",
     });
   }
