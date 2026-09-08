@@ -50,6 +50,51 @@ function uploadsRemotePatterns(): UploadsPattern[] {
   return patterns;
 }
 
+function apiOrigin(): string | null {
+  const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL;
+  if (!apiBase) return null;
+  try {
+    return new URL(apiBase).origin;
+  } catch {
+    return null;
+  }
+}
+
+function contentSecurityPolicy(): string {
+  const isDev = process.env.NODE_ENV !== "production";
+  const origin = apiOrigin();
+
+  const scriptSrc = isDev
+    ? "'self' 'unsafe-inline' 'unsafe-eval'"
+    : "'self' 'unsafe-inline'";
+
+  const imgSrc = ["'self'", "data:", "blob:", origin]
+    .filter(Boolean)
+    .join(" ");
+  const connectSrc = ["'self'", origin].filter(Boolean).join(" ");
+
+  const directives = [
+    "default-src 'self'",
+    `script-src ${scriptSrc}`,
+    "style-src 'self' 'unsafe-inline'",
+    `img-src ${imgSrc}`,
+    "font-src 'self' data:",
+    `connect-src ${connectSrc}`,
+    "frame-src 'self' blob:",
+    "worker-src 'self' blob:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ];
+
+  if (!isDev) {
+    directives.push("upgrade-insecure-requests");
+  }
+
+  return directives.join("; ");
+}
+
 const nextConfig: NextConfig = {
   images: {
     remotePatterns: uploadsRemotePatterns(),
@@ -61,6 +106,31 @@ const nextConfig: NextConfig = {
       {
         source: "/uploads/:path*",
         destination: `${apiBase}/uploads/:path*`,
+      },
+    ];
+  },
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: contentSecurityPolicy(),
+          },
+          {
+            key: "X-Content-Type-Options",
+            value: "nosniff",
+          },
+          {
+            key: "Referrer-Policy",
+            value: "strict-origin-when-cross-origin",
+          },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=()",
+          },
+        ],
       },
     ];
   },
