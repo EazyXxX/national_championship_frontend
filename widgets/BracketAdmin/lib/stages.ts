@@ -163,7 +163,7 @@ export function buildStages(input: AdminStageInput): StageInfo[] {
       missing: input.weighingConfirmed
         ? input.weighed < input.registrations
           ? [
-              `Взвешивание подтверждено вручную. В сетки попадут ${input.weighed} из ${input.registrations} взвешенных.`,
+              `Взвешивание подтверждено вручную.\nВ сетки попадут ${input.weighed} из ${input.registrations} зарегистрированных участников.`,
             ]
           : []
         : input.registrations === 0

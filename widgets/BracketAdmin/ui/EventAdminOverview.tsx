@@ -3,7 +3,7 @@
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
-import { ArrowLeft, Ban } from 'lucide-react';
+import { ArrowLeft, Ban, CircleAlert } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { ConfirmModal } from '@/shared/ui/confirm-modal';
 import { CancelEventModal } from '@/features/manage-event';
@@ -219,7 +219,17 @@ export default function EventAdminOverview() {
         open={isStartEventDialogOpen}
         onOpenChange={setIsStartEventDialogOpen}
         title="Начало соревнования"
-        description="После начала нельзя будет менять участников и турнирные сетки. Это действие нельзя отменить."
+        description={
+          <>
+            <p>
+              После начала нельзя будет менять участников и турнирные сетки.
+            </p>
+            <p className="mt-3 flex items-start gap-2 font-medium text-amber-700 dark:text-amber-300">
+              <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+              Это действие нельзя отменить.
+            </p>
+          </>
+        }
         confirmLabel="Начать соревнование"
         pending={startingEvent}
         onConfirm={() => void handleStartEvent()}

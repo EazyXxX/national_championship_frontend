@@ -142,7 +142,7 @@ export function StageChecklist({
                 isDone
                   ? "bg-[var(--main-blue)]"
                   : isCurrent
-                    ? "bg-[var(--main-blue)]/45 dark:bg-[var(--main-blue)]/50"
+                    ? "bg-[var(--main-blue)]/35 dark:bg-[var(--main-blue)]/35"
                     : "bg-foreground/10 dark:bg-white/10",
               )}
             />
@@ -168,7 +168,7 @@ export function StageChecklist({
           // is done, so its CTA must not offer to end the event again.
           const ctaDisabled = isBlocked || (isFinish && isDone);
           const ctaButtonClasses = cn(
-            "h-8 shrink-0 gap-1 px-2.5 text-xs",
+            "h-8 w-full shrink-0 gap-1 px-2.5 sm:w-48",
             (isDone || isBlocked) &&
               "border-zinc-300 bg-zinc-100 text-zinc-700 hover:bg-zinc-200 disabled:pointer-events-auto dark:border-zinc-600 dark:bg-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-600",
             !isDone && !isBlocked && isFinish &&
@@ -182,7 +182,7 @@ export function StageChecklist({
                 className={cn(
                   "flex h-full w-full flex-col rounded-lg border p-4 shadow-sm transition-colors",
                   stage.isCurrent
-                    ? "border-2 border-blue-500 bg-blue-500/[0.08] ring-2 ring-blue-500/30 hover:border-blue-400 hover:bg-blue-500/[0.14] dark:border-blue-400 dark:bg-blue-500/[0.1] dark:ring-blue-400/30 dark:hover:border-blue-300 dark:hover:bg-blue-500/[0.18]"
+                    ? "border-2 border-blue-500 bg-blue-500/[0.08] ring-2 ring-blue-500 hover:border-blue-400 hover:bg-blue-500/[0.14] dark:border-blue-400 dark:bg-blue-500/[0.1] dark:ring-blue-400 dark:hover:border-blue-300 dark:hover:bg-blue-500/[0.18]"
                     : isLocked
                       ? "border-border/60 bg-card opacity-70 dark:bg-zinc-800"
                       : cn(
@@ -201,12 +201,12 @@ export function StageChecklist({
                   </h3>
                   <span
                     className={cn(
-                      "inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium",
+                      "inline-flex max-w-[9.5rem] shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium sm:max-w-none sm:text-xs",
                       meta.className,
                     )}
                   >
-                    <Icon className="h-3.5 w-3.5" />
-                    {meta.label}
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{meta.label}</span>
                   </span>
                 </div>
 
@@ -238,7 +238,7 @@ export function StageChecklist({
                           className="flex items-start gap-1.5"
                         >
                           <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                          <span>{reason}</span>
+                          <span className="whitespace-pre-line">{reason}</span>
                         </li>
                       ))}
                     </ul>
