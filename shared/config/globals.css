@@ -80,6 +80,7 @@
 
   --main-red: oklch(0.54 0.19 27.3);
   --secondary-red: oklch(0.36 0.15 27);
+  --muted-red: #8c4743;
   --main-blue: oklch(0.52 0.19 263);
   --secondary-blue: oklch(0.35 0.15 263);
   --common-white: oklch(1 0.0118 29.23);
@@ -134,7 +135,8 @@
 
   --main-red: oklch(0.444 0.177 26.899);
   --secondary-red: oklch(0.33 0.1342 29.23 / 87%);
-  --main-blue: oklch(0.424 0.199 265.638);
+  --muted-red: #a56560;
+  --main-blue: oklch(61.841% 0.16878 252.577);
   --secondary-blue: oklch(0.32 0.14 267 / 87%);
   --card-background: oklch(0.34 0.047 260);
   --gradient-card-background: oklch(0.32 0.047 260);

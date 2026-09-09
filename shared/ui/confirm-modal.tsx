@@ -45,7 +45,9 @@ export function ConfirmModal({
   const body = hasChildren ? (
     children
   ) : description ? (
-    <p className="text-sm leading-relaxed text-muted-foreground">{description}</p>
+    <div className="text-sm leading-relaxed text-muted-foreground">
+      {description}
+    </div>
   ) : null;
 
   return (

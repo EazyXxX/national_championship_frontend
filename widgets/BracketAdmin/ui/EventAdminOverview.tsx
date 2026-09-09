@@ -199,7 +199,7 @@ export default function EventAdminOverview() {
             variant="outline"
             size="sm"
             onClick={() => setIsCancelDialogOpen(true)}
-            className="h-9 w-full gap-1.5 border-red-300 text-red-700 hover:bg-red-50 hover:text-red-800 sm:w-auto dark:border-red-800 dark:text-red-300 dark:hover:bg-red-950/30"
+            className="h-9 w-full gap-1.5 border-[var(--muted-red)] text-[var(--muted-red)] hover:bg-red-50 hover:text-red-800 sm:w-auto dark:text-red-300 dark:hover:bg-red-950/30"
           >
             <Ban className="h-3.5 w-3.5" />
             Отменить соревнование
@@ -221,7 +221,6 @@ export default function EventAdminOverview() {
         title="Начало соревнования"
         description="После начала нельзя будет менять участников и турнирные сетки. Это действие нельзя отменить."
         confirmLabel="Начать соревнование"
-        confirmPendingLabel="Запуск..."
         pending={startingEvent}
         onConfirm={() => void handleStartEvent()}
       />
@@ -232,7 +231,6 @@ export default function EventAdminOverview() {
         title="Завершение соревнования"
         description="Все бои завершены. После завершения соревнование будет помечено как завершенное, и внесение изменений станет недоступно. Это действие нельзя отменить."
         confirmLabel="Завершить соревнование"
-        confirmPendingLabel="Завершение..."
         pending={endingEvent}
         variant="destructive"
         onConfirm={() => void handleEndEvent()}
