@@ -82,8 +82,8 @@ function matActivityRank(mat: MatView): number {
 }
 
 export function buildMatsWithFights(
-  mats: MatDto[] | undefined,
-  fights: FightDto[] | undefined,
+  mats: MatDto[] | null | undefined,
+  fights: FightDto[] | null | undefined,
 ): MatView[] {
   const fightList = fights ?? [];
   const views = (mats ?? []).map((mat) => ({

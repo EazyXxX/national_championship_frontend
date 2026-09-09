@@ -367,13 +367,13 @@ export default function BracketsBoard() {
           />
 
           {list.length > 1 || matOptions.length > 0 ? (
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+            <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between lg:gap-3">
               {list.length > 1 ? (
-                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                <div className="-mx-1 flex min-w-0 gap-1.5 overflow-x-auto px-1 pb-0.5 lg:flex-wrap lg:overflow-visible">
                   <button
                     type="button"
                     onClick={() => setCategoryFilter('all')}
-                    className={chipClass(categoryFilter === 'all')}
+                    className={cn(chipClass(categoryFilter === 'all'), 'shrink-0')}
                   >
                     Все ({list.length})
                   </button>
@@ -384,7 +384,7 @@ export default function BracketsBoard() {
                       onClick={() => setCategoryFilter(c.key)}
                       className={cn(
                         chipClass(categoryFilter === c.key),
-                        'max-w-[14rem] truncate',
+                        'max-w-[14rem] shrink-0 truncate',
                       )}
                       title={c.label}
                     >
@@ -397,14 +397,14 @@ export default function BracketsBoard() {
               )}
 
               {matOptions.length > 0 ? (
-                <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:justify-end">
-                  <span className="text-xs font-medium text-muted-foreground">
+                <div className="-mx-1 flex shrink-0 gap-1.5 overflow-x-auto px-1 pb-0.5 lg:flex-wrap lg:justify-end lg:overflow-visible">
+                  <span className="shrink-0 self-center text-xs font-medium text-muted-foreground">
                     Ковёр
                   </span>
                   <button
                     type="button"
                     onClick={() => setMatFilter('all')}
-                    className={chipClass(matFilter === 'all')}
+                    className={cn(chipClass(matFilter === 'all'), 'shrink-0')}
                   >
                     Все
                   </button>
@@ -413,7 +413,7 @@ export default function BracketsBoard() {
                       key={mat.id}
                       type="button"
                       onClick={() => setMatFilter(mat.id)}
-                      className={chipClass(matFilter === mat.id)}
+                      className={cn(chipClass(matFilter === mat.id), 'shrink-0')}
                     >
                       {mat.name}
                     </button>

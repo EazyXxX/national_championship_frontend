@@ -19,7 +19,6 @@ import {
   AdminSidebarHeader,
   AdminMobileNav,
 } from "@/widgets/AdminSidebar";
-import { PAGE_SHELL_CLASS } from "@/shared/config/layout";
 
 export default function AdminLayout({
   children,
@@ -82,7 +81,7 @@ export default function AdminLayout({
       </div>
 
       <div
-        className={`min-h-dvh bg-gray-50 dark:bg-zinc-900 ${PAGE_SHELL_CLASS}`}
+        className={`min-h-dvh bg-gray-50 dark:bg-zinc-900 mx-auto w-full max-w-7xl px-3 py-5 sm:px-5 sm:py-8 lg:py-10`}
       >
         <div
           className={

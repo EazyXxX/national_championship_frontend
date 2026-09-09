@@ -18,7 +18,11 @@ import { useAuthStore } from "@/shared/lib/auth";
 import { signIn, signUp, resendVerification } from "@/entities/user";
 import { ApiError } from "@/shared/api/http";
 import { cn } from "@/shared/lib/utils";
-import { validateEmail, validatePassword, validateRequiredNamePart } from "@/shared/lib/validation";
+import {
+  validateEmail,
+  validatePassword,
+  validateRequiredNamePart,
+} from "@/shared/lib/validation";
 import {
   formatResendWait,
   useResendCooldown,
@@ -292,7 +296,8 @@ export function AuthForm({
       setErrors(initialErrors);
     } catch (err) {
       const description =
-        err instanceof ApiError && (err.status === 401 || err.message === "Invalid credentials")
+        err instanceof ApiError &&
+        (err.status === 401 || err.message === "Invalid credentials")
           ? "Неверный email или пароль"
           : err instanceof ApiError
             ? err.message
@@ -362,12 +367,18 @@ export function AuthForm({
         setPendingEmail("");
         setErrors(initialErrors);
         const focused = document.activeElement;
-        if (focused instanceof HTMLElement && focused.closest("[data-sheet-scroll]")) {
+        if (
+          focused instanceof HTMLElement &&
+          focused.closest("[data-sheet-scroll]")
+        ) {
           focused.blur();
         }
         resetSheetScroll();
       }}
-      className={cn("w-full min-w-0", fillHeight && "flex h-full min-h-0 flex-col")}
+      className={cn(
+        "w-full min-w-0",
+        fillHeight && "flex h-full min-h-0 flex-col",
+      )}
     >
       <TabsList className="grid h-11 w-full shrink-0 grid-cols-2 bg-muted p-1 sm:h-10">
         <TabsTrigger
@@ -391,7 +402,10 @@ export function AuthForm({
             <div
               ref={scrollPaneRef}
               data-sheet-scroll
-              className={cn(fieldsPaneClass, "flex flex-col justify-center py-4")}
+              className={cn(
+                fieldsPaneClass,
+                "flex flex-col justify-center py-4",
+              )}
             >
               <p>
                 Мы отправили ссылку на{" "}
@@ -410,11 +424,9 @@ export function AuthForm({
               onClick={() => void handleResend()}
               className="h-11 w-full !border-0 shadow-none outline-none ring-0 sm:h-9"
             >
-              {resending
-                ? "Отправляем…"
-                : resendCooling
-                  ? formatResendWait(resendSecondsLeft)
-                  : "Отправить письмо ещё раз"}
+              {resendCooling
+                ? formatResendWait(resendSecondsLeft)
+                : "Отправить письмо ещё раз"}
             </Button>
           </CardFooter>
         </div>
@@ -427,7 +439,11 @@ export function AuthForm({
         >
           <div className={fieldsSlotClass}>
             {signupSizer}
-            <div ref={scrollPaneRef} data-sheet-scroll className={fieldsPaneClass}>
+            <div
+              ref={scrollPaneRef}
+              data-sheet-scroll
+              className={fieldsPaneClass}
+            >
               <AuthFieldsCard
                 tabKey={tab}
                 form={form}
@@ -458,13 +474,7 @@ export function AuthForm({
               disabled={loading}
               className="h-11 w-full !border-0 shadow-none outline-none ring-0 sm:h-9"
             >
-              {isSignUp
-                ? loading
-                  ? "Регистрируем..."
-                  : "Зарегистрироваться"
-                : loading
-                  ? "Входим..."
-                  : "Войти"}
+              {isSignUp ? "Зарегистрироваться" : "Войти"}
             </Button>
           </CardFooter>
         </form>

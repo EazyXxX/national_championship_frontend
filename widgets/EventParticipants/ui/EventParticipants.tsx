@@ -160,74 +160,138 @@ export default function EventParticipants() {
               Не найдено участников по запросу «{searchQuery}»
             </p>
           ) : (
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Участник</TableHead>
-                <TableHead>Организация</TableHead>
-                <TableHead>Оплата</TableHead>
-                <TableHead>Взвешивание</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredRows.map((row) => {
-                const weighed = weighedEmails.has(
-                  row.user.email.trim().toLowerCase(),
-                );
-                const saving = savingPaidId === row.id;
-                return (
-                  <TableRow key={row.id}>
-                    <TableCell>
-                      <div className="font-medium">
-                        {row.user.name || "Без имени"}
+            <>
+              <ul className="space-y-2.5 lg:hidden">
+                {filteredRows.map((row) => {
+                  const weighed = weighedEmails.has(
+                    row.user.email.trim().toLowerCase(),
+                  );
+                  const saving = savingPaidId === row.id;
+                  return (
+                    <li
+                      key={row.id}
+                      className="space-y-2.5 rounded-lg border px-3 py-2.5"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate font-medium">
+                          {row.user.name || "Без имени"}
+                        </p>
+                        {row.user.organization ? (
+                          <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                            {row.user.organization}
+                          </p>
+                        ) : null}
                       </div>
-                      <div className="text-xs text-muted-foreground">
-                        {row.user.email}
-                      </div>
-                    </TableCell>
-                    <TableCell>{row.user.organization || "—"}</TableCell>
-                    <TableCell>
-                      <Select
-                        value={row.isPaid ? "paid" : "unpaid"}
-                        disabled={saving || paymentLocked}
-                        onValueChange={(value) =>
-                          void handleSetPaid(row.id, value === "paid")
-                        }
-                      >
-                        <SelectTrigger
-                          size="sm"
-                          className={
-                            row.isPaid
-                              ? "min-w-[9.5rem] border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
-                              : "min-w-[9.5rem] border-amber-500/30 text-amber-700 dark:text-amber-300"
+                      <div className="flex items-center gap-2">
+                        <Select
+                          value={row.isPaid ? "paid" : "unpaid"}
+                          disabled={saving || paymentLocked}
+                          onValueChange={(value) =>
+                            void handleSetPaid(row.id, value === "paid")
                           }
                         >
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="unpaid">Не оплачено</SelectItem>
-                          <SelectItem value="paid">Оплачено</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </TableCell>
-                    <TableCell>
-                      <span
-                        className={
-                          weighed
-                            ? "text-emerald-600 dark:text-emerald-400"
-                            : "text-muted-foreground"
-                        }
-                      >
-                        {weighed ? "Взвешен" : "Не взвешен"}
-                      </span>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
+                          <SelectTrigger
+                            size="sm"
+                            className={
+                              row.isPaid
+                                ? "min-w-0 flex-1 border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
+                                : "min-w-0 flex-1 border-amber-500/30 text-amber-700 dark:text-amber-300"
+                            }
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="unpaid">Не оплачено</SelectItem>
+                            <SelectItem value="paid">Оплачено</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <span
+                          className={
+                            weighed
+                              ? "shrink-0 text-xs font-medium text-emerald-600 dark:text-emerald-400"
+                              : "shrink-0 text-xs text-muted-foreground"
+                          }
+                        >
+                          {weighed ? "Взвешен" : "Не взвешен"}
+                        </span>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="hidden lg:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Участник</TableHead>
+                      <TableHead>Организация</TableHead>
+                      <TableHead>Оплата</TableHead>
+                      <TableHead>Взвешивание</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredRows.map((row) => {
+                      const weighed = weighedEmails.has(
+                        row.user.email.trim().toLowerCase(),
+                      );
+                      const saving = savingPaidId === row.id;
+                      return (
+                        <TableRow key={row.id}>
+                          <TableCell>
+                            <div className="font-medium">
+                              {row.user.name || "Без имени"}
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              {row.user.email}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            {row.user.organization || "—"}
+                          </TableCell>
+                          <TableCell>
+                            <Select
+                              value={row.isPaid ? "paid" : "unpaid"}
+                              disabled={saving || paymentLocked}
+                              onValueChange={(value) =>
+                                void handleSetPaid(row.id, value === "paid")
+                              }
+                            >
+                              <SelectTrigger
+                                size="sm"
+                                className={
+                                  row.isPaid
+                                    ? "min-w-[9.5rem] border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
+                                    : "min-w-[9.5rem] border-amber-500/30 text-amber-700 dark:text-amber-300"
+                                }
+                              >
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="unpaid">
+                                  Не оплачено
+                                </SelectItem>
+                                <SelectItem value="paid">Оплачено</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </TableCell>
+                          <TableCell>
+                            <span
+                              className={
+                                weighed
+                                  ? "text-emerald-600 dark:text-emerald-400"
+                                  : "text-muted-foreground"
+                              }
+                            >
+                              {weighed ? "Взвешен" : "Не взвешен"}
+                            </span>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            </>
           )}
         </>
       )}

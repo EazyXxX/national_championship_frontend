@@ -242,16 +242,19 @@ export default function AwardsPage() {
                   <Card key={category.bracket.id}>
                     <CardHeader className="py-4">
                       <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex items-center gap-3">
-                          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300">
                             <Trophy className="h-5 w-5" />
                           </div>
-                          <CardTitle className="text-lg">{category.label}</CardTitle>
+                          <CardTitle className="text-lg text-pretty">
+                            {category.label}
+                          </CardTitle>
                         </div>
                         <Button
                           type="button"
                           variant="outline"
                           size="sm"
+                          className="w-full sm:w-auto"
                           disabled={category.documents.length === 0}
                           onClick={() =>
                             setPreview({
@@ -267,100 +270,178 @@ export default function AwardsPage() {
                       </div>
                     </CardHeader>
                     <CardContent className="pb-4 pt-0">
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead className="w-24">Место</TableHead>
-                            <TableHead>Участник</TableHead>
-                            <TableHead>Организация</TableHead>
-                            <TableHead className="w-36 text-right">Грамота</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {category.ranking.map((row) => {
-                            const certificate = category.documents.find(
-                              (d) => d.id === `${row.participant.id}-certificate`,
-                            );
-                            const rowKey = `${category.bracket.id}-${row.participant.id}`;
-                            return (
-                              <TableRow key={row.participant.id}>
-                                <TableCell className={placeTone(row.place)}>
+                      <ul className="space-y-2 lg:hidden">
+                        {category.ranking.map((row) => {
+                          const certificate = category.documents.find(
+                            (d) => d.id === `${row.participant.id}-certificate`,
+                          );
+                          const rowKey = `${category.bracket.id}-${row.participant.id}`;
+                          return (
+                            <li
+                              key={row.participant.id}
+                              className="flex items-center gap-2 rounded-lg border px-3 py-2.5"
+                            >
+                              <div className="min-w-0 flex-1">
+                                <p
+                                  className={`text-sm ${placeTone(row.place)}`}
+                                >
                                   {formatPlaceLabel(
                                     row.place,
                                     tied.get(row.place) ?? 1,
                                   )}
-                                </TableCell>
-                                <TableCell className="font-medium text-gray-900 dark:text-white">
-                                  {athleteDisplayName(row.participant)}
-                                </TableCell>
-                                <TableCell className="text-gray-600 dark:text-gray-400">
-                                  {row.participant.organization || '—'}
-                                </TableCell>
-                                <TableCell className="text-right">
-                                  <div className="inline-flex items-center justify-end gap-1">
-                                    <Tooltip>
-                                      <TooltipTrigger asChild>
-                                        <Button
-                                          type="button"
-                                          variant="outline"
-                                          size="icon"
-                                          className="h-8 w-8"
-                                          disabled={!certificate}
-                                          onClick={() => {
-                                            if (!certificate) return;
-                                            setPreview({
-                                              title: athleteDisplayName(
-                                                row.participant,
-                                              ),
-                                              docs: [certificate],
-                                            });
-                                          }}
-                                        >
-                                          <Eye className="h-4 w-4" />
-                                          <span className="sr-only">
-                                            Посмотреть грамоту
-                                          </span>
-                                        </Button>
-                                      </TooltipTrigger>
-                                      <TooltipContent>
-                                        Посмотреть грамоту
-                                      </TooltipContent>
-                                    </Tooltip>
-                                    <Tooltip>
-                                      <TooltipTrigger asChild>
-                                        <Button
-                                          type="button"
-                                          variant="outline"
-                                          size="icon"
-                                          className="h-8 w-8"
-                                          disabled={
-                                            !certificate || printing === rowKey
-                                          }
-                                          onClick={() => {
-                                            if (certificate) {
-                                              void printDocs(rowKey, [
-                                                certificate,
-                                              ]);
+                                  <span className="ml-2 font-medium text-foreground">
+                                    {athleteDisplayName(row.participant)}
+                                  </span>
+                                </p>
+                                {row.participant.organization ? (
+                                  <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                                    {row.participant.organization}
+                                  </p>
+                                ) : null}
+                              </div>
+                              <div className="flex shrink-0 items-center gap-1">
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="icon"
+                                  className="h-8 w-8"
+                                  disabled={!certificate}
+                                  aria-label="Посмотреть грамоту"
+                                  onClick={() => {
+                                    if (!certificate) return;
+                                    setPreview({
+                                      title: athleteDisplayName(
+                                        row.participant,
+                                      ),
+                                      docs: [certificate],
+                                    });
+                                  }}
+                                >
+                                  <Eye className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="icon"
+                                  className="h-8 w-8"
+                                  disabled={
+                                    !certificate || printing === rowKey
+                                  }
+                                  aria-label="Печатать грамоту"
+                                  onClick={() => {
+                                    if (certificate) {
+                                      void printDocs(rowKey, [certificate]);
+                                    }
+                                  }}
+                                >
+                                  <Printer className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                      <div className="hidden lg:block">
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead className="w-24">Место</TableHead>
+                              <TableHead>Участник</TableHead>
+                              <TableHead>Организация</TableHead>
+                              <TableHead className="w-36 text-right">
+                                Грамота
+                              </TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {category.ranking.map((row) => {
+                              const certificate = category.documents.find(
+                                (d) =>
+                                  d.id ===
+                                  `${row.participant.id}-certificate`,
+                              );
+                              const rowKey = `${category.bracket.id}-${row.participant.id}`;
+                              return (
+                                <TableRow key={row.participant.id}>
+                                  <TableCell className={placeTone(row.place)}>
+                                    {formatPlaceLabel(
+                                      row.place,
+                                      tied.get(row.place) ?? 1,
+                                    )}
+                                  </TableCell>
+                                  <TableCell className="font-medium text-gray-900 dark:text-white">
+                                    {athleteDisplayName(row.participant)}
+                                  </TableCell>
+                                  <TableCell className="text-gray-600 dark:text-gray-400">
+                                    {row.participant.organization || '—'}
+                                  </TableCell>
+                                  <TableCell className="text-right">
+                                    <div className="inline-flex items-center justify-end gap-1">
+                                      <Tooltip>
+                                        <TooltipTrigger asChild>
+                                          <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="icon"
+                                            className="h-8 w-8"
+                                            disabled={!certificate}
+                                            onClick={() => {
+                                              if (!certificate) return;
+                                              setPreview({
+                                                title: athleteDisplayName(
+                                                  row.participant,
+                                                ),
+                                                docs: [certificate],
+                                              });
+                                            }}
+                                          >
+                                            <Eye className="h-4 w-4" />
+                                            <span className="sr-only">
+                                              Посмотреть грамоту
+                                            </span>
+                                          </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                          Посмотреть грамоту
+                                        </TooltipContent>
+                                      </Tooltip>
+                                      <Tooltip>
+                                        <TooltipTrigger asChild>
+                                          <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="icon"
+                                            className="h-8 w-8"
+                                            disabled={
+                                              !certificate ||
+                                              printing === rowKey
                                             }
-                                          }}
-                                        >
-                                          <Printer className="h-4 w-4" />
-                                          <span className="sr-only">
-                                            Печатать грамоту
-                                          </span>
-                                        </Button>
-                                      </TooltipTrigger>
-                                      <TooltipContent>
-                                        Печатать грамоту
-                                      </TooltipContent>
-                                    </Tooltip>
-                                  </div>
-                                </TableCell>
-                              </TableRow>
-                            );
-                          })}
-                        </TableBody>
-                      </Table>
+                                            onClick={() => {
+                                              if (certificate) {
+                                                void printDocs(rowKey, [
+                                                  certificate,
+                                                ]);
+                                              }
+                                            }}
+                                          >
+                                            <Printer className="h-4 w-4" />
+                                            <span className="sr-only">
+                                              Печатать грамоту
+                                            </span>
+                                          </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                          Печатать грамоту
+                                        </TooltipContent>
+                                      </Tooltip>
+                                    </div>
+                                  </TableCell>
+                                </TableRow>
+                              );
+                            })}
+                          </TableBody>
+                        </Table>
+                      </div>
                     </CardContent>
                   </Card>
                 );

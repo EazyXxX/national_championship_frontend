@@ -475,7 +475,7 @@ export default function JudgeFightPage() {
       className={
         isFullscreen
           ? 'fixed inset-0 z-50 flex flex-col overflow-hidden bg-gray-50 dark:bg-zinc-900'
-          : 'flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden bg-gray-50 dark:bg-zinc-900 sm:max-h-[calc(100dvh-3rem)]'
+          : 'flex flex-col overflow-y-auto bg-gray-50 dark:bg-zinc-900 lg:max-h-[calc(100dvh-3rem)] lg:overflow-hidden'
       }
     >
       <header
@@ -598,7 +598,7 @@ export default function JudgeFightPage() {
                       <RotateCcw className="h-3.5 w-3.5 shrink-0" />
                       Отменить результат
                     </Button>
-                    <p className="whitespace-nowrap text-[11px] leading-none text-muted-foreground sm:text-xs">
+                    <p className="max-w-full text-right text-[11px] leading-snug text-muted-foreground sm:whitespace-nowrap sm:text-xs sm:leading-none">
                       Допускается пересмотр зафиксированного результата боя
                     </p>
                   </div>
@@ -688,7 +688,7 @@ export default function JudgeFightPage() {
                   {!isFightRunning && !isFightPaused ? (
                     <div className="mb-1 flex min-h-[1rem] items-center justify-end sm:mb-1.5 sm:min-h-[1.125rem]">
                       {startBlockedReason ? (
-                        <p className="whitespace-nowrap text-right text-[11px] leading-none text-muted-foreground sm:text-xs">
+                        <p className="max-w-full text-right text-[11px] leading-snug text-muted-foreground sm:whitespace-nowrap sm:text-xs sm:leading-none">
                           {startBlockedReason}
                         </p>
                       ) : null}
@@ -743,8 +743,8 @@ export default function JudgeFightPage() {
         </div>
       </header>
 
-      <div className="min-h-0 flex-1 overflow-hidden px-4 pb-3 pt-4 sm:px-5 sm:pt-5">
-        <div className="mx-auto grid h-full max-w-[90rem] grid-cols-1 gap-3 lg:grid-cols-[1fr_auto_1fr] lg:items-stretch">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-3 pt-4 sm:px-5 sm:pt-5 lg:overflow-hidden">
+        <div className="mx-auto grid max-w-[90rem] grid-cols-1 gap-3 lg:h-full lg:grid-cols-[1fr_auto_1fr] lg:items-stretch">
           <FighterCard
             participant={fight.participant1}
             side="left"

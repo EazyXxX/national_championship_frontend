@@ -301,7 +301,8 @@ export function FighterCard({
                 onClick={onDisqualification}
                 title="Дисквалификация"
               >
-                Дисквалификация
+                <span className="sm:hidden">ДСК</span>
+                <span className="hidden sm:inline">Дисквалификация</span>
               </Button>
             </div>
           </div>

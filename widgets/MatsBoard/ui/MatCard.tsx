@@ -160,7 +160,7 @@ function MatchupLine({ fight }: { fight: FightDto }) {
   }
 
   return (
-    <span className="min-w-0 truncate text-sm" title={matchupTitle(fight)}>
+    <span className="min-w-0 text-sm sm:truncate" title={matchupTitle(fight)}>
       <span className={nameClass(fight.participant1)}>
         {fighterCompact(fight.participant1)}
       </span>
@@ -198,12 +198,12 @@ function FightRow({
   return (
     <div
       className={cn(
-        'flex items-center gap-2 px-2.5 py-2',
+        'flex flex-col gap-2 px-2.5 py-2 sm:flex-row sm:items-center sm:gap-2',
         locked && mode === 'upcoming' && 'opacity-80',
       )}
     >
       <MatchupLine fight={fight} />
-      <div className="ml-auto flex shrink-0 items-center gap-1.5">
+      <div className="flex shrink-0 items-center gap-1.5 sm:ml-auto">
         {mode === 'finished' && !bye ? <CompactScore fight={fight} /> : null}
         {!bye && mode === 'finished' ? (
           <Button
@@ -353,19 +353,34 @@ export function MatCard({
   return (
     <Card className="flex h-full flex-col gap-0 py-0">
       <div className="space-y-2 border-b px-3 py-2.5">
-        <div className="flex items-center gap-2">
-          <h2
-            className="min-w-0 flex-1 truncate text-lg font-bold tracking-tight text-foreground"
-            title={mat.name}
-          >
-            {mat.name}
-          </h2>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <h2
+              className="min-w-0 flex-1 truncate text-lg font-bold tracking-tight text-foreground"
+              title={mat.name}
+            >
+              {mat.name}
+            </h2>
+            {canManage ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-8 shrink-0 gap-1.5 px-2.5 text-xs sm:hidden"
+                onClick={() => onAssignJudges(mat.id)}
+                aria-label="Назначить судей"
+                title="Назначить судей"
+              >
+                <Users className="h-3.5 w-3.5" />
+              </Button>
+            ) : null}
+          </div>
           {canManage ? (
             <Button
               type="button"
               variant="outline"
               size="sm"
-              className="h-8 shrink-0 gap-1.5 px-2.5 text-xs"
+              className="hidden h-8 shrink-0 gap-1.5 px-2.5 text-xs sm:inline-flex"
               onClick={() => onAssignJudges(mat.id)}
             >
               <Users className="h-3.5 w-3.5" />

@@ -280,7 +280,7 @@ export default function ManagementPage() {
             </p>
           ) : (
             <>
-              <ul className="space-y-3 md:hidden">
+              <ul className="space-y-3 lg:hidden">
                 {mats.map((mat) => (
                   <li
                     key={mat.id}
@@ -318,7 +318,7 @@ export default function ManagementPage() {
                   </li>
                 ))}
               </ul>
-              <div className="hidden md:block">
+              <div className="hidden lg:block">
                 <Table>
                   <TableHeader>
                     <TableRow>

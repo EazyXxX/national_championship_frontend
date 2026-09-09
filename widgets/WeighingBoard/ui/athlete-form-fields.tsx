@@ -39,7 +39,7 @@ export function AthleteFormFields({
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <div className="min-w-0">
           <Label htmlFor={`${idPrefix}LastName`} className="mb-1" required invalid={Boolean(errors.lastName)}>
             Фамилия
@@ -87,7 +87,7 @@ export function AthleteFormFields({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <div className="min-w-0">
           <Label className="mb-1" required invalid={Boolean(errors.dateOfBirth)}>
             Дата рождения
@@ -141,7 +141,7 @@ export function AthleteFormFields({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <div className="min-w-0">
           <Label htmlFor={`${idPrefix}Discipline`} className="mb-1" required invalid={Boolean(errors.disciplineName)}>
             Дисциплина
@@ -167,7 +167,7 @@ export function AthleteFormFields({
           </Select>
           <FieldError>{errors.disciplineName}</FieldError>
         </div>
-        <div className="min-w-0 sm:col-span-2">
+        <div className="min-w-0 md:col-span-2">
           <Label htmlFor={`${idPrefix}Organization`} className="mb-1">
             Организация
           </Label>

@@ -52,7 +52,7 @@ export default function WeighingBoard() {
         </p>
       ) : null}
 
-      <div className="mb-6 flex max-w-5xl flex-wrap items-center justify-between gap-3">
+      <div className="mb-6 flex max-w-5xl flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <p className="text-sm text-muted-foreground">
           {m.allWeighed ? (
             m.totalWeighed > m.totalEventRegistrations ? (
@@ -80,7 +80,7 @@ export default function WeighingBoard() {
             size="sm"
             onClick={() => m.setIsRevokeWeighingOpen(true)}
             disabled={m.setupLocked}
-            className="border-amber-500/40 text-amber-700 hover:bg-amber-500/10 dark:text-amber-300"
+            className="w-full border-amber-500/40 text-amber-700 hover:bg-amber-500/10 sm:w-auto dark:text-amber-300"
           >
             <Undo2 className="mr-1.5 h-4 w-4" />
             Отменить подтверждение
@@ -91,7 +91,7 @@ export default function WeighingBoard() {
             size="sm"
             onClick={() => m.setIsConfirmWeighingOpen(true)}
             disabled={m.allWeighed || m.setupLocked}
-            className="bg-emerald-600 text-white hover:bg-emerald-700"
+            className="w-full bg-emerald-600 text-white hover:bg-emerald-700 sm:w-auto"
             title={
               m.setupLocked
                 ? "Сетки уже сформированы"
@@ -142,8 +142,10 @@ export default function WeighingBoard() {
 
       <Card className="mt-8 w-full max-w-5xl">
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle>Зарегистрированные спортсмены</CardTitle>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle className="text-lg sm:text-xl">
+              Зарегистрированные спортсмены
+            </CardTitle>
             {m.displayedAllRegistrations.length > 0 && (
               <span className="text-sm text-gray-500">
                 {m.filteredAllRegistrationsCount} из {m.totalEventRegistrations}
@@ -183,8 +185,10 @@ export default function WeighingBoard() {
 
       <Card className="mt-8 w-full max-w-5xl">
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle>Взвешенные спортсмены</CardTitle>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle className="text-lg sm:text-xl">
+              Взвешенные спортсмены
+            </CardTitle>
             {m.filteredRegistrationsCount > 0 && (
               <span className="text-sm text-gray-500">
                 {m.filteredRegistrationsCount} из {m.totalWeighed}
@@ -233,11 +237,12 @@ export default function WeighingBoard() {
         description="Измените данные спортсмена и переопределите весовую категорию при необходимости"
         contentClassName="max-w-[calc(100%-2rem)] sm:max-w-5xl sm:max-h-none!"
         footer={
-          <div className="flex w-full flex-row justify-end gap-2">
+          <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button
               variant="destructive"
               onClick={() => m.setShowDeleteConfirm(true)}
               disabled={m.formLocked || m.deletingRegistration}
+              className="w-full sm:w-auto"
             >
               <Trash2 className="h-4 w-4" />
               {m.deletingRegistration ? "Удаление..." : "Удалить"}
@@ -250,6 +255,7 @@ export default function WeighingBoard() {
                 !m.isEditDirty ||
                 m.updatingParticipant
               }
+              className="w-full sm:w-auto"
             >
               {m.updatingParticipant ? "Сохранение..." : "Сохранить"}
             </Button>

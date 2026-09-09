@@ -204,19 +204,22 @@ export default function FightsBoard() {
         <StatCard label="Завершены" value={stats.completed} />
       </div>
 
-      <div className="mb-3 flex flex-wrap items-center gap-1.5">
-        {STATUS_FILTERS.map((filter) => (
-          <Button
-            key={filter.value}
-            type="button"
-            size="sm"
-            variant={statusFilter === filter.value ? "default" : "outline"}
-            onClick={() => setStatusFilter(filter.value)}
-          >
-            {filter.label}
-          </Button>
-        ))}
-        <div className="ml-auto">
+      <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 sm:flex-wrap sm:overflow-visible">
+          {STATUS_FILTERS.map((filter) => (
+            <Button
+              key={filter.value}
+              type="button"
+              size="sm"
+              variant={statusFilter === filter.value ? "default" : "outline"}
+              onClick={() => setStatusFilter(filter.value)}
+              className="shrink-0"
+            >
+              {filter.label}
+            </Button>
+          ))}
+        </div>
+        <div className="sm:ml-auto">
           <DisplaySettings
             prefs={prefs}
             onGroupByChange={setGroupBy}
@@ -235,41 +238,11 @@ export default function FightsBoard() {
           </CardContent>
         </Card>
       ) : (
-        <Table>
-          <TableHeader className="sticky top-0 z-10 bg-background">
-            <TableRow>
-              {columns.round && (
-                <TableHead className="w-24">Раунд</TableHead>
-              )}
-              {columns.mat && (
-                <TableHead className="w-28">Ковёр</TableHead>
-              )}
-              {columns.category && (
-                <TableHead className="min-w-[10rem]">Категория</TableHead>
-              )}
-              <TableHead>Бой</TableHead>
-              {columns.score && (
-                <TableHead className="w-20 text-center">Счёт</TableHead>
-              )}
-              {columns.outcome && (
-                <TableHead className="w-36">Результат</TableHead>
-              )}
-              {columns.reason && (
-                <TableHead className="min-w-[8rem]">Основание</TableHead>
-              )}
-              {columns.judge && (
-                <TableHead className="w-36">Судья</TableHead>
-              )}
-              {columns.status && (
-                <TableHead className="w-36">Статус</TableHead>
-              )}
-              <TableHead className="w-28 text-right"> </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+        <>
+          <div className="space-y-2 lg:hidden">
             {prefs.groupBy === "none"
               ? rows.map((fight) => (
-                  <FightRow
+                  <FightMobileCard
                     key={fight.id}
                     fight={fight}
                     eventId={eventId}
@@ -278,18 +251,73 @@ export default function FightsBoard() {
                   />
                 ))
               : groups.map((group) => (
-                  <GroupSection
+                  <GroupMobileSection
                     key={group.key}
                     group={group}
-                    level="primary"
                     eventId={eventId}
                     canOpenDesk={canOpenDesk}
                     columns={columns}
-                    colSpan={colSpan}
                   />
                 ))}
-          </TableBody>
-        </Table>
+          </div>
+          <div className="hidden lg:block">
+            <Table>
+              <TableHeader className="sticky top-0 z-10 bg-background">
+                <TableRow>
+                  {columns.round && (
+                    <TableHead className="w-24">Раунд</TableHead>
+                  )}
+                  {columns.mat && (
+                    <TableHead className="w-28">Ковёр</TableHead>
+                  )}
+                  {columns.category && (
+                    <TableHead className="min-w-[10rem]">Категория</TableHead>
+                  )}
+                  <TableHead>Бой</TableHead>
+                  {columns.score && (
+                    <TableHead className="w-20 text-center">Счёт</TableHead>
+                  )}
+                  {columns.outcome && (
+                    <TableHead className="w-36">Результат</TableHead>
+                  )}
+                  {columns.reason && (
+                    <TableHead className="min-w-[8rem]">Основание</TableHead>
+                  )}
+                  {columns.judge && (
+                    <TableHead className="w-36">Судья</TableHead>
+                  )}
+                  {columns.status && (
+                    <TableHead className="w-36">Статус</TableHead>
+                  )}
+                  <TableHead className="w-28 text-right"> </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {prefs.groupBy === "none"
+                  ? rows.map((fight) => (
+                      <FightRow
+                        key={fight.id}
+                        fight={fight}
+                        eventId={eventId}
+                        canOpenDesk={canOpenDesk}
+                        columns={columns}
+                      />
+                    ))
+                  : groups.map((group) => (
+                      <GroupSection
+                        key={group.key}
+                        group={group}
+                        level="primary"
+                        eventId={eventId}
+                        canOpenDesk={canOpenDesk}
+                        columns={columns}
+                        colSpan={colSpan}
+                      />
+                    ))}
+              </TableBody>
+            </Table>
+          </div>
+        </>
       )}
     </div>
   );
@@ -406,6 +434,201 @@ function GroupSection({
               />
             ))}
     </>
+  );
+}
+
+function GroupMobileSection({
+  group,
+  eventId,
+  canOpenDesk,
+  columns,
+}: {
+  group: FightGroupNode;
+  eventId: string;
+  canOpenDesk: boolean;
+  columns: FightsColumnVisibility;
+}) {
+  const [collapsed, setCollapsed] = useState(false);
+  const liveCount = group.fights.filter((f) => f.status === "IN_PROGRESS").length;
+  const children = group.children;
+
+  return (
+    <div className="space-y-2">
+      <button
+        type="button"
+        className="flex w-full items-center gap-2 rounded-lg border bg-muted/60 px-3 py-2.5 text-left"
+        onClick={() => setCollapsed((v) => !v)}
+        aria-expanded={!collapsed}
+      >
+        <svg
+          viewBox="0 0 24 24"
+          className={cn(
+            "h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform",
+            collapsed && "-rotate-90",
+          )}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2.5}
+        >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+        <span className="min-w-0 flex-1 truncate text-sm font-semibold">
+          {group.title}
+        </span>
+        {liveCount > 0 ? (
+          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
+            идёт: {liveCount}
+          </span>
+        ) : null}
+        <span className="text-xs text-muted-foreground">
+          боёв: {group.fights.length}
+        </span>
+      </button>
+      {collapsed
+        ? null
+        : children && children.length > 0
+          ? children.map((child) => (
+              <div key={child.key} className="space-y-2 pl-1">
+                <p className="px-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  {child.title}
+                </p>
+                {child.fights.map((fight) => (
+                  <FightMobileCard
+                    key={fight.id}
+                    fight={fight}
+                    eventId={eventId}
+                    canOpenDesk={canOpenDesk}
+                    columns={columns}
+                  />
+                ))}
+              </div>
+            ))
+          : group.fights.map((fight) => (
+              <FightMobileCard
+                key={fight.id}
+                fight={fight}
+                eventId={eventId}
+                canOpenDesk={canOpenDesk}
+                columns={columns}
+              />
+            ))}
+    </div>
+  );
+}
+
+/** Card layout for phones/tablets — desktop keeps the dense table. */
+function FightMobileCard({
+  fight,
+  eventId,
+  canOpenDesk,
+  columns,
+}: {
+  fight: FightDto;
+  eventId: string;
+  canOpenDesk: boolean;
+  columns: FightsColumnVisibility;
+}) {
+  const started = hasStarted(fight);
+  const winnerId = fight.winner?.id;
+  const isLive = fight.status === "IN_PROGRESS";
+  const isBye = fight.isBye && (!fight.participant1 || !fight.participant2);
+  const hasParticipants = Boolean(fight.participant1 && fight.participant2);
+  const canFight = canOpenDesk && hasParticipants;
+  const isCompleted = fight.status === "COMPLETED";
+  const outcome = isCompleted ? getFightOutcomeDetails(fight) : null;
+
+  const nameClass = (participant: FightDto["participant1"]) =>
+    cn(
+      "font-medium leading-snug",
+      started &&
+        (winnerId === participant?.id
+          ? "font-semibold text-emerald-700 dark:text-emerald-300"
+          : winnerId
+            ? "text-muted-foreground"
+            : "text-foreground"),
+    );
+
+  // Mobile: только раунд + ковёр/категория если они не в заголовке группы.
+  const meta: string[] = [];
+  if (columns.round) {
+    meta.push(fight.isFinal ? "Финал" : `Р${fight.round}`);
+  }
+  if (columns.mat) meta.push(matShortLabel(fight));
+  if (columns.category) meta.push(categoryLabel(fight));
+
+  return (
+    <Card
+      className={cn(
+        "gap-0 py-0",
+        isLive && "border-emerald-500/40 bg-emerald-50/60 dark:bg-emerald-900/10",
+        fight.isFinal && !isLive && "border-amber-500/30 bg-amber-50/40 dark:bg-amber-900/5",
+      )}
+    >
+      <CardContent className="space-y-2.5 px-3 py-3">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0 flex-1 space-y-1">
+            {meta.length > 0 ? (
+              <p className="truncate text-xs text-muted-foreground">
+                {meta.join(" · ")}
+              </p>
+            ) : null}
+            <div className="space-y-0.5 text-sm">
+              <p className={nameClass(fight.participant1)}>
+                {fighterShortName(fight.participant1)}
+              </p>
+              {isBye ? (
+                <p className="text-xs italic text-muted-foreground">
+                  Автопроход
+                </p>
+              ) : (
+                <p className={nameClass(fight.participant2)}>
+                  {fighterShortName(fight.participant2)}
+                </p>
+              )}
+            </div>
+          </div>
+          <div className="flex shrink-0 flex-col items-end gap-1.5">
+            {columns.status ? (
+              <span
+                className={cn(
+                  "inline-flex items-center justify-center whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium text-white",
+                  getFightStatusColor(fight.status),
+                )}
+              >
+                {getFightStatusLabel(fight.status)}
+              </span>
+            ) : null}
+            {started ? (
+              <span className="text-sm font-semibold tabular-nums">
+                {fight.participant1Score ?? 0}:{fight.participant2Score ?? 0}
+              </span>
+            ) : null}
+          </div>
+        </div>
+
+        {isCompleted && outcome?.method ? (
+          <p className="truncate text-xs text-muted-foreground">
+            {outcome.method}
+          </p>
+        ) : null}
+
+        {canFight ? (
+          isCompleted ? (
+            <Button asChild size="sm" variant="ghost" className="h-8 w-full text-muted-foreground">
+              <Link href={`/admin/${eventId}/fights/${fight.id}`}>
+                Просмотр
+              </Link>
+            </Button>
+          ) : (
+            <Button asChild size="sm" variant="outline" className="h-8 w-full">
+              <Link href={`/admin/${eventId}/fights/${fight.id}`}>
+                Открыть
+              </Link>
+            </Button>
+          )
+        ) : null}
+      </CardContent>
+    </Card>
   );
 }
 
