@@ -166,7 +166,6 @@ export async function printBracket(opts: PrintBracketOptions): Promise<void> {
           { className: 'bracket-print-body' },
           createElement(BracketVisualization, {
             bracket: opts.bracket,
-            compact: true,
           }),
         ),
       ),

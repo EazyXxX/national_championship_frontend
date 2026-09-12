@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -22,6 +22,7 @@ import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { ApiError } from '@/shared/api/http';
 import { getQueryClient, queryKeys } from '@/shared/lib/query';
 import { Loader } from '@/shared/ui/loader';
+import { StatGrid } from '@/shared/ui/stat-card';
 import { buildStages } from '../lib/stages';
 import {
   StageChecklist,
@@ -105,6 +106,27 @@ export default function EventAdminOverview() {
     weighingConfirmed: eventData?.weighingConfirmed ?? false,
   });
 
+  // Сводная статистика соревнования для экрана «Этапы».
+  const summary = (() => {
+    const bracketList = brackets || [];
+    const readyFights = (fights || []).filter(
+      (f) => !(f.isBye && (!f.participant1 || !f.participant2)),
+    );
+    const completed = readyFights.filter((f) => f.status === 'COMPLETED').length;
+    const live = readyFights.filter(
+      (f) => f.status === 'IN_PROGRESS' || f.status === 'PAUSED',
+    ).length;
+    return {
+      brackets: bracketList.length,
+      mats: (mats || []).length,
+      registrations: totalRegistrations,
+      weighed: weighedCount,
+      fights: readyFights.length,
+      completed,
+      live,
+    };
+  })();
+
   const handleStartEvent = async () => {
     setStartingEvent(true);
     try {
@@ -172,6 +194,25 @@ export default function EventAdminOverview() {
           <FinishedEventNotice />
         </div>
       ) : null}
+
+      <StatGrid
+        className="mb-6"
+        items={[
+          { label: 'Сеток', value: summary.brackets },
+          { label: 'Ковров', value: summary.mats },
+          {
+            label: 'Взвешено / заявлено',
+            value: summary.weighed,
+            of: summary.registrations,
+          },
+          {
+            label: 'Боёв пройдено',
+            value: summary.completed,
+            of: summary.fights,
+          },
+          { label: 'Идут сейчас', value: summary.live, tone: 'live' },
+        ]}
+      />
 
       <StageChecklist
         stages={stages}

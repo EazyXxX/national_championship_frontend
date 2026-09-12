@@ -182,7 +182,7 @@ export function StageChecklist({
                 className={cn(
                   "flex h-full w-full flex-col rounded-lg border p-4 shadow-sm transition-colors",
                   stage.isCurrent
-                    ? "border-2 border-blue-500 bg-blue-500/[0.08] ring-2 ring-blue-500 hover:border-blue-400 hover:bg-blue-500/[0.14] dark:border-blue-400 dark:bg-blue-500/[0.1] dark:ring-blue-400 dark:hover:border-blue-300 dark:hover:bg-blue-500/[0.18]"
+                    ? "border-blue-500/60 bg-blue-500/[0.07] shadow-md hover:border-blue-500/80 hover:bg-blue-500/[0.1] dark:border-blue-400/60 dark:bg-blue-500/[0.09] dark:hover:border-blue-400/80 dark:hover:bg-blue-500/[0.13]"
                     : isLocked
                       ? "border-border/60 bg-card opacity-70 dark:bg-zinc-800"
                       : cn(

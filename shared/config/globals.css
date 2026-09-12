@@ -154,6 +154,12 @@
     @apply bg-background text-foreground;
     min-height: 100svh;
   }
+  /* Нативный фуллскрин: UA-подложка ::backdrop непрозрачно-чёрная и мигает
+     при входе/выходе из FS и при повороте устройства. Красим её в фон
+     приложения, чтобы переходы были незаметны. */
+  :fullscreen::backdrop {
+    background: var(--background);
+  }
 }
 
 @layer utilities {
@@ -161,6 +167,28 @@
     .grid-cols-5-xl2 {
       grid-template-columns: repeat(5, minmax(0, 1fr));
     }
+  }
+}
+
+/* Кнопки «Начать соревнование»/«Сформировать сетки» в шапке видны только на
+   широких (планшеты, десктоп).
+   Телефон в альбомной ориентации широкий, но низкий — остаётся в шапке, а на узких телефонах в портретной ориентации — в нижней
+   раскладке: кнопки под описанием. */
+.brackets-actions-header {
+  display: none;
+}
+
+.brackets-actions-under {
+  display: flex;
+}
+
+@media (min-width: 500px) {
+  .brackets-actions-header {
+    display: flex;
+  }
+
+  .brackets-actions-under {
+    display: none;
   }
 }
 

@@ -62,4 +62,5 @@ export {
 export type { FightOutcomeDetails } from "./lib/fightOutcome";
 export type { RankedAthlete } from "./lib/ranking";
 export { BracketVisualization } from "./ui/BracketVisualization";
+export { MobileBracket } from "./ui/MobileBracket";
 export { JudgeNameBadge, JudgeSelectChips, JUDGE_SELECT_MODAL_CLASS } from "./ui/JudgeChips";
