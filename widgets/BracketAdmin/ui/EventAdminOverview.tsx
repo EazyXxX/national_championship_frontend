@@ -22,7 +22,7 @@ import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { ApiError } from '@/shared/api/http';
 import { getQueryClient, queryKeys } from '@/shared/lib/query';
 import { Loader } from '@/shared/ui/loader';
-import { StatGrid } from '@/shared/ui/stat-card';
+import { ProgressIndicator } from '@/shared/ui/progress-indicator';
 import { buildStages } from '../lib/stages';
 import {
   StageChecklist,
@@ -195,24 +195,29 @@ export default function EventAdminOverview() {
         </div>
       ) : null}
 
-      <StatGrid
-        className="mb-6"
-        items={[
-          { label: 'Сеток', value: summary.brackets },
-          { label: 'Ковров', value: summary.mats },
-          {
-            label: 'Взвешено / заявлено',
-            value: summary.weighed,
-            of: summary.registrations,
-          },
-          {
-            label: 'Боёв пройдено',
-            value: summary.completed,
-            of: summary.fights,
-          },
-          { label: 'Идут сейчас', value: summary.live, tone: 'live' },
-        ]}
-      />
+      {/* Компактный ориентир по прогрессу; подробности — на странице «Статистика». */}
+      <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border bg-card px-3 py-2.5 text-sm shadow-sm">
+        <span className="text-muted-foreground">
+          Сеток: <span className="font-semibold text-foreground">{summary.brackets}</span>
+        </span>
+        <span className="text-muted-foreground">
+          Ковров: <span className="font-semibold text-foreground">{summary.mats}</span>
+        </span>
+        <span className="text-muted-foreground">
+          Взвешено:{' '}
+          <span className="font-semibold text-foreground">
+            {summary.weighed}/{summary.registrations}
+          </span>
+        </span>
+        <div className="min-w-[11rem] flex-1">
+          <ProgressIndicator
+            completed={summary.completed}
+            total={summary.fights}
+            live={summary.live}
+            href={`/admin/${eventId}/stats`}
+          />
+        </div>
+      </div>
 
       <StageChecklist
         stages={stages}

@@ -13,6 +13,7 @@ import {
   Swords,
   Trophy,
   Users,
+  BarChart3,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
@@ -59,6 +60,12 @@ export function useAdminNav(): AdminNavItem[] {
 
   return [
     { name: "Этапы", href: `/admin/${eventId}`, match: "exact", icon: Calendar },
+    {
+      name: "Статистика",
+      href: `/admin/${eventId}/stats`,
+      match: "prefix",
+      icon: BarChart3,
+    },
     {
       name: "Турнирные сетки",
       href: `/admin/${eventId}/brackets`,

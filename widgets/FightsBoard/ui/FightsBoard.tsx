@@ -19,7 +19,7 @@ import { Loader } from "@/shared/ui/loader";
 import { BackToStagesLink } from "@/features/back-to-stages";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent } from "@/shared/ui/card";
-import { StatGrid } from "@/shared/ui/stat-card";
+import { ProgressIndicator } from "@/shared/ui/progress-indicator";
 import {
   Table,
   TableBody,
@@ -196,16 +196,33 @@ export default function FightsBoard() {
           .
         </p>
       </div>
-      <StatGrid
-        className="mb-4"
-        items={[
-          { label: "Всего", value: stats.total },
-          { label: "Идут", value: stats.live, tone: "live" },
-          { label: "На паузе", value: stats.paused },
-          { label: "Запланированы", value: stats.scheduled },
-          { label: "Завершены", value: stats.completed, tone: "success" },
-        ]}
-      />
+      {/* Компактный ориентир: подробная статистика — на странице «Статистика». */}
+      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border bg-card px-3 py-2.5 text-sm shadow-sm">
+        <span className="text-muted-foreground">
+          Всего: <span className="font-semibold text-foreground">{stats.total}</span>
+        </span>
+        <span className="text-muted-foreground">
+          Идут:{' '}
+          <span className="font-semibold text-sky-700 dark:text-sky-300">
+            {stats.live}
+          </span>
+        </span>
+        <span className="text-muted-foreground">
+          На паузе:{' '}
+          <span className="font-semibold text-foreground">{stats.paused}</span>
+        </span>
+        <span className="text-muted-foreground">
+          Запланированы:{' '}
+          <span className="font-semibold text-foreground">{stats.scheduled}</span>
+        </span>
+        <div className="min-w-[11rem] flex-1">
+          <ProgressIndicator
+            completed={stats.completed}
+            total={stats.total}
+            href={`/admin/${eventId}/stats`}
+          />
+        </div>
+      </div>
       <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
         <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 sm:flex-wrap sm:overflow-visible">
           {STATUS_FILTERS.map((filter) => (

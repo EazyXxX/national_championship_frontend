@@ -33,7 +33,7 @@ import { isPlatformAdmin, useMe } from "@/entities/user";
 import { ApiError } from "@/shared/api/http";
 import { cn } from "@/shared/lib/utils";
 import { Loader } from "@/shared/ui/loader";
-import { StatGrid } from "@/shared/ui/stat-card";
+import { ProgressIndicator } from "@/shared/ui/progress-indicator";
 import { bracketCheckItems } from "../lib/stages";
 import { printBracket } from "../lib/printBracket";
 import { BracketFullscreen } from "./BracketFullscreen";
@@ -481,40 +481,15 @@ export default function BracketsBoard() {
         </p>
       ) : null}
 
-      {/* Сводка по всему соревнованию (общая статистика) — компактная
-          карточка, полезна на телефоне: сразу виден масштаб турнира
-          и степень его завершённости, без открытия каждой сетки. */}
+      {/* Компактный индикатор прогресса на телефоне: полная статистика —
+          на отдельной странице «Статистика», здесь только ориентир. */}
       {isMobile && list.length > 0 ? (
-        <div className="mb-3 rounded-lg border bg-card p-3 shadow-sm">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-semibold">Статистика соревнования</span>
-            <span className="tabular-nums text-sm font-semibold text-[var(--main-red)]">
-              {competitionStats.percent}%
-            </span>
-          </div>
-          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-muted">
-            <span
-              className="block h-full rounded-full bg-emerald-500 transition-[width]"
-              style={{ width: `${competitionStats.percent}%` }}
-            />
-          </div>
-          <StatGrid
-            className="mt-3"
-            items={[
-              { label: "Категорий", value: list.length },
-              {
-                label: "Боёв пройдено",
-                value: competitionStats.completed,
-                of: competitionStats.total,
-              },
-              { label: "Идут сейчас", value: competitionStats.live, tone: "live" },
-              {
-                label: "Завершено сеток",
-                value: competitionStats.finishedBrackets,
-                of: list.length,
-                tone: "success",
-              },
-            ]}
+        <div className="mb-3">
+          <ProgressIndicator
+            completed={competitionStats.completed}
+            total={competitionStats.total}
+            live={competitionStats.live}
+            href={`/admin/${eventId}/stats`}
           />
         </div>
       ) : null}
