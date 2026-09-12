@@ -6,7 +6,7 @@
                     "dev":  "next dev -p 4001 --turbopack",
                     "build":  "next build",
                     "start":  "next start",
-                    "lint":  "next lint",
+                    "lint":  "eslint .",
                     "prod":  "npm run build \u0026\u0026 pm2 start npm -- start"
                 },
     "dependencies":  {

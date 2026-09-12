@@ -19,6 +19,19 @@ const fsdPublicApi = {
 };
 
 const eslintConfig = [
+  // Игнорируем всё, что не является исходниками проекта: сборка, зависимости,
+  // рабочие копии (git worktrees в .kilo) и прочий мусор — иначе ESLint CLI
+  // обходит чужие файлы и заваливает вывод ошибками.
+  {
+    ignores: [
+      "**/node_modules/**",
+      ".next/**",
+      "out/**",
+      "build/**",
+      ".kilo/**",
+      "next-env.d.ts",
+    ],
+  },
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   {
     files: ["app/**/*.{ts,tsx}"],
@@ -83,6 +96,16 @@ const eslintConfig = [
   },
   {
     rules: {
+      // Параметры/переменные с префиксом `_` — намеренно неиспользуемые
+      // (сохранение сигнатуры, деструктуризация с отбрасыванием).
+      "@typescript-eslint/no-unused-vars": [
+        "warn",
+        {
+          "argsIgnorePattern": "^_",
+          "varsIgnorePattern": "^_",
+          "caughtErrorsIgnorePattern": "^_",
+        },
+      ],
       "no-tabs": "error",
       "no-mixed-spaces-and-tabs": "error",
       "no-trailing-spaces": "error",

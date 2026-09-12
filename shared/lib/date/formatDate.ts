@@ -7,7 +7,7 @@ type DateFormatOptions = {
 
 export const formatDate = (dateString: string, options: DateFormatOptions = {}) => {
   const date = new Date(dateString);
-  
+
   if (isNaN(date.getTime())) {
     return dateString;
   }
@@ -21,7 +21,7 @@ export const formatDate = (dateString: string, options: DateFormatOptions = {}) 
   const formatOptions = { ...defaultOptions, ...options };
 
   return new Intl.DateTimeFormat('ru-RU', formatOptions).format(date);
-}; 
+};
 
 export const formatDateTimeRu = (dateString: string) => {
   const date = new Date(dateString);
@@ -31,4 +31,4 @@ export const formatDateTimeRu = (dateString: string) => {
   const datePart = date.toLocaleDateString('ru-RU');
   const timePart = date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
   return { date: datePart, time: timePart };
-}; 
+};
