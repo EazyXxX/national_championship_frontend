@@ -5,9 +5,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { notify } from "@/shared/ui/notify";
 import { Button } from "@/shared/ui/button";
 import { BackToStagesLink } from "@/features/back-to-stages";
+import { StatsLink } from "@/features/stats-link";
 import { SearchInput } from "@/shared/ui/search-input";
-import { Card, CardContent } from "@/shared/ui/card";
-import { BracketVisualization } from "@/entities/bracket";
 import { ConfirmModal } from "@/shared/ui/confirm-modal";
 import {
   AlertCircle,
@@ -16,15 +15,14 @@ import {
   LayoutGrid,
   Loader2,
   Lock,
-  Maximize2,
-  Printer,
-  Trophy,
 } from "lucide-react";
 import { useAsyncResource } from "@/shared/hooks/useAsyncResource";
 import {
   generateBrackets,
   getBracketsByEvent,
   useMatsByEvent,
+  bracketProgress,
+  competitionStatsFromBrackets,
   type BracketDto,
 } from "@/entities/bracket";
 import { startEvent, useEvent, useEventRegistrations } from "@/entities/event";
@@ -33,27 +31,17 @@ import { isPlatformAdmin, useMe } from "@/entities/user";
 import { ApiError } from "@/shared/api/http";
 import { cn } from "@/shared/lib/utils";
 import { Loader } from "@/shared/ui/loader";
-import { ProgressIndicator } from "@/shared/ui/progress-indicator";
 import { bracketCheckItems } from "../lib/stages";
 import { printBracket } from "../lib/printBracket";
+import {
+  buildCategoryOptions,
+  collectMatOptions,
+  filterBrackets,
+  hasMultipleDisciplines,
+} from "../lib/bracket-view";
 import { BracketFullscreen } from "./BracketFullscreen";
 import { BracketOverview } from "./BracketOverview";
-
-function genderShort(gender: string): string {
-  return gender === "MALE" ? "М" : gender === "FEMALE" ? "Ж" : gender;
-}
-
-function bracketProgress(bracket: BracketDto) {
-  const actionable = bracket.fights.filter(
-    (f) => !(f.isBye && (!f.participant1 || !f.participant2)),
-  );
-  const total = actionable.length;
-  const completed = actionable.filter((f) => f.status === "COMPLETED").length;
-  const live = actionable.filter(
-    (f) => f.status === "IN_PROGRESS" || f.status === "PAUSED",
-  ).length;
-  return { total, completed, live };
-}
+import { BracketListCard, BracketSummaryCard } from "./bracket-cards";
 
 export default function BracketsBoard() {
   const params = useParams();
@@ -169,83 +157,29 @@ export default function BracketsBoard() {
 
   const list: BracketDto[] = useMemo(() => brackets || [], [brackets]);
 
-  const disciplines = useMemo(() => {
-    const set = new Set(
-      list.map((b) => b.weightCategory.discipline.displayName),
-    );
-    return set.size > 1;
-  }, [list]);
+  const disciplines = useMemo(() => hasMultipleDisciplines(list), [list]);
 
-  /** Category label + unique filter key per bracket. */
-  const categories = useMemo(() => {
-    return list.map((b) => {
-      const shortParts = [
-        disciplines ? b.weightCategory.discipline.displayName : null,
-        b.weightCategory.ageGroup.name,
-        `${b.weightCategory.label} кг`,
-        genderShort(b.weightCategory.gender),
-      ].filter(Boolean);
+  /** Опции категорий: метка и уникальный ключ фильтра по каждой сетке. */
+  const categories = useMemo(
+    () => buildCategoryOptions(list, disciplines),
+    [list, disciplines],
+  );
 
-      return {
-        id: b.id,
-        key: `${b.weightCategory.discipline.displayName}|${b.weightCategory.ageGroup.name}|${b.weightCategory.gender}|${b.weightCategory.label}`,
-        shortLabel: shortParts.join(" · "),
-        label: `${b.weightCategory.discipline.displayName} — ${b.weightCategory.ageGroup.name} — ${
-          b.weightCategory.gender === "MALE" ? "Мужчины" : "Женщины"
-        } — ${b.weightCategory.label} кг`,
-      };
-    });
-  }, [list, disciplines]);
+  const matOptions = useMemo(() => collectMatOptions(list), [list]);
 
-  const matOptions = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const bracket of list) {
-      for (const fight of bracket.fights) {
-        if (fight.mat?.id) map.set(fight.mat.id, fight.mat.name);
-      }
-    }
-    return [...map.entries()]
-      .map(([id, name]) => ({ id, name }))
-      .sort((a, b) => a.name.localeCompare(b.name, "ru"));
-  }, [list]);
-
-  const visibleList = useMemo(() => {
-    let next =
-      categoryFilter === "all"
-        ? list
-        : list.filter(
-            (b) =>
-              categories.find((c) => c.id === b.id)?.key === categoryFilter,
-          );
-
-    // Поиск спортсмена не скрывает категории: он подсвечивает совпадения
-    // внутри сетки (см. highlightQuery в BracketVisualization).
-    if (matFilter !== "all") {
-      next = next.filter((b) => b.fights.some((f) => f.mat?.id === matFilter));
-    }
-
-    return next;
-  }, [list, categoryFilter, categories, matFilter]);
+  // Поиск спортсмена не скрывает категории: он подсвечивает совпадения
+  // внутри сетки (см. highlightQuery в BracketVisualization).
+  const visibleList = useMemo(
+    () => filterBrackets(list, categories, categoryFilter, matFilter),
+    [list, categories, categoryFilter, matFilter],
+  );
 
   // Общая статистика по соревнованию — сводка по всем сеткам.
   // Считаем по «реальным» боям (без авто-проходов), как и прогресс сетки.
-  const competitionStats = useMemo(() => {
-    let total = 0;
-    let completed = 0;
-    let live = 0;
-    let finishedBrackets = 0;
-    for (const bracket of list) {
-      const progress = bracketProgress(bracket);
-      total += progress.total;
-      completed += progress.completed;
-      live += progress.live;
-      if (progress.total > 0 && progress.completed === progress.total) {
-        finishedBrackets += 1;
-      }
-    }
-    const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
-    return { total, completed, live, finishedBrackets, percent };
-  }, [list]);
+  const competitionStats = useMemo(
+    () => competitionStatsFromBrackets(list),
+    [list],
+  );
 
   const isEventOver = eventData?.isOver || false;
   const competitionStarted = Boolean(eventData?.startedAt);
@@ -343,17 +277,19 @@ export default function BracketsBoard() {
       </div>
       <BackToStagesLink eventId={eventId} />
       <p
-        className={`mt-2 text-sm text-muted-foreground ${setupLocked ? "" : "mb-6"}`}
+        className={`mt-2 text-sm text-muted-foreground ${setupLocked ? "" : "mb-2"}`}
       >
         Сформированные сетки по весовым категориям. Статусы и составы боёв
-        обновляются по ходу соревнования.
+        обновляются по ходу соревнования. Общая сетка всех категорий — на весь
+        экран по кнопке «Общая сетка».
       </p>
       {setupLocked ? (
-        <p className="mt-2 mb-6 flex items-start gap-1.5 text-sm text-amber-700 dark:text-amber-300">
+        <p className="mt-2 mb-2 flex items-start gap-1.5 text-sm text-amber-700 dark:text-amber-300">
           <Lock className="mt-0.5 h-4 w-4 shrink-0" />
           <span>Соревнование уже начато — турнирные сетки менять нельзя.</span>
         </p>
       ) : null}
+      <StatsLink eventId={eventId} className="mb-6" />
       <div className="brackets-actions-under mb-6 w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-center">
         {actions}
       </div>
@@ -481,229 +417,50 @@ export default function BracketsBoard() {
         </p>
       ) : null}
 
-      {/* Компактный индикатор прогресса на телефоне: полная статистика —
-          на отдельной странице «Статистика», здесь только ориентир. */}
-      {isMobile && list.length > 0 ? (
-        <div className="mb-3">
-          <ProgressIndicator
-            completed={competitionStats.completed}
-            total={competitionStats.total}
-            live={competitionStats.live}
-            href={`/admin/${eventId}/stats`}
-          />
-        </div>
-      ) : null}
-
       {/* Рендеринг для мобильного режима */}
       {isMobile && list.length > 0 && (
         <div className="space-y-3">
-          {list.map((bracket) => {
-            const category = categories.find((c) => c.id === bracket.id);
-            const progress = bracketProgress(bracket);
-            const winnerFight = bracket.fights.find((fight) => fight.isFinal) ?? null;
-            const winner = winnerFight?.winner;
-            const winnerName = winner
-              ? [winner.lastName, winner.firstName, winner.middleName]
-                  .filter(Boolean)
-                  .join(" ")
-              : null;
-
-            const percent =
-              progress.total > 0
-                ? Math.round((progress.completed / progress.total) * 100)
-                : 0;
-
-            return (
-              <section key={bracket.id} className="rounded-lg border bg-card shadow-sm">
-                <div className="flex items-center gap-3 px-3 py-3">
-                  <span className="min-w-0 flex-1">
-                    <span className="flex min-w-0 items-center justify-between gap-2">
-                      <span className="min-w-0 truncate text-sm font-semibold leading-snug">
-                        {category?.shortLabel ?? category?.label ?? "Турнирная сетка"}
-                      </span>
-                      {winnerName ? (
-                        <span className="flex min-w-0 shrink-0 items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
-                          <Trophy className="h-3 w-3 shrink-0" aria-hidden />
-                          <span className="max-w-[9rem] truncate">{winnerName}</span>
-                        </span>
-                      ) : (
-                        <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
-                          {progress.completed}/{progress.total}
-                        </span>
-                      )}
-                    </span>
-                    <span className="mt-1.5 flex items-center gap-2">
-                      <span className="h-1 min-w-8 flex-1 overflow-hidden rounded-full bg-muted">
-                        <span
-                          className="block h-full rounded-full bg-emerald-500"
-                          style={{ width: `${percent}%` }}
-                        />
-                      </span>
-                      {progress.live > 0 ? (
-                        <span className="shrink-0 text-[11px] font-medium text-sky-700 dark:text-sky-300 tabular-nums">
-                          идут: {progress.live}
-                        </span>
-                      ) : null}
-                    </span>
-                  </span>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="shrink-0 gap-1.5"
-                    aria-label="Открыть сетку в полном виде"
-                    onClick={() => setFullscreenBracketId(bracket.id)}
-                  >
-                    <Maximize2 className="h-3.5 w-3.5" />
-                    Сетка
-                  </Button>
-                </div>
-              </section>
-            );
-          })}
+          {list.map((bracket) => (
+            <BracketSummaryCard
+              key={bracket.id}
+              bracket={bracket}
+              category={categories.find((c) => c.id === bracket.id)}
+              onOpen={() => setFullscreenBracketId(bracket.id)}
+            />
+          ))}
         </div>
       )}
       {/* Рендеринг для десктопного режима */}
       {!isMobile && !loading && visibleList.length > 0 && (
         <div className="space-y-4">
-          {/* На десктопе общая сетка показывается сразу, в потоке страницы;
-              отдельные сетки ниже можно разворачивать по клику. */}
-          <BracketOverview
-            variant="inline"
-            brackets={visibleList}
-            title="Общая сетка соревнования"
-            meta={`Категорий: ${visibleList.length}`}
-            onClose={() => {}}
-            onFightClick={(fightId) => {
-              router.push(`/admin/${eventId}/fights/${fightId}`);
-            }}
-          />
-
-          <h2 className="pt-2 text-lg font-bold tracking-tight">
-            Отдельные сетки
-          </h2>
-
           {visibleList.map((bracket) => {
-            const progress = bracketProgress(bracket);
-            const allDone =
-              progress.total > 0 && progress.completed === progress.total;
-            const winnerName = (() => {
-              if (!allDone) return null;
-              const finalFight =
-                [...bracket.fights]
-                  .sort((a, b) => b.round - a.round)
-                  .find((f) => f.isFinal) ??
-                [...bracket.fights].sort((a, b) => b.round - a.round)[0];
-              const w = finalFight?.winner;
-              return w
-                ? [w.lastName, w.firstName].filter(Boolean).join(" ")
-                : null;
-            })();
-            const category = categories.find((c) => c.id === bracket.id);
-            const categoryLabel = category?.label ?? "";
-            // Десктоп: все отдельные сетки свёрнуты по умолчанию — сверху
-            // уже показана общая сетка. Разворачиваются по клику.
+            // Десктоп: сетки свёрнуты по умолчанию, разворачиваются по клику.
+            // Общая сетка всех категорий — по кнопке «Общая сетка».
             const isCollapsed = collapsedBrackets[bracket.id] ?? true;
-            const toggleCollapsed = () =>
-              setCollapsedBrackets((prev) => ({
-                ...prev,
-                [bracket.id]: !isCollapsed,
-              }));
-            const progressMeta = [
-              `${progress.completed}/${progress.total} завершено`,
-              progress.live > 0 ? `идут: ${progress.live}` : null,
-              `сетка ${bracket.bracketSize}`,
-              bracket.startTime
-                ? `начало: ${new Date(bracket.startTime).toLocaleString("ru-RU")}`
-                : null,
-            ]
-              .filter(Boolean)
-              .join(" · ");
-            const printMeta =
-              allDone && winnerName
-                ? `Победитель: ${winnerName} · ${progressMeta}`
-                : progressMeta;
-            const isPrinting = printingId === bracket.id;
-
+            const category = categories.find((c) => c.id === bracket.id);
             return (
-              <Card key={bracket.id} className="gap-0 py-0 shadow-sm">
-                <CardContent className="p-4 sm:p-6">
-                  <div className="mb-4 flex min-w-0 items-start gap-3">
-                    <button
-                      type="button"
-                      onClick={toggleCollapsed}
-                      aria-expanded={!isCollapsed}
-                      className="min-w-0 flex-1 text-left"
-                    >
-                      <span className="flex w-full items-baseline gap-2">
-                        <span className="shrink-0 text-xs text-muted-foreground">
-                          {isCollapsed ? "▸" : "▾"}
-                        </span>
-                        <span className="min-w-0">
-                          <span className="block truncate text-xl font-bold tracking-tight">
-                            {categoryLabel}
-                          </span>
-                          {allDone && winnerName ? (
-                            <span className="inline-flex items-center gap-1.5 text-sm text-emerald-700 dark:text-emerald-300">
-                              <Trophy className="h-3.5 w-3.5" aria-hidden />
-                              Победитель: {winnerName}
-                            </span>
-                          ) : (
-                            <span className="mt-1 block text-sm text-muted-foreground">
-                              {progressMeta}
-                            </span>
-                          )}
-                        </span>
-                      </span>
-                    </button>
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="gap-1.5"
-                        onClick={() => setFullscreenBracketId(bracket.id)}
-                      >
-                        <Maximize2 className="h-3.5 w-3.5" />
-                        <span className="hidden sm:inline">Полный экран</span>
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="gap-1.5"
-                        disabled={isPrinting}
-                        onClick={() =>
-                          void handlePrintBracket(
-                            bracket,
-                            categoryLabel,
-                            printMeta,
-                          )
-                        }
-                      >
-                        {isPrinting ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <Printer className="h-3.5 w-3.5" />
-                        )}
-                        <span className="hidden sm:inline">Печать</span>
-                      </Button>
-                    </div>
-                  </div>
-                  {!isCollapsed ? (
-                    <div className="overflow-x-auto">
-                      <BracketVisualization
-                        bracket={bracket}
-                        highlightQuery={athleteQuery}
-                        highlightMatId={matFilter === "all" ? null : matFilter}
-                        onFightClick={(fightId) => {
-                          router.push(`/admin/${eventId}/fights/${fightId}`);
-                        }}
-                      />
-                    </div>
-                  ) : null}
-                </CardContent>
-              </Card>
+              <BracketListCard
+                key={bracket.id}
+                bracket={bracket}
+                categoryLabel={category?.label ?? ""}
+                collapsed={isCollapsed}
+                onToggleCollapsed={() =>
+                  setCollapsedBrackets((prev) => ({
+                    ...prev,
+                    [bracket.id]: !isCollapsed,
+                  }))
+                }
+                onOpenFullscreen={() => setFullscreenBracketId(bracket.id)}
+                onPrint={(title, meta) =>
+                  void handlePrintBracket(bracket, title, meta)
+                }
+                printing={printingId === bracket.id}
+                highlightQuery={athleteQuery}
+                highlightMatId={matFilter === "all" ? null : matFilter}
+                onFightClick={(fightId) => {
+                  router.push(`/admin/${eventId}/fights/${fightId}`);
+                }}
+              />
             );
           })}
         </div>
@@ -806,11 +563,13 @@ export default function BracketsBoard() {
           })()
         : null}
 
-      {overviewOpen && list.length > 0 ? (
+      {overviewOpen && visibleList.length > 0 ? (
         <BracketOverview
-          brackets={list}
+          brackets={visibleList}
           title="Общая сетка соревнования"
-          meta={`Категорий: ${list.length} · ${competitionStats.completed}/${competitionStats.total} боёв · ${competitionStats.percent}%`}
+          meta={`Категорий: ${visibleList.length} · ${competitionStats.completed}/${competitionStats.total} боёв · ${competitionStats.percent}%`}
+          highlightQuery={athleteQuery}
+          highlightMatId={matFilter === "all" ? null : matFilter}
           onClose={() => setOverviewOpen(false)}
           onFightClick={(fightId) => {
             setOverviewOpen(false);

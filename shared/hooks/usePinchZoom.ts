@@ -100,8 +100,14 @@ export function usePinchZoom(
         rafId.current = 0;
       }
       flushZoom();
-      // Синхронизируем состояние приложения с итоговым зумом жеста.
-      onGestureEndRef.current?.(currentZoom.current);
+      // Синхронизируем состояние приложения с АКТУАЛЬНЫМ зумом. Нельзя
+      // отправлять внутренний currentZoom: он не знает о программных
+      // изменениях масштаба (fitToScreen/кнопки зума зовут applyZoomDom
+      // напрямую), поэтому остаётся равным 1. Из-за этого обычный тап
+      // без жеста присылал onGestureEnd(1) и сетка скачком меняла размер.
+      const actual = getZoomRef.current();
+      currentZoom.current = actual;
+      onGestureEndRef.current?.(actual);
     };
 
     const onPointerDown = (event: PointerEvent) => {

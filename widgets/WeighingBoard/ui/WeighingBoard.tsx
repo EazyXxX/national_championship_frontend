@@ -8,6 +8,7 @@ import { Loader } from "@/shared/ui/loader";
 import { ConfirmModal } from "@/shared/ui/confirm-modal";
 import { Modal } from "@/shared/ui/modal";
 import { BackToStagesLink } from "@/features/back-to-stages";
+import { StatsLink } from "@/features/stats-link";
 import { AthleteFormFields } from "./athlete-form-fields";
 import { FoundCategoryCard } from "./found-category-card";
 import { AllRegistrationsTable, WeighedTable } from "./registrations-tables";
@@ -29,10 +30,11 @@ export default function WeighingBoard() {
     <div className="w-full">
       <h1 className="text-2xl font-bold sm:text-3xl">Взвешивание спортсменов</h1>
       <BackToStagesLink eventId={m.eventId} />
-      <p className="mb-6 mt-2 max-w-5xl text-sm text-muted-foreground">
+      <p className="mt-2 max-w-5xl text-sm text-muted-foreground">
         Нажмите на спортсмена в списке «Зарегистрированные», заполните вес и
         определите категорию. Пока сетки не сформированы, данные можно менять.
       </p>
+      <StatsLink eventId={m.eventId} className="mb-6" />
 
       {m.setupLocked ? (
         <p className="mb-4 flex max-w-5xl items-start gap-1.5 text-sm text-amber-700 dark:text-amber-300">

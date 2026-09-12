@@ -8,3 +8,8 @@ export const DISCIPLINES = {
     displayName: "Классический панкратион",
   },
 } as const;
+
+/** Короткая метка пола для подписей категорий: «М» / «Ж». */
+export function genderShort(gender: string): string {
+  return gender === "MALE" ? "М" : gender === "FEMALE" ? "Ж" : gender;
+}

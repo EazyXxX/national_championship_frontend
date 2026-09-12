@@ -14,6 +14,7 @@ import { Loader } from "@/shared/ui/loader";
 import { Modal, ModalActions } from "@/shared/ui/modal";
 import { ConfirmModal } from "@/shared/ui/confirm-modal";
 import { BackToStagesLink } from "@/features/back-to-stages";
+import { StatsLink } from "@/features/stats-link";
 import { canAccessEventAdmin, useMe } from "@/entities/user";
 import { useAsyncResource } from "@/shared/hooks/useAsyncResource";
 import { useEvent } from "@/entities/event";
@@ -214,6 +215,7 @@ export default function ManagementPage() {
             </span>
           </p>
         ) : null}
+        <StatsLink eventId={eventId} />
       </div>
 
       <Card className="mb-6">

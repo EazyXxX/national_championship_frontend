@@ -11,9 +11,10 @@ type State<T> = {
 export function useAsyncResource<T>(
   loader: () => Promise<T>,
   deps: unknown[],
-  options?: { enabled?: boolean },
+  options?: { enabled?: boolean; refetchInterval?: number | false },
 ) {
   const enabled = options?.enabled ?? true;
+  const interval = options?.refetchInterval;
   const [state, setState] = useState<State<T>>({
     data: null,
     loading: enabled,
@@ -41,6 +42,15 @@ export function useAsyncResource<T>(
   useEffect(() => {
     void refetch();
   }, [refetch]);
+
+  // Периодическое обновление без смены key (например, для дэшбордов).
+  useEffect(() => {
+    if (!enabled || !interval) return;
+    const id = setInterval(() => {
+      void refetch();
+    }, interval);
+    return () => clearInterval(id);
+  }, [refetch, enabled, interval]);
 
   return { ...state, refetch };
 }

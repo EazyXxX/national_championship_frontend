@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
+import { StatsLink } from "@/features/stats-link";
 import type { StageInfo } from "../lib/stages";
 
 const STATE_META: Record<
@@ -65,10 +66,13 @@ const STATE_META: Record<
 export function StageChecklist({
   stages,
   onCtaClick,
+  eventId,
 }: {
   stages: StageInfo[];
   /** Optional callback when the CTA is clicked instead of navigated. */
   onCtaClick?: (stage: StageInfo) => void;
+  /** Если задан — под описанием этапов показывается ссылка на статистику. */
+  eventId?: string;
 }) {
   // Align card dividers: we measure the tallest description and use it as the
   // min-height for every description block, so all dividers sit at the same
@@ -154,6 +158,8 @@ export function StageChecklist({
         выполнять одновременно. Следующий этап станет доступен автоматически,
         когда будут выполнены необходимые условия.
       </p>
+      {eventId ? <StatsLink eventId={eventId} className="mb-4" /> : null}
+
       <ol className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {stages.map((stage, index) => {
           const meta = STATE_META[stage.state];

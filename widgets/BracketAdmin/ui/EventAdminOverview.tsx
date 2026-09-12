@@ -1,4 +1,4 @@
-﻿'use client';
+﻿﻿'use client';
 
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -22,7 +22,6 @@ import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { ApiError } from '@/shared/api/http';
 import { getQueryClient, queryKeys } from '@/shared/lib/query';
 import { Loader } from '@/shared/ui/loader';
-import { ProgressIndicator } from '@/shared/ui/progress-indicator';
 import { buildStages } from '../lib/stages';
 import {
   StageChecklist,
@@ -106,27 +105,6 @@ export default function EventAdminOverview() {
     weighingConfirmed: eventData?.weighingConfirmed ?? false,
   });
 
-  // Сводная статистика соревнования для экрана «Этапы».
-  const summary = (() => {
-    const bracketList = brackets || [];
-    const readyFights = (fights || []).filter(
-      (f) => !(f.isBye && (!f.participant1 || !f.participant2)),
-    );
-    const completed = readyFights.filter((f) => f.status === 'COMPLETED').length;
-    const live = readyFights.filter(
-      (f) => f.status === 'IN_PROGRESS' || f.status === 'PAUSED',
-    ).length;
-    return {
-      brackets: bracketList.length,
-      mats: (mats || []).length,
-      registrations: totalRegistrations,
-      weighed: weighedCount,
-      fights: readyFights.length,
-      completed,
-      live,
-    };
-  })();
-
   const handleStartEvent = async () => {
     setStartingEvent(true);
     try {
@@ -183,44 +161,21 @@ export default function EventAdminOverview() {
       </h1>
       <Link
         href={`/events/${eventId}`}
-        className="mt-1 mb-6 inline-flex items-center gap-1 text-sm text-[var(--main-blue)] underline-offset-2 hover:underline"
+        className="mt-1 inline-flex items-center gap-1 text-sm text-[var(--main-blue)] underline-offset-2 hover:underline"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         Вернуться к событию
       </Link>
 
       {isEventOver ? (
-        <div className="mb-6">
+        <div className="mt-4">
           <FinishedEventNotice />
         </div>
       ) : null}
 
-      {/* Компактный ориентир по прогрессу; подробности — на странице «Статистика». */}
-      <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border bg-card px-3 py-2.5 text-sm shadow-sm">
-        <span className="text-muted-foreground">
-          Сеток: <span className="font-semibold text-foreground">{summary.brackets}</span>
-        </span>
-        <span className="text-muted-foreground">
-          Ковров: <span className="font-semibold text-foreground">{summary.mats}</span>
-        </span>
-        <span className="text-muted-foreground">
-          Взвешено:{' '}
-          <span className="font-semibold text-foreground">
-            {summary.weighed}/{summary.registrations}
-          </span>
-        </span>
-        <div className="min-w-[11rem] flex-1">
-          <ProgressIndicator
-            completed={summary.completed}
-            total={summary.fights}
-            live={summary.live}
-            href={`/admin/${eventId}/stats`}
-          />
-        </div>
-      </div>
-
       <StageChecklist
         stages={stages}
+        eventId={eventId}
         onCtaClick={(stage) => {
           if (stage.id === "finish") {
             setIsEndEventDialogOpen(true);

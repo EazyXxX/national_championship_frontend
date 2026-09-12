@@ -1,5 +1,7 @@
 import React, { useMemo } from 'react';
+import { Trophy } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
+import { pluralRu } from '@/shared/lib/plural';
 import { getFightStatusLabel } from '../lib/fightStatus';
 import type { BracketFight, BracketDto, BracketParticipant } from '../model/types';
 
@@ -178,7 +180,11 @@ export function MobileBracket({
   onFightClick,
 }: MobileBracketProps) {
   const { fights, bracketSize } = bracket;
-  const totalRounds = Math.max(1, Math.round(Math.log2(bracketSize)));
+  const maxRound = fights.reduce((acc, f) => Math.max(acc, f.round), 0);
+  const totalRounds = Math.max(
+    maxRound,
+    Math.round(Math.log2(bracketSize)),
+  );
 
   const fightsByRound = useMemo(() => {
     const map = new Map<number, BracketFight[]>();
@@ -207,12 +213,26 @@ export function MobileBracket({
           return (
             <section key={round}>
               <div className="mb-1.5 flex items-center gap-2 px-1">
-                <h3 className="shrink-0 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                {round === totalRounds ? (
+                  <Trophy
+                    className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400"
+                    aria-hidden
+                  />
+                ) : null}
+                <h3
+                  className={cn(
+                    'shrink-0 text-[11px] font-semibold uppercase tracking-wider',
+                    round === totalRounds
+                      ? 'text-amber-700 dark:text-amber-300'
+                      : 'text-muted-foreground',
+                  )}
+                >
                   {roundLabel(round, totalRounds)}
                 </h3>
                 <span className="h-px min-w-2 flex-1 bg-border" aria-hidden />
                 <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground/70">
-                  {roundFights.length} {roundFights.length === 1 ? 'бой' : 'боёв'}
+                  {roundFights.length}{' '}
+                  {pluralRu(roundFights.length, 'бой', 'боя', 'боёв')}
                 </span>
               </div>
 

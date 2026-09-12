@@ -1,14 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
 
 import { LayoutGrid, Minus, Plus, X } from "lucide-react";
 
-import { BracketVisualization } from "@/entities/bracket";
-import type { BracketDto } from "@/entities/bracket";
+import {
+  BracketVisualization,
+  roundStageLabel,
+  COMPACT_ROUND_COL_W,
+  COMPACT_ROUND_GAP,
+} from "@/entities/bracket";
+import type { BracketDto, BracketFight } from "@/entities/bracket";
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
-import { usePinchZoom } from "@/shared/hooks/usePinchZoom";
 import { Button } from "@/shared/ui/button";
+import { useBracketViewport } from "../model/use-bracket-viewport";
 
 type BracketOverviewProps = {
   brackets: BracketDto[];
@@ -16,12 +21,67 @@ type BracketOverviewProps = {
   meta?: string;
   onClose: () => void;
   onFightClick?: (fightId: string) => void;
+  /** Highlight fights matching athlete search (case-insensitive). */
+  highlightQuery?: string;
+  /** Highlight fights on this mat; dim the rest when set. */
+  highlightMatId?: string | null;
   /** 'modal' — полноэкранный оверлей (мобильные/планшеты),
    *  'inline' — блок в потоке страницы (десктоп). */
   variant?: 'modal' | 'inline';
 };
 
-const CARD_W = 520;
+// Зазор между сетками на полотне и ширина сетки на телефоне.
+const COLUMN_GAP = 40;
+const MOBILE_CARD_W = 340;
+
+/** Число этапов (раундов) сетки — та же формула, что и в CompactBracket. */
+function bracketTotalRounds(
+  bracket: Pick<BracketDto, "bracketSize" | "fights">,
+): number {
+  const maxRound = bracket.fights.reduce(
+    (acc: number, f: BracketFight) => Math.max(acc, f.round),
+    0,
+  );
+  return Math.max(maxRound, Math.round(Math.log2(bracket.bracketSize)));
+}
+
+/**
+ * Строка этапов (раундов) над сеткой. Ширины ячеек совпадают с колонками
+ * дерева (ROUND_COL_W) и зазорами между ними (ROUND_GAP), поэтому подписи
+ * стоят ровно над своими колонками. При зеркальной вёрстке порядок
+ * разворачивается: финал слева, первый раунд справа.
+ */
+function StageRow({
+  totalRounds,
+  mirrored,
+}: {
+  totalRounds: number;
+  mirrored: boolean;
+}) {
+  const rounds = Array.from({ length: totalRounds }, (_, i) => i + 1);
+  const ordered = mirrored ? [...rounds].reverse() : rounds;
+
+  return (
+    <div className="mb-2 flex items-center" aria-hidden>
+      {ordered.map((round, index) => (
+        <div key={round} className="flex items-center">
+          {index > 0 ? (
+            <span
+              className="shrink-0"
+              style={{ width: COMPACT_ROUND_GAP }}
+            />
+          ) : null}
+          <div
+            className="flex shrink-0 items-center justify-center rounded-md bg-muted/60 px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground"
+            style={{ width: COMPACT_ROUND_COL_W }}
+          >
+            {roundStageLabel(round, totalRounds)}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export function BracketOverview({
   brackets,
@@ -29,82 +89,30 @@ export function BracketOverview({
   meta,
   onClose,
   onFightClick,
+  highlightQuery = '',
+  highlightMatId = null,
   variant = 'modal',
 }: BracketOverviewProps) {
   const isModal = variant === 'modal';
   const rootRef = useRef<HTMLDivElement>(null);
   const closingRef = useRef(false);
-  const enteredFsRef = useRef(false);
   const viewRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLDivElement>(null);
-  const canvasInnerRef = useRef<HTMLDivElement>(null);
-  const canvasSizeRef = useRef({ w: 0, h: 0 });
-  const [zoom, setZoom] = useState(1);
-  const zoomRef = useRef(zoom);
+  const holderRef = useRef<HTMLDivElement>(null);
+  const innerRef = useRef<HTMLDivElement>(null);
   // Планшеты и телефоны — до 1024px включительно.
   const isMobile = useMediaQuery("(max-width: 1024px)");
-  // Планшеты/широкие экраны с touch — 2 колонки, телефоны — 1.
-  const isNarrow = useMediaQuery("(max-width: 640px)");
-  // Число колонок полотна: телефоны — 1, всё прочее — 2 (сетки видны вместе).
-  const columns = isNarrow ? 1 : 2;
 
-  const clampZoom = useCallback(
-    (value: number) => Math.min(2.5, Math.max(0.2, Math.round(value * 100) / 100)),
-    [],
-  );
-
-  const applyZoom = useCallback(
-    (next: number) => {
-      const clamped = clampZoom(next);
-      zoomRef.current = clamped;
-      setZoom(clamped);
-    },
-    [clampZoom],
-  );
-
-  const applyZoomDom = useCallback((z: number) => {
-    const holder = canvasRef.current;
-    const inner = canvasInnerRef.current;
-    if (!holder || !inner) return;
-    const { w, h } = canvasSizeRef.current;
-    holder.style.width = `${w * z}px`;
-    holder.style.height = `${h * z}px`;
-    inner.style.transform = `scale(${z})`;
-    zoomRef.current = z;
-  }, []);
-
-  const onGestureEnd = useCallback((z: number) => {
-    setZoom(z);
-    zoomRef.current = z;
-  }, []);
-
-  usePinchZoom(
+  const { zoom, zoomRef, applyZoomDom, zoomBy, fit, reveal } = useBracketViewport({
+    rootRef,
     viewRef,
-    applyZoomDom,
-    () => zoomRef.current,
-    0.2,
-    2.5,
-    onGestureEnd,
-  );
-
-  const fitToScreen = useCallback(() => {
-    const inner = canvasInnerRef.current;
-    const view = viewRef.current;
-    if (!inner || !view) return;
-    const cs = getComputedStyle(view);
-    const availW =
-      view.clientWidth -
-      Number.parseFloat(cs.paddingLeft) -
-      Number.parseFloat(cs.paddingRight);
-    const availH =
-      view.clientHeight -
-      Number.parseFloat(cs.paddingTop) -
-      Number.parseFloat(cs.paddingBottom);
-    const baseW = inner.offsetWidth;
-    const baseH = inner.offsetHeight;
-    if (availW <= 0 || availH <= 0 || baseW <= 0 || baseH <= 0) return;
-    applyZoom(Math.min(availW / baseW, availH / baseH));
-  }, [applyZoom]);
+    holderRef,
+    innerRef,
+    // Общая сетка шире и «широкая» — вписываем её целиком (contain).
+    fitMode: 'contain',
+    // Нативный fullscreen — только в модальном режиме.
+    nativeFullscreen: isModal,
+    onClose,
+  });
 
   const close = useCallback(() => {
     if (closingRef.current) return;
@@ -123,110 +131,22 @@ export function BracketOverview({
     };
   }, [isModal]);
 
-  // Нативный fullscreen + пересчёт масштаба и перерисовка при повороте.
-  useEffect(() => {
-    if (!isModal) return;
-    let cancelled = false;
-    const el = rootRef.current;
-    void (async () => {
-      try {
-        if (document.fullscreenElement) {
-          await document.exitFullscreen().catch(() => {});
-        }
-        if (cancelled || !el) return;
-        await el.requestFullscreen();
-        if (document.fullscreenElement === el) enteredFsRef.current = true;
-      } catch {
-        fitToScreen();
-      }
-    })();
-
-    const onFsChange = () => {
-      if (document.fullscreenElement) {
-        requestAnimationFrame(() => fitToScreen());
-      }
-      if (enteredFsRef.current && !document.fullscreenElement) {
-        enteredFsRef.current = false;
-        close();
-      }
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
-    };
-
-    document.addEventListener("fullscreenchange", onFsChange);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      cancelled = true;
-      enteredFsRef.current = false;
-      document.removeEventListener("fullscreenchange", onFsChange);
-      document.removeEventListener("keydown", onKey);
-      if (document.fullscreenElement) {
-        void document.exitFullscreen().catch(() => {});
-      }
-    };
-  }, [close, fitToScreen, isModal]);
-
-  // Измеряем полотно и вписываем целиком до первой отрисовки.
+  // Полотно скрыто до первого корректного вписывания (invisible). Если
+  // полотно перемонтируется (смена состава сеток), снимаем класс и
+  // пересчитываем масштаб — иначе оно осталось бы скрытым.
   useLayoutEffect(() => {
-    const inner = canvasInnerRef.current;
-    if (!inner) return;
-    canvasSizeRef.current = {
-      w: inner.offsetWidth,
-      h: inner.offsetHeight,
-    };
-    fitToScreen();
-  }, [fitToScreen, brackets]);
-
-  useLayoutEffect(() => {
-    applyZoomDom(zoom);
-  }, [zoom, applyZoomDom]);
-
-  // Полотно растёт после загрузки — держим размеры холстера актуальными.
-  useEffect(() => {
-    const inner = canvasInnerRef.current;
-    if (!inner) return;
-    const update = () => {
-      const w = inner.offsetWidth;
-      const h = inner.offsetHeight;
-      const prev = canvasSizeRef.current;
-      if (prev.w === w && prev.h === h) return;
-      canvasSizeRef.current = { w, h };
-      applyZoomDom(zoomRef.current);
-    };
-    const ro = new ResizeObserver(update);
-    ro.observe(inner);
-    return () => ro.disconnect();
-  }, [applyZoomDom]);
-
-  // Поворот/ресайз: пересчёт масштаба с небольшой задержкой (вьюпорт меняет
-  // размеры после анимации поворота).
-  useEffect(() => {
-    let timers: ReturnType<typeof setTimeout>[] = [];
-    const refit = () => fitToScreen();
-    const onResizeOrOrientation = () => {
-      timers.forEach(clearTimeout);
-      timers = [
-        setTimeout(() => requestAnimationFrame(refit), 0),
-        setTimeout(() => requestAnimationFrame(refit), 150),
-        setTimeout(() => requestAnimationFrame(refit), 350),
-      ];
-    };
-    window.addEventListener("orientationchange", onResizeOrOrientation);
-    window.addEventListener("resize", onResizeOrOrientation);
-    return () => {
-      timers.forEach(clearTimeout);
-      window.removeEventListener("orientationchange", onResizeOrOrientation);
-      window.removeEventListener("resize", onResizeOrOrientation);
-    };
-  }, [fitToScreen]);
+    reveal();
+    fit();
+    applyZoomDom(zoomRef.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [brackets]);
 
   return (
     <div
       ref={rootRef}
       className={
         isModal
-          ? "fixed inset-0 z-50 flex-col bg-background"
+          ? "fixed inset-0 z-50 flex flex-col bg-background"
           : "flex flex-col overflow-hidden rounded-xl border-border bg-background"
       }
       role={isModal ? "dialog" : undefined}
@@ -286,35 +206,57 @@ export function BracketOverview({
             : undefined,
         }}
       >
-        <div ref={canvasRef}>
+        {/* Полотно скрыто до первого корректного вписывания (invisible) —
+            иначе первый кадр показывал сетку в 100% и она «прыгала» до
+            вписанного масштаба. reveal снимает класс после fit. */}
+        <div ref={holderRef} className="invisible">
+          {/*
+            Полотно: сетки кладутся в ряд как независимые карточки шириной
+            ПО СОДЕРЖИМОМУ (shrink-0, w-max). Раньше здесь был grid с
+            minmax(0,1fr) и фиксированной ширинойчейки — после перехода
+            BracketVisualization на фиксированные колонки контент стал шире
+            ячейки и соседние сетки накладывались друг на друга. Теперь каждая
+            сетка в своей колонке, ячейки не сжимаются и не перекрываются.
+            Весь холст масштабируется одним transform: scale (зум/пан).
+          */}
           <div
-            ref={canvasInnerRef}
-            className="grid gap-x-8 gap-y-6"
+            ref={innerRef}
+            className="flex w-max items-start"
             style={{
-              // Детерминированное полотно: 1 колонка на телефоне, 2 — шире.
-              // Вся сетка — один холст, который целиком вписывается (contain)
-              // и скроллится/масштабируется как единое целое.
-              gridTemplateColumns: isMobile
-                ? `repeat(${columns}, minmax(${CARD_W}px, 1fr))`
-                : `repeat(${columns}, minmax(0, 1fr))`,
+              gap: `${COLUMN_GAP}px`,
               transformOrigin: "top left",
-              width: isMobile ? undefined : `${CARD_W * columns + 32 * (columns - 1)}px`,
             }}
           >
-            {brackets.map((bracket) => {
+            {brackets.map((bracket, index) => {
               const label = `${bracket.weightCategory.discipline.displayName} · ${bracket.weightCategory.ageGroup.name} · ${bracket.weightCategory.label} кг`;
+              // Зеркальная вёрстка: правая половина сеток отражается, чтобы
+              // финалы всех сеток сходились к центру общей композиции.
+              const mirrored = brackets.length > 1 && index >= brackets.length / 2;
+              const totalRounds = bracketTotalRounds(bracket);
 
               return (
-                <section key={bracket.id} className="flex flex-col">
+                <section
+                  key={bracket.id}
+                  className="flex w-max shrink-0 flex-col"
+                >
+                  {/* 1. Категория */}
                   <h3
-                    className="mb-2 truncate text-sm font-semibold"
+                    className="mb-1 truncate text-sm font-semibold"
+                    style={isMobile ? { maxWidth: MOBILE_CARD_W } : undefined}
                     title={label}
                   >
                     {label}
                   </h3>
+                  {/* 2. Этапы (раунды), выровнены по колонкам сетки */}
+                  <StageRow totalRounds={totalRounds} mirrored={mirrored} />
+                  {/* 3. Сетка */}
                   <BracketVisualization
                     bracket={bracket}
+                    highlightQuery={highlightQuery}
+                    highlightMatId={highlightMatId}
                     onFightClick={isMobile ? undefined : onFightClick}
+                    showRoundHeaders={false}
+                    mirrored={mirrored}
                   />
                 </section>
               );
@@ -342,7 +284,7 @@ export function BracketOverview({
             size="icon"
             className="h-8 w-8"
             aria-label="Уменьшить масштаб"
-            onClick={() => applyZoom(zoomRef.current - 0.25)}
+            onClick={() => zoomBy(-0.25)}
           >
             <Minus className="h-3.5 w-3.5" />
           </Button>
@@ -356,7 +298,7 @@ export function BracketOverview({
             className="h-8 w-8"
             aria-label="Показать всё"
             title="Показать всё"
-            onClick={fitToScreen}
+            onClick={() => fit()}
           >
             <LayoutGrid className="h-3.5 w-3.5" />
           </Button>
@@ -366,7 +308,7 @@ export function BracketOverview({
             size="icon"
             className="h-8 w-8"
             aria-label="Увеличить масштаб"
-            onClick={() => applyZoom(zoomRef.current + 0.25)}
+            onClick={() => zoomBy(0.25)}
           >
             <Plus className="h-3.5 w-3.5" />
           </Button>

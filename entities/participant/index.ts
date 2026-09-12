@@ -15,4 +15,4 @@ export type {
   CompetitionRegistrationDto,
 } from "./model/types";
 export { useCompetitionRegistrations } from "./model/useCompetitionRegistrations";
-export { DISCIPLINES } from "./model/disciplines";
+export { DISCIPLINES, genderShort } from "./model/disciplines";

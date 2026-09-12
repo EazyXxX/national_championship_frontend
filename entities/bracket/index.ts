@@ -51,6 +51,15 @@ export {
   athleteDisplayName,
 } from "./lib/ranking";
 export {
+  isByeFight,
+  isActionableFight,
+  fightsProgress,
+  bracketProgress,
+  competitionStatsFromBrackets,
+  type FightProgress,
+  type CompetitionStats,
+} from "./lib/fightProgress";
+export {
   getFightStatusLabel,
   getFightStatusColor,
 } from "./lib/fightStatus";
@@ -61,6 +70,11 @@ export {
 } from "./lib/fightOutcome";
 export type { FightOutcomeDetails } from "./lib/fightOutcome";
 export type { RankedAthlete } from "./lib/ranking";
-export { BracketVisualization } from "./ui/BracketVisualization";
+export {
+  BracketVisualization,
+  roundStageLabel,
+  COMPACT_ROUND_COL_W,
+  COMPACT_ROUND_GAP,
+} from "./ui/BracketVisualization";
 export { MobileBracket } from "./ui/MobileBracket";
 export { JudgeNameBadge, JudgeSelectChips, JUDGE_SELECT_MODAL_CLASS } from "./ui/JudgeChips";

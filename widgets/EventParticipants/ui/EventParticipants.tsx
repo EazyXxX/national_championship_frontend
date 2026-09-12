@@ -12,6 +12,7 @@ import { canAccessEventAdmin, useMe } from "@/entities/user";
 import { ApiError } from "@/shared/api/http";
 import { Loader } from "@/shared/ui/loader";
 import { BackToStagesLink } from "@/features/back-to-stages";
+import { StatsLink } from "@/features/stats-link";
 import { notify } from "@/shared/ui/notify";
 import { Card, CardContent } from "@/shared/ui/card";
 import { SearchInput } from "@/shared/ui/search-input";
@@ -137,6 +138,7 @@ export default function EventParticipants() {
             </span>
           </p>
         ) : null}
+        <StatsLink eventId={eventId} />
       </div>
 
       {rows.length === 0 ? (

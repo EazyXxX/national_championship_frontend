@@ -18,14 +18,21 @@ interface BracketVisualizationProps {
   mobile?: boolean;
   /** Vertical tree layout (rounds top-to-bottom) for portrait screens. */
   vertical?: boolean;
+  /** Показывать заголовки колонок-этапов внутри дерева. */
+  showRoundHeaders?: boolean;
+  /** Зеркальная вёрстка дерева: финал слева, первый раунд справа. */
+  mirrored?: boolean;
 }
 
 const ROUND_LABELS_FROM_FINAL = ['Финал', '1/2', '1/4', '1/8', '1/16'] as const;
 
-function roundLabel(round: number, totalRounds: number): string {
+/** Название этапа (раунда) по его номеру: «Финал», «1/2», «1/4» и т.д. */
+export function roundStageLabel(round: number, totalRounds: number): string {
   const fromEnd = totalRounds - round;
   return ROUND_LABELS_FROM_FINAL[fromEnd] ?? `Раунд ${round}`;
 }
+
+const roundLabel = roundStageLabel;
 
 function nameOf(p: BracketParticipant | null): string {
   if (!p) return '—';
@@ -105,9 +112,24 @@ function ParticipantRow({
   );
 }
 
+// Геометрия горизонтальной (десктопной) сетки. Высота слота первого раунда:
+// каждый следующий раунд занимает вдвое больший слот, поэтому карточка
+// раунда r стоит ровно между двумя своими предками.
 const SLOT = 100;
 const HEADER_H = 36;
 const CONNECTOR_W = 24;
+// Фиксированная ширина колонки раунда: колонки НЕ сжимаются флексом/гридом,
+// сетка растёт вширь (горизонтальный скролл), а не схлопывается.
+const ROUND_COL_W = 208;
+// Фиксированный зазор между колонками раундов (в нём рисуются коннекторы).
+const ROUND_GAP = 32;
+// Экспортируем геометрию колонок: строка «этапов» над общей сеткой должна
+// выравниваться по тем же ширинам, что и колонки самого дерева.
+export const COMPACT_ROUND_COL_W = ROUND_COL_W;
+export const COMPACT_ROUND_GAP = ROUND_GAP;
+// Высота карточки боя в горизонтальной сетке. Фиксирована, чтобы Y-центры
+// карточек были детерминированы и коннекторы попадали точно в них.
+const CARD_H = 84;
 
 // Вертикальный (портретный) layout: ширина слота между соседними боями
 // раунда (шаг удваивается с каждым раундом) и фиксированная ширина карточки.
@@ -152,15 +174,26 @@ function VerticalElbows({
   );
 }
 
-/** Classic single-elim elbow connectors between rounds. */
-function BracketElbows({
-  prevSlot,
-  pairs,
+/**
+ * Коннекторы между двумя соседними раундами. Линии строятся из ФАКТИЧЕСКИХ
+ * Y-центров карточек, а не «на глаз»: каждая пара боёв предыдущего раунда
+ * (centersFrom[2i], centersFrom[2i+1]) сходится в потомка
+ * (centersTo[i]). Это гарантирует, что линии попадают точно в карточки, а не
+ * соединяют случайных соседей. Полотно растянуто на всю высоту дерева и
+ * позиционируется абсолютно поверх зазора между колонками.
+ */
+function RoundConnectors({
+  centersFrom,
+  centersTo,
+  height,
 }: {
-  prevSlot: number;
-  pairs: number;
+  /** Y-центры карточек предыдущего раунда (сверху вниз). */
+  centersFrom: number[];
+  /** Y-центры карточек следующего раунда (сверху вниз). */
+  centersTo: number[];
+  /** Полная высота дерева. */
+  height: number;
 }) {
-  const height = pairs * prevSlot * 2;
   const midX = CONNECTOR_W / 2;
 
   return (
@@ -170,14 +203,22 @@ function BracketElbows({
       className="shrink-0 text-border"
       aria-hidden
     >
-      {Array.from({ length: pairs }, (_, pair) => {
-        const y1 = pair * prevSlot * 2 + prevSlot / 2;
-        const y2 = pair * prevSlot * 2 + prevSlot + prevSlot / 2;
-        const ym = (y1 + y2) / 2;
+      {centersTo.map((toY, childIdx) => {
+        const fromA = centersFrom[childIdx * 2];
+        const fromB = centersFrom[childIdx * 2 + 1];
+        if (fromA === undefined) return null;
+        const paths: string[] = [
+          `M0 ${fromA} H${midX}`,
+          `M${midX} ${fromA} V${toY}`,
+          `M${midX} ${toY} H${CONNECTOR_W}`,
+        ];
+        if (fromB !== undefined) {
+          paths.push(`M0 ${fromB} H${midX}`, `M${midX} ${fromB} V${toY}`);
+        }
         return (
           <path
-            key={pair}
-            d={`M0 ${y1} H${midX} M0 ${y2} H${midX} M${midX} ${y1} V${y2} M${midX} ${ym} H${CONNECTOR_W}`}
+            key={childIdx}
+            d={paths.join(' ')}
             fill="none"
             stroke="currentColor"
             strokeWidth="1.25"
@@ -329,7 +370,11 @@ export function VerticalBracket({
   highlightMatId?: string | null;
 }) {
   const { fights, bracketSize } = bracket;
-  const totalRounds = Math.max(1, Math.round(Math.log2(bracketSize)));
+  const maxRound = fights.reduce((acc, f) => Math.max(acc, f.round), 0);
+  const totalRounds = Math.max(
+    maxRound,
+    Math.round(Math.log2(bracketSize)),
+  );
   const query = highlightQuery.trim();
   const hasDimFilter = Boolean(query || highlightMatId);
 
@@ -449,14 +494,24 @@ export function CompactBracket({
   onFightClick,
   highlightQuery = '',
   highlightMatId = null,
+  showRoundHeaders = true,
+  mirrored = false,
 }: {
   bracket: Pick<BracketDto, 'id' | 'bracketSize' | 'fights'>;
   onFightClick?: (fightId: string) => void;
   highlightQuery?: string;
   highlightMatId?: string | null;
+  /** Показывать заголовки колонок-этапов (Финал, 1/2, ...). */
+  showRoundHeaders?: boolean;
+  /** Зеркальная вёрстка: финал слева, первом раунд справа. */
+  mirrored?: boolean;
 }) {
   const { fights, bracketSize } = bracket;
-  const totalRounds = Math.max(1, Math.round(Math.log2(bracketSize)));
+  const maxRound = fights.reduce((acc, f) => Math.max(acc, f.round), 0);
+  const totalRounds = Math.max(
+    maxRound,
+    Math.round(Math.log2(bracketSize)),
+  );
   const query = highlightQuery.trim();
   const hasDimFilter = Boolean(query || highlightMatId);
 
@@ -473,62 +528,112 @@ export function CompactBracket({
     return map;
   }, [fights]);
 
+  // Число боёв в первом раунде — база всей геометрии.
   const firstRoundCount = Math.max(
     fightsByRound.get(1)?.length ?? 0,
     Math.ceil(bracketSize / 2),
   );
+  // Полная высота дерева: слот первого раунда × число боёв первого раунда.
   const treeHeight = firstRoundCount * SLOT;
+  // Высота карточки боя — фиксированная, чтобы Y-центр был детерминирован.
+  const cardH = Math.min(CARD_H, SLOT);
 
   const scoreOf = (fight: BracketFight, side: 1 | 2): number | null => {
     const raw = side === 1 ? fight.participant1Score : fight.participant2Score;
     return typeof raw === 'number' ? raw : null;
   };
 
+  // Y-центры карточек раунда (1-based). Раунд r занимает слот SLOT·2^(r-1),
+  // а бой i стоит по центру своего слота — ровно между двумя предками.
+  // Финал (последний раунд, единственный бой) получает Y = treeHeight / 2,
+  // то есть строго по центру сетки, с симметричными ветвями вверх и вниз.
+  const centersByRound: number[][] = Array.from(
+    { length: totalRounds },
+    (_, idx) => {
+      const count = Math.max(
+        1,
+        Math.round(firstRoundCount / Math.pow(2, idx)),
+      );
+      const roundSlot = treeHeight / count;
+      return Array.from(
+        { length: count },
+        (_, i) => roundSlot * i + roundSlot / 2,
+      );
+    },
+  );
+
+  // Порядок отрисовки колонок-этапов. В зеркальном режиме финал уходит влево,
+  // а первый раунд — вправо (симметричная композиция двух сеток).
+  const roundOrder = Array.from({ length: totalRounds }, (_, i) => i + 1);
+  const orderedRounds = mirrored ? [...roundOrder].reverse() : roundOrder;
+  // При скрытых заголовках коннекторы не сдвигаются вниз на высоту шапки.
+  const connectorOffset = showRoundHeaders ? HEADER_H : 0;
+
   return (
-    <div className="w-full pb-3">
-      <div className="flex w-full min-w-[min(100%,42rem)] items-start gap-1">
-        {Array.from({ length: totalRounds }, (_, i) => i + 1).map(
-          (round, idx) => {
+    <div className="w-max pb-3">
+      <div className="flex items-start">
+        {orderedRounds.map((round, displayIdx) => {
+            const roundIdx = round - 1;
             const roundFights = fightsByRound.get(round) ?? [];
             const isFinal = round === totalRounds;
-            const slot = SLOT * Math.pow(2, idx);
-            const prevSlot = SLOT * Math.pow(2, Math.max(idx - 1, 0));
-            const pairs = Math.ceil(
-              (fightsByRound.get(round - 1)?.length ?? 0) / 2,
-            );
+            const centers = centersByRound[roundIdx];
+            // Соседняя (в порядке отрисовки) колонка — источник связи.
+            const neighborRound = orderedRounds[displayIdx - 1];
+            const neighborCenters =
+              displayIdx > 0 ? centersByRound[neighborRound - 1] : [];
+            // RoundConnectors ждёт больше боёв слева, меньше — справа.
+            // - обычная вёрстка: слева предыдущий (больший) раунд;
+            // - зеркальная: слева меньший раунд, поэтому svg отражается.
+            const connectorFrom = mirrored ? centers : neighborCenters;
+            const connectorTo = mirrored ? neighborCenters : centers;
 
             return (
               <React.Fragment key={round}>
-                {idx > 0 ? (
+                {/* Колонка коннекторов: абсолютное полотно по фактическим
+                    Y-центрам, точно от пары матчей к их потомку. */}
+                {displayIdx > 0 ? (
                   <div
-                    className="shrink-0"
-                    style={{ paddingTop: HEADER_H }}
+                    className="relative shrink-0"
+                    style={{
+                      width: ROUND_GAP,
+                      height: treeHeight,
+                      marginTop: connectorOffset,
+                      transform: mirrored ? 'scaleX(-1)' : undefined,
+                    }}
                     aria-hidden
                   >
-                    <BracketElbows
-                      prevSlot={prevSlot}
-                      pairs={Math.max(pairs, 1)}
+                    <RoundConnectors
+                      centersFrom={connectorFrom}
+                      centersTo={connectorTo}
+                      height={treeHeight}
                     />
                   </div>
                 ) : null}
 
-                <div className="min-w-[10.5rem] flex-1 px-1 pb-1">
-                  <div
-                    className={cn(
-                      'mb-3 flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold uppercase tracking-wide',
-                      'bg-muted/60 text-muted-foreground',
-                    )}
-                    style={{ height: HEADER_H - 8, marginBottom: 12 }}
-                  >
-                    {isFinal ? (
-                      <Trophy className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                    ) : null}
-                    <span className="shrink-0">{roundLabel(round, totalRounds)}</span>
-                    <span className="h-px min-w-2 flex-1 bg-border" aria-hidden />
-                  </div>
+                {/* Колонка раунда: ФИКСИРОВАННАЯ ширина, не сжимается. */}
+                <div className="shrink-0" style={{ width: ROUND_COL_W }}>
+                  {showRoundHeaders ? (
+                    <div
+                      className={cn(
+                        'flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold uppercase tracking-wide',
+                        'bg-muted/60 text-muted-foreground',
+                      )}
+                      style={{ height: HEADER_H - 8, marginBottom: 12 }}
+                    >
+                      {isFinal ? (
+                        <Trophy className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                      ) : null}
+                      <span className="shrink-0">{roundLabel(round, totalRounds)}</span>
+                      <span className="h-px min-w-2 flex-1 bg-border" aria-hidden />
+                    </div>
+                  ) : null}
 
-                  <div style={{ height: treeHeight }}>
-                    {roundFights.map((fight) => {
+                  {/* Полотно раунда: карточки позиционируются абсолютно по
+                      своим Y-центрам — вертикальное выравнивание раундов
+                      держится единой геометрией, без margin-костылей. */}
+                  <div className="relative" style={{ height: treeHeight }}>
+                    {roundFights.map((fight, i) => {
+                      const centerY = centers[i] ?? centers[centers.length - 1];
                       const clickable =
                         !!onFightClick &&
                         !!fight.participant1 &&
@@ -544,8 +649,8 @@ export function CompactBracket({
                       return (
                         <div
                           key={fight.id}
-                          className="box-border flex items-center px-1 py-2"
-                          style={{ height: slot }}
+                          className="absolute left-0 flex w-full items-center"
+                          style={{ top: centerY - cardH / 2, height: cardH }}
                         >
                           <FightCard
                             fight={fight}
@@ -577,6 +682,8 @@ export function BracketVisualization({
   highlightMatId,
   mobile = false,
   vertical = false,
+  showRoundHeaders = true,
+  mirrored = false,
 }: BracketVisualizationProps) {
   if (vertical) {
     return (
@@ -597,6 +704,8 @@ export function BracketVisualization({
       onFightClick={onFightClick}
       highlightQuery={highlightQuery}
       highlightMatId={highlightMatId}
+      showRoundHeaders={showRoundHeaders}
+      mirrored={mirrored}
     />
   );
 }

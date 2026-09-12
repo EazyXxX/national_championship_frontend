@@ -16,6 +16,7 @@ import {
 import { formatDate } from '@/shared/lib/date/formatDate';
 import { Loader } from '@/shared/ui/loader';
 import { BackToStagesLink } from '@/features/back-to-stages';
+import { StatsLink } from '@/features/stats-link';
 import { Button } from '@/shared/ui/button';
 import { Modal, MODAL_CANCEL_CLASS, MODAL_CONFIRM_CLASS } from '@/shared/ui/modal';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
@@ -219,6 +220,7 @@ export default function AwardsPage() {
           Места появляются, когда в категории сыгран финал. Грамоту можно
           посмотреть и напечатать в строке участника или открыть все сразу.
         </p>
+        <StatsLink eventId={eventId} />
       </div>
 
       {sections.length === 0 ? (

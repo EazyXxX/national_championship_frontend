@@ -1,0 +1,192 @@
+"use client";
+
+import { useState } from "react";
+import { cn } from "@/shared/lib/utils";
+import { TableCell, TableRow } from "@/shared/ui/table";
+import type { FightGroupNode } from "../model/group-fights";
+import type { FightsColumnVisibility } from "../model/display-prefs";
+import { FightMobileCard, FightRow } from "./fight-rows";
+
+/** Раскрывающаяся группа в десктопной таблице (primary → secondary). */
+export function GroupSection({
+  group,
+  level,
+  eventId,
+  canOpenDesk,
+  columns,
+  colSpan,
+}: {
+  group: FightGroupNode;
+  level: "primary" | "secondary";
+  eventId: string;
+  canOpenDesk: boolean;
+  columns: FightsColumnVisibility;
+  colSpan: number;
+}) {
+  const [collapsed, setCollapsed] = useState(false);
+  const liveCount = group.fights.filter((f) => f.status === "IN_PROGRESS").length;
+  const isPrimary = level === "primary";
+  const children = group.children;
+
+  if (!isPrimary) {
+    return (
+      <>
+        <TableRow className="hover:bg-transparent">
+          <TableCell colSpan={colSpan} className="px-4 py-1.5">
+            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              {group.title}
+            </span>
+          </TableCell>
+        </TableRow>
+        {group.fights.map((fight) => (
+          <FightRow
+            key={fight.id}
+            fight={fight}
+            eventId={eventId}
+            canOpenDesk={canOpenDesk}
+            columns={columns}
+          />
+        ))}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <TableRow
+        className="cursor-pointer border-t-2 select-none hover:bg-muted/40"
+        onClick={() => setCollapsed((v) => !v)}
+        title={collapsed ? "Развернуть" : "Свернуть"}
+      >
+        <TableCell colSpan={colSpan} className="bg-muted/60 px-4 py-2.5">
+          <div className="flex items-center gap-2">
+            <svg
+              viewBox="0 0 24 24"
+              className={cn(
+                "h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform",
+                collapsed && "-rotate-90",
+              )}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2.5}
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+            <span className="flex-1 truncate text-sm font-semibold">{group.title}</span>
+            {liveCount > 0 && (
+              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
+                идёт: {liveCount}
+              </span>
+            )}
+            <span className="text-xs font-normal text-muted-foreground">
+              боёв: {group.fights.length}
+            </span>
+          </div>
+        </TableCell>
+      </TableRow>
+      {collapsed
+        ? null
+        : children && children.length > 0
+          ? children.map((child) => (
+              <GroupSection
+                key={child.key}
+                group={child}
+                level="secondary"
+                eventId={eventId}
+                canOpenDesk={canOpenDesk}
+                columns={columns}
+                colSpan={colSpan}
+              />
+            ))
+          : group.fights.map((fight) => (
+              <FightRow
+                key={fight.id}
+                fight={fight}
+                eventId={eventId}
+                canOpenDesk={canOpenDesk}
+                columns={columns}
+              />
+            ))}
+    </>
+  );
+}
+
+/** Раскрывающаяся группа в мобильном списке карточек. */
+export function GroupMobileSection({
+  group,
+  eventId,
+  canOpenDesk,
+  columns,
+}: {
+  group: FightGroupNode;
+  eventId: string;
+  canOpenDesk: boolean;
+  columns: FightsColumnVisibility;
+}) {
+  const [collapsed, setCollapsed] = useState(false);
+  const liveCount = group.fights.filter((f) => f.status === "IN_PROGRESS").length;
+  const children = group.children;
+
+  return (
+    <div className="space-y-2">
+      <button
+        type="button"
+        className="flex w-full items-center gap-2 rounded-lg border bg-muted/60 px-3 py-2.5 text-left"
+        onClick={() => setCollapsed((v) => !v)}
+        aria-expanded={!collapsed}
+      >
+        <svg
+          viewBox="0 0 24 24"
+          className={cn(
+            "h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform",
+            collapsed && "-rotate-90",
+          )}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2.5}
+        >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+        <span className="min-w-0 flex-1 truncate text-sm font-semibold">
+          {group.title}
+        </span>
+        {liveCount > 0 ? (
+          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
+            идёт: {liveCount}
+          </span>
+        ) : null}
+        <span className="text-xs text-muted-foreground">
+          боёв: {group.fights.length}
+        </span>
+      </button>
+      {collapsed
+        ? null
+        : children && children.length > 0
+          ? children.map((child) => (
+              <div key={child.key} className="space-y-2 pl-1">
+                <p className="px-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  {child.title}
+                </p>
+                {child.fights.map((fight) => (
+                  <FightMobileCard
+                    key={fight.id}
+                    fight={fight}
+                    eventId={eventId}
+                    canOpenDesk={canOpenDesk}
+                    columns={columns}
+                  />
+                ))}
+              </div>
+            ))
+          : group.fights.map((fight) => (
+              <FightMobileCard
+                key={fight.id}
+                fight={fight}
+                eventId={eventId}
+                canOpenDesk={canOpenDesk}
+                columns={columns}
+              />
+            ))}
+    </div>
+  );
+}

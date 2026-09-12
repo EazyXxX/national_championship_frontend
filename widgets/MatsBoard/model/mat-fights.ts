@@ -1,3 +1,4 @@
+import { isByeFight } from '@/entities/bracket';
 import type { FightDto, MatDto } from '@/entities/bracket';
 
 export type Fight = FightDto & {
@@ -30,10 +31,6 @@ export function fighterCompact(
 export function fighterFull(participant: FightDto['participant1']): string {
   if (!participant) return 'TBD';
   return `${participant.lastName} ${participant.firstName}`;
-}
-
-export function isByeFight(fight: FightDto): boolean {
-  return Boolean(fight.isBye && (!fight.participant1 || !fight.participant2));
 }
 
 export function isActionableFight(fight: FightDto): boolean {

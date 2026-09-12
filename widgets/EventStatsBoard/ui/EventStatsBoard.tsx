@@ -1,36 +1,53 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useMemo } from "react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { Activity, BarChart3, Layers, Scale, Swords, Users } from "lucide-react";
+import { isSameDay } from "date-fns";
+import {
+  Activity,
+  BarChart3,
+  Layers,
+  Scale,
+  Swords,
+  Timer,
+  Users,
+} from "lucide-react";
 
 import { useEvent, useEventRegistrations } from "@/entities/event";
 import {
   getBracketsByEvent,
   useEventFights,
   useMatsByEvent,
+  competitionStatsFromBrackets,
+  isActionableFight,
   type BracketDto,
-  type FightDto,
 } from "@/entities/bracket";
-import { useCompetitionRegistrations } from "@/entities/participant";
+import { useCompetitionRegistrations, genderShort } from "@/entities/participant";
 import { canAccessEventAdmin, useMe } from "@/entities/user";
 import { useAsyncResource } from "@/shared/hooks/useAsyncResource";
+import { getQueryClient, queryKeys } from "@/shared/lib/query";
 import { BackToStagesLink } from "@/features/back-to-stages";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Loader } from "@/shared/ui/loader";
 import { StatCard, StatGrid } from "@/shared/ui/stat-card";
 
-function genderShort(gender: string): string {
-  return gender === "MALE" ? "М" : gender === "FEMALE" ? "Ж" : gender;
-}
+/** Период автообновления дэшборда, мс. */
+const STATS_POLL_MS = 30_000;
 
-/** Бой имеет смысл, если это не авто-проход без данных. */
-function isActionable(fight: BracketFightLike): boolean {
-  return !(fight.isBye && (!fight.participant1 || !fight.participant2));
-}
+/** Порог «опоздание от расписания». */
+const LATE_START_THRESHOLD_MS = 10 * 60 * 1000;
 
-type BracketFightLike = BracketDto["fights"][number];
-type FightLike = Pick<FightDto, "status" | "participant1" | "participant2" | "isBye">;
+type FightLike = {
+  status: string;
+  scheduledTime?: string | null;
+  actualStartTime?: string | null;
+  actualEndTime?: string | null;
+  totalPausedDuration?: number | null;
+  isBye?: boolean;
+  participant1?: { id?: string } | null;
+  participant2?: { id?: string } | null;
+};
 
 type CategoryStat = {
   key: string;
@@ -41,6 +58,18 @@ type CategoryStat = {
   percent: number;
   winner: string | null;
 };
+
+/** «12:40» или «1:02:05» для боёв дольше часа. */
+function formatDuration(totalSeconds: number | null): string {
+  if (totalSeconds === null) return "—";
+  const s = Math.max(0, Math.round(totalSeconds));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  const mm = String(m).padStart(2, "0");
+  const ss = String(sec).padStart(2, "0");
+  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+}
 
 export function EventStatsBoard() {
   const params = useParams();
@@ -59,7 +88,10 @@ export function EventStatsBoard() {
   const { data: brackets, loading: bracketsLoading } = useAsyncResource(
     () => getBracketsByEvent(eventId),
     [eventId],
-    { enabled: Boolean(eventId) },
+    {
+      enabled: Boolean(eventId),
+      refetchInterval: Boolean(eventId) ? STATS_POLL_MS : false,
+    },
   );
 
   const isAuth = Boolean(me);
@@ -72,52 +104,83 @@ export function EventStatsBoard() {
     }
   }, [meLoading, eventLoading, isAuth, canAccess, router]);
 
+  // Автообновление: каждые 30 секунд и при возврате на вкладку инвалидируем
+  // кэш боёв/ковров/заявок — react-query сам перечитает данные. Сетки
+  // перечитываются отдельным интервалом (useAsyncResource выше).
+  const queryClient = getQueryClient();
+  useEffect(() => {
+    if (!eventId || !canAccess) return;
+    const refresh = () => {
+      if (document.visibilityState !== "visible") return;
+      void queryClient.invalidateQueries({ queryKey: queryKeys.fights.all });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.mats.byEvent(eventId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.eventRegistrations.byEvent(eventId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.competitionRegistrations.byEvent(eventId),
+      });
+    };
+    const onFocus = () => {
+      if (document.hasFocus()) refresh();
+    };
+    const timer = setInterval(refresh, STATS_POLL_MS);
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onFocus);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onFocus);
+    };
+  }, [eventId, canAccess, queryClient]);
+
   const bracketList: BracketDto[] = useMemo(() => brackets ?? [], [brackets]);
 
-  const summary = useMemo(() => {
-    const fightList = (fights ?? []) as FightLike[];
-    const ready = fightList.filter((f) => !(f.isBye && (!f.participant1 || !f.participant2)));
-    const completed = ready.filter((f) => f.status === "COMPLETED").length;
-    const live = ready.filter(
-      (f) => f.status === "IN_PROGRESS" || f.status === "PAUSED",
-    ).length;
-    const scheduled = ready.filter((f) => f.status === "SCHEDULED").length;
-    const cancelled = ready.filter((f) => f.status === "CANCELLED").length;
+  // Единый источник прогресса — турнирные сетки (в них есть статусы, маты,
+  // время). Для метрик длительности берём бои (там actualStart/End).
+  const summary = useMemo(
+    () => competitionStatsFromBrackets(bracketList),
+    [bracketList],
+  );
 
-    let bracketFights = 0;
-    let bracketCompleted = 0;
-    let finishedBrackets = 0;
+  const statusBreakdown = useMemo(() => {
+    let scheduled = 0;
+    let live = 0;
+    let paused = 0;
+    let completed = 0;
+    let cancelled = 0;
     for (const bracket of bracketList) {
-      const actionable = bracket.fights.filter(isActionable);
-      const done = actionable.filter((f) => f.status === "COMPLETED").length;
-      bracketFights += actionable.length;
-      bracketCompleted += done;
-      if (actionable.length > 0 && done === actionable.length) {
-        finishedBrackets += 1;
+      for (const fight of bracket.fights) {
+        if (!isActionableFight(fight)) continue;
+        switch (fight.status) {
+          case "SCHEDULED":
+            scheduled += 1;
+            break;
+          case "IN_PROGRESS":
+            live += 1;
+            break;
+          case "PAUSED":
+            paused += 1;
+            break;
+          case "COMPLETED":
+            completed += 1;
+            break;
+          case "CANCELLED":
+            cancelled += 1;
+            break;
+        }
       }
     }
-
-    // Если бои по событию не отдаются — считаем по сеткам.
-    const total = ready.length > 0 ? ready.length : bracketFights;
-    const done = ready.length > 0 ? completed : bracketCompleted;
-
-    return {
-      fightsTotal: total,
-      fightsCompleted: done,
-      fightsLive: live,
-      fightsScheduled: scheduled,
-      fightsCancelled: cancelled,
-      percent: total > 0 ? Math.round((done / total) * 100) : 0,
-      brackets: bracketList.length,
-      finishedBrackets,
-    };
-  }, [fights, bracketList]);
+    return { scheduled, live, paused, completed, cancelled };
+  }, [bracketList]);
 
   const categories = useMemo((): CategoryStat[] => {
     return bracketList
       .map((bracket) => {
         const wc = bracket.weightCategory;
-        const actionable = bracket.fights.filter(isActionable);
+        const actionable = bracket.fights.filter(isActionableFight);
         const completed = actionable.filter(
           (f) => f.status === "COMPLETED",
         ).length;
@@ -147,24 +210,74 @@ export function EventStatsBoard() {
   }, [bracketList]);
 
   const matStats = useMemo(() => {
-    const byMat = new Map<string, { name: string; total: number; completed: number; live: number }>();
-    const fightList = (fights ?? []) as (FightLike & { mat: FightDto["mat"] })[];
-    for (const fight of fightList) {
-      const mat = fight.mat;
-      if (!mat?.id) continue;
-      const row =
-        byMat.get(mat.id) ??
-        { name: mat.name, total: 0, completed: 0, live: 0 };
-      if (!(fight.isBye && (!fight.participant1 || !fight.participant2))) {
+    const byMat = new Map<
+      string,
+      { name: string; total: number; completed: number; live: number }
+    >();
+    for (const bracket of bracketList) {
+      for (const fight of bracket.fights) {
+        const mat = fight.mat;
+        if (!mat?.id) continue;
+        if (!isActionableFight(fight)) continue;
+        const row =
+          byMat.get(mat.id) ??
+          { name: mat.name, total: 0, completed: 0, live: 0 };
         row.total += 1;
         if (fight.status === "COMPLETED") row.completed += 1;
-        if (fight.status === "IN_PROGRESS" || fight.status === "PAUSED") row.live += 1;
+        if (fight.status === "IN_PROGRESS" || fight.status === "PAUSED") {
+          row.live += 1;
+        }
       }
-      byMat.set(mat.id, row);
     }
     return [...byMat.values()].sort((a, b) =>
       a.name.localeCompare(b.name, "ru"),
     );
+  }, [bracketList]);
+
+  const timeStats = useMemo(() => {
+    const today = new Date();
+    const fightList = (fights ?? []) as FightLike[];
+    let completedWithDuration = 0;
+    let totalDurationSeconds = 0;
+    let lateStarts = 0;
+    let todayScheduled = 0;
+
+    for (const fight of fightList) {
+      if (!isActionableFight(fight)) continue;
+      if (fight.scheduledTime) {
+        const scheduled = new Date(fight.scheduledTime).getTime();
+        if (isSameDay(new Date(scheduled), today)) todayScheduled += 1;
+        if (fight.actualStartTime) {
+          const delayMs =
+            new Date(fight.actualStartTime).getTime() - scheduled;
+          if (delayMs > LATE_START_THRESHOLD_MS) lateStarts += 1;
+        }
+      }
+      if (
+        fight.status === "COMPLETED" &&
+        fight.actualStartTime &&
+        fight.actualEndTime
+      ) {
+        const durationMs =
+          new Date(fight.actualEndTime).getTime() -
+          new Date(fight.actualStartTime).getTime() -
+          (fight.totalPausedDuration ?? 0) * 1000;
+        if (durationMs > 0) {
+          totalDurationSeconds += durationMs / 1000;
+          completedWithDuration += 1;
+        }
+      }
+    }
+
+    const avg =
+      completedWithDuration > 0
+        ? Math.round(totalDurationSeconds / completedWithDuration)
+        : null;
+    return {
+      avgLabel: formatDuration(avg),
+      lateStarts,
+      todayScheduled,
+    };
   }, [fights]);
 
   if (meLoading || eventLoading || (!isAuth || !canAccess)) {
@@ -177,6 +290,10 @@ export function EventStatsBoard() {
 
   const totalRegistrations = (eventRegistrations ?? []).length;
   const weighedCount = (competitionRegistrations ?? []).length;
+  const weighingPercent =
+    totalRegistrations > 0
+      ? Math.round((weighedCount / totalRegistrations) * 100)
+      : 0;
 
   return (
     <div>
@@ -186,25 +303,25 @@ export function EventStatsBoard() {
       <BackToStagesLink eventId={eventId} />
       <p className="mt-2 mb-6 text-sm text-muted-foreground">
         Сводка по всему соревнованию: прогресс турнира, распределение боёв по
-        статусам, загрузка ковров и готовность участников. Данные обновляются по
-        ходу соревнования.
+        статусам, загрузка ковров и готовность участников. Данные обновляются
+        автоматически.
       </p>
 
       {/* Ключевые метрики соревнования */}
       <StatGrid
-        className="mb-4 lg:grid-cols-5"
+        className="mb-4 lg:grid-cols-6"
         items={[
-          { label: "Сеток (категорий)", value: summary.brackets },
+          { label: "Сеток (категорий)", value: bracketList.length },
           {
             label: "Боёв пройдено",
-            value: summary.fightsCompleted,
-            of: summary.fightsTotal,
+            value: summary.completed,
+            of: summary.total,
           },
-          { label: "Идут сейчас", value: summary.fightsLive, tone: "live" },
+          { label: "Идут сейчас", value: summary.live, tone: "live" },
           {
             label: "Завершено сеток",
             value: summary.finishedBrackets,
-            of: summary.brackets,
+            of: bracketList.length,
             tone: "success",
           },
           {
@@ -212,6 +329,7 @@ export function EventStatsBoard() {
             value: weighedCount,
             of: totalRegistrations,
           },
+          { label: "Ср. длительность боя", value: timeStats.avgLabel },
         ]}
       />
 
@@ -225,7 +343,13 @@ export function EventStatsBoard() {
         </CardHeader>
         <CardContent className="px-4">
           <div className="flex items-center gap-3">
-            <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+            <div
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={summary.percent}
+              className="h-2 flex-1 overflow-hidden rounded-full bg-muted"
+            >
               <span
                 className="block h-full rounded-full bg-emerald-500 transition-[width]"
                 style={{ width: `${summary.percent}%` }}
@@ -236,11 +360,53 @@ export function EventStatsBoard() {
             </span>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
-            <StatusMetric label="Запланировано" value={summary.fightsScheduled} />
-            <StatusMetric label="Идут / пауза" value={summary.fightsLive} />
-            <StatusMetric label="Завершено" value={summary.fightsCompleted} />
-            <StatusMetric label="Отменено" value={summary.fightsCancelled} />
+            <StatusMetric
+              label="Запланировано"
+              value={statusBreakdown.scheduled}
+            />
+            <StatusMetric
+              label="Идут / пауза"
+              value={statusBreakdown.live + statusBreakdown.paused}
+            />
+            <StatusMetric
+              label="Завершено"
+              value={statusBreakdown.completed}
+            />
+            <StatusMetric
+              label="Отменено"
+              value={statusBreakdown.cancelled}
+            />
           </div>
+        </CardContent>
+      </Card>
+
+      {/* Оперативность проведения */}
+      <Card className="mb-4 gap-3 py-4">
+        <CardHeader className="px-4">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Timer className="h-4 w-4 text-muted-foreground" aria-hidden />
+            Оперативность
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="px-4">
+          <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
+            <StatusMetric
+              label="Ср. длительность боя"
+              value={timeStats.avgLabel}
+            />
+            <StatusMetric
+              label="Начаты с опозданием >10 мин"
+              value={timeStats.lateStarts}
+            />
+            <StatusMetric
+              label="Запланировано сегодня"
+              value={timeStats.todayScheduled}
+            />
+          </div>
+          <p className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Activity className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            Длительность без пауз; опоздание — от времени по расписанию.
+          </p>
         </CardContent>
       </Card>
 
@@ -282,7 +448,13 @@ export function EventStatsBoard() {
                           ) : null}
                         </span>
                       </div>
-                      <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                      <div
+                        role="progressbar"
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={percent}
+                        className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-muted"
+                      >
                         <span
                           className="block h-full rounded-full bg-emerald-500"
                           style={{ width: `${percent}%` }}
@@ -318,23 +490,20 @@ export function EventStatsBoard() {
               />
             </div>
             <div className="mt-3 flex items-center gap-3">
-              <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+              <div
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={weighingPercent}
+                className="h-2 flex-1 overflow-hidden rounded-full bg-muted"
+              >
                 <span
                   className="block h-full rounded-full bg-sky-500"
-                  style={{
-                    width: `${
-                      totalRegistrations > 0
-                        ? Math.round((weighedCount / totalRegistrations) * 100)
-                        : 0
-                    }%`,
-                  }}
+                  style={{ width: `${weighingPercent}%` }}
                 />
               </div>
               <span className="shrink-0 text-sm font-semibold tabular-nums">
-                {totalRegistrations > 0
-                  ? Math.round((weighedCount / totalRegistrations) * 100)
-                  : 0}
-                %
+                {weighingPercent}%
               </span>
             </div>
             <p className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -370,11 +539,21 @@ export function EventStatsBoard() {
                   className="flex flex-col gap-2 py-2.5 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:gap-4"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium" title={cat.label}>
+                    <Link
+                      href={`/admin/${eventId}/brackets#bracket-${cat.key}`}
+                      className="truncate text-sm font-medium text-[var(--main-blue)] underline-offset-2 hover:underline"
+                      title={`Открыть сетку: ${cat.label}`}
+                    >
                       {cat.label}
-                    </p>
+                    </Link>
                     <div className="mt-1.5 flex items-center gap-2">
-                      <div className="h-1.5 min-w-16 flex-1 overflow-hidden rounded-full bg-muted">
+                      <div
+                        role="progressbar"
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={cat.percent}
+                        className="h-1.5 min-w-16 flex-1 overflow-hidden rounded-full bg-muted"
+                      >
                         <span
                           className="block h-full rounded-full bg-emerald-500"
                           style={{ width: `${cat.percent}%` }}
@@ -403,13 +582,19 @@ export function EventStatsBoard() {
 
       <p className="mt-6 flex items-center gap-1.5 text-xs text-muted-foreground">
         <Activity className="h-3.5 w-3.5 shrink-0" aria-hidden />
-        Обновляется автоматически по мере проведения боёв.
+        Обновляется автоматически каждые 30 секунд и при возврате на вкладку.
       </p>
     </div>
   );
 }
 
-function StatusMetric({ label, value }: { label: string; value: number }) {
+function StatusMetric({
+  label,
+  value,
+}: {
+  label: string;
+  value: number | string;
+}) {
   return (
     <div className="rounded-md bg-muted/50 px-2.5 py-1.5">
       <p className="text-[11px] leading-none text-muted-foreground">{label}</p>

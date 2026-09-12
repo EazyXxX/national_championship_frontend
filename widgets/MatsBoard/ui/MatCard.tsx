@@ -17,12 +17,12 @@ import { ChevronDown, Users } from 'lucide-react';
 import {
   fighterCompact,
   isActionableFight,
-  isByeFight,
   isLiveFight,
   judgeCompactName,
   matchupTitle,
   type MatView,
 } from '../model/mat-fights';
+import { isByeFight } from '@/entities/bracket';
 
 const ACTION_BTN = 'h-8 w-[5rem] shrink-0 px-2 text-xs font-medium';
 

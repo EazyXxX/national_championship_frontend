@@ -1,0 +1,150 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import {
+  useEventFights,
+  useJudgeEventAccess,
+  type FightDto,
+} from "@/entities/bracket";
+import { useEvent } from "@/entities/event";
+import { isPlatformAdmin } from "@/entities/user";
+import { buildFightGroups, isReadyFight } from "./group-fights";
+import { fightsTableColSpan, resolveVisibleColumns } from "./display-prefs";
+import { useFightsDisplay } from "./use-fights-display";
+
+/** Status filter values. */
+export type StatusFilter =
+  | "ALL"
+  | "SCHEDULED"
+  | "LIVE"
+  | "PAUSED"
+  | "COMPLETED";
+
+/** Status filter chips shown above the table. */
+export const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
+  { value: "ALL", label: "Все" },
+  { value: "SCHEDULED", label: "Запланированы" },
+  { value: "LIVE", label: "Идут" },
+  { value: "PAUSED", label: "На паузе" },
+  { value: "COMPLETED", label: "Завершены" },
+];
+
+/** True once the fight was actually started (so scores make sense). */
+export function hasStarted(fight: FightDto): boolean {
+  return (
+    fight.status === "IN_PROGRESS" ||
+    fight.status === "PAUSED" ||
+    fight.status === "COMPLETED"
+  );
+}
+
+/** Фильтрация и сортировка боёв: по ковру, затем по раунду и позиции. */
+export function filterAndSortFights(
+  fights: FightDto[],
+  statusFilter: StatusFilter,
+): FightDto[] {
+  const list = fights.filter(isReadyFight);
+  const filtered = list.filter((fight) => {
+    switch (statusFilter) {
+      case "SCHEDULED":
+        return fight.status === "SCHEDULED";
+      case "LIVE":
+        return fight.status === "IN_PROGRESS";
+      case "PAUSED":
+        return fight.status === "PAUSED";
+      case "COMPLETED":
+        return fight.status === "COMPLETED";
+      default:
+        return true;
+    }
+  });
+  return [...filtered].sort((a, b) => {
+    const matA = a.mat?.number ?? 999;
+    const matB = b.mat?.number ?? 999;
+    if (matA !== matB) return matA - matB;
+    if (a.round !== b.round) return a.round - b.round;
+    return a.position - b.position;
+  });
+}
+
+/**
+ * Корневая модель экрана «Бои»: доступ, загрузка боёв, фильтры отображения и
+ * производные ряды/группы/колонки. UI-слой остаётся презентационным.
+ */
+export function useFightsBoard() {
+  const params = useParams();
+  const router = useRouter();
+  const eventId = (params?.id as string) || "";
+  const access = useJudgeEventAccess(eventId);
+  const { loading: eventLoading } = useEvent(eventId);
+  const { prefs, setGroupBy, setColumnVisible, reset } = useFightsDisplay();
+
+  // Fights overview is admin-only; judges go to mats.
+  const canAccess = access.isAdmin;
+  const canOpenDesk = isPlatformAdmin(access.me);
+
+  useEffect(() => {
+    if (access.loading || eventLoading) return;
+    if (access.isJudgeOnly) {
+      router.replace(eventId ? `/admin/${eventId}/mats` : "/admin");
+      return;
+    }
+    if (!access.isAuth || !canAccess) {
+      router.push("/");
+    }
+  }, [
+    access.loading,
+    access.isJudgeOnly,
+    access.isAuth,
+    eventLoading,
+    eventId,
+    canAccess,
+    router,
+  ]);
+
+  const {
+    data: fights,
+    loading: fightsLoading,
+    error,
+  } = useEventFights(eventId, undefined, {
+    enabled: Boolean(eventId) && !access.loading && canAccess,
+  });
+
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
+
+  const rows = useMemo(
+    () => filterAndSortFights(fights ?? [], statusFilter),
+    [fights, statusFilter],
+  );
+
+  const groups = useMemo(
+    () => buildFightGroups(rows, prefs.groupBy),
+    [rows, prefs.groupBy],
+  );
+
+  const columns = useMemo(() => resolveVisibleColumns(prefs), [prefs]);
+  const colSpan = fightsTableColSpan(columns);
+
+  const loading = access.loading || eventLoading || fightsLoading;
+  const ready = Boolean(access.me) && canAccess;
+
+  return {
+    eventId,
+    prefs,
+    setGroupBy,
+    setColumnVisible,
+    reset,
+    canAccess,
+    canOpenDesk,
+    loading,
+    ready,
+    error,
+    statusFilter,
+    setStatusFilter,
+    rows,
+    groups,
+    columns,
+    colSpan,
+  };
+}

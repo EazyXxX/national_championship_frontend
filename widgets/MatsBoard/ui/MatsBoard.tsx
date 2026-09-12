@@ -4,6 +4,7 @@ import { JudgeSelectChips, JUDGE_SELECT_MODAL_CLASS } from '@/entities/bracket';
 import { Card, CardContent } from '@/shared/ui/card';
 import { Modal, ModalActions } from '@/shared/ui/modal';
 import { BackToStagesLink } from '@/features/back-to-stages';
+import { StatsLink } from '@/features/stats-link';
 import { Loader } from '@/shared/ui/loader';
 import { useMatsBoard } from '../model/use-mats-board';
 import { MatCard } from './MatCard';
@@ -47,6 +48,7 @@ export default function MatsBoard() {
           Если следующий бой нельзя провести — откройте другой из очереди.
           Пока на ковре идёт бой, новый начать нельзя.
         </p>
+        <StatsLink eventId={board.eventId} />
       </div>
 
       {board.matsWithFights.length === 0 ? (
