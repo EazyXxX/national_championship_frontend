@@ -5,6 +5,11 @@ import { ArrowLeft } from "lucide-react";
 import { isPlatformAdmin, useMe } from "@/entities/user";
 import { cn } from "@/shared/lib/utils";
 
+/**
+ * Ссылка «К этапам соревнования» для админских экранов.
+ * Живёт в features: знает про права доступа и админский маршрут,
+ * поэтому не может располагаться в shared (границы FSD).
+ */
 export function BackToStagesLink({
   eventId,
   className,

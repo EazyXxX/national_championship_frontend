@@ -27,11 +27,11 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { FighterCard } from './fighter-card';
-import { useFightDesk, type SideKey } from '@/widgets/FightDesk/model/use-fight-desk';
+import { useFightDesk, type SideKey } from '../model/use-fight-desk';
 import {
   JUDGE_DECISION_REASON_OTHER,
   JUDGE_DECISION_REASON_PRESETS,
-} from '@/widgets/FightDesk/model/fight-helpers';
+} from '../model/fight-helpers';
 import { Label } from '@/shared/ui/label';
 import {
   Select,
@@ -383,7 +383,6 @@ export default function JudgeFightPage() {
     canResume,
     canEditScores,
     canUndo,
-    lastUndoLabel,
     canReopen,
     isScoreDraw,
     handleStartFight,

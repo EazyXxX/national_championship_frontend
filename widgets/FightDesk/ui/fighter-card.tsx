@@ -7,7 +7,7 @@ import {
   isInjuryOutcome,
   isDisqualificationOutcome,
   isJudgePickOutcome,
-} from '@/widgets/FightDesk/model/fight-helpers';
+} from '../model/fight-helpers';
 
 export type Side = 'left' | 'right';
 

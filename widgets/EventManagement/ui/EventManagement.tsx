@@ -13,7 +13,7 @@ import { Plus, Users, Settings, Lock, Pencil, Trash2 } from "lucide-react";
 import { Loader } from "@/shared/ui/loader";
 import { Modal, ModalActions } from "@/shared/ui/modal";
 import { ConfirmModal } from "@/shared/ui/confirm-modal";
-import { BackToStagesLink } from "@/shared/ui/back-to-stages-link";
+import { BackToStagesLink } from "@/features/back-to-stages";
 import { canAccessEventAdmin, useMe } from "@/entities/user";
 import { useAsyncResource } from "@/shared/hooks/useAsyncResource";
 import { useEvent } from "@/entities/event";

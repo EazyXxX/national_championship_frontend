@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type ReactNode,
+} from "react";
 import { cn } from "@/shared/lib/utils";
 import { DEFAULT_IMAGE } from "@/shared/lib/media/imageUrl";
 import { MediaFrame } from "@/shared/ui/media-frame";
@@ -42,16 +48,16 @@ function ContainLayer({
     notified.current = false;
   }, [src]);
 
-  const notifyReady = () => {
+  const notifyReady = useCallback(() => {
     if (notified.current) return;
     notified.current = true;
     onReady?.();
-  };
+  }, [onReady]);
 
   useLayoutEffect(() => {
     const node = imgRef.current;
     if (node?.complete && node.naturalWidth) notifyReady();
-  }, [src]);
+  }, [src, notifyReady]);
 
   return (
     <div
@@ -61,6 +67,9 @@ function ContainLayer({
         visible ? "opacity-100" : "opacity-0",
       )}
     >
+      {/* Обычный <img>: нужен доступ к ref/naturalWidth для определения
+          готовности (crossfade) и поддержка произвольных src. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         ref={imgRef}
         src={src}

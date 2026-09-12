@@ -27,6 +27,9 @@ export function ContainFill({
 }: ContainFillProps) {
   return (
     <MediaFrame className={className}>
+      {/* Декоративный размытый фон: обычный <img> нужен, чтобы точно
+          повторить next/image без повторной оптимизации. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={src}
         alt=""

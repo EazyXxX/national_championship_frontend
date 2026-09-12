@@ -1,5 +1,4 @@
-import { getUserAwards } from "@/entities/award";
-import type { AwardDocumentModel } from "@/widgets/AwardsBoard/lib/awardDocuments";
+import { getUserAwards, type AwardDocumentModel } from "@/entities/award";
 
 export async function loadUserAwards(user: {
   id: string;

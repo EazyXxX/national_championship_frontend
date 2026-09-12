@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -16,9 +16,10 @@ import { useEvent } from "@/entities/event";
 import { isPlatformAdmin } from "@/entities/user";
 import { cn } from "@/shared/lib/utils";
 import { Loader } from "@/shared/ui/loader";
-import { BackToStagesLink } from "@/shared/ui/back-to-stages-link";
+import { BackToStagesLink } from "@/features/back-to-stages";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent } from "@/shared/ui/card";
+import { StatGrid } from "@/shared/ui/stat-card";
 import {
   Table,
   TableBody,
@@ -195,15 +196,16 @@ export default function FightsBoard() {
           .
         </p>
       </div>
-
-      <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
-        <StatCard label="Всего" value={stats.total} />
-        <StatCard label="Идут" value={stats.live} />
-        <StatCard label="На паузе" value={stats.paused} />
-        <StatCard label="Запланированы" value={stats.scheduled} />
-        <StatCard label="Завершены" value={stats.completed} />
-      </div>
-
+      <StatGrid
+        className="mb-4"
+        items={[
+          { label: "Всего", value: stats.total },
+          { label: "Идут", value: stats.live, tone: "live" },
+          { label: "На паузе", value: stats.paused },
+          { label: "Запланированы", value: stats.scheduled },
+          { label: "Завершены", value: stats.completed, tone: "success" },
+        ]}
+      />
       <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
         <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 sm:flex-wrap sm:overflow-visible">
           {STATUS_FILTERS.map((filter) => (
@@ -320,17 +322,6 @@ export default function FightsBoard() {
         </>
       )}
     </div>
-  );
-}
-
-function StatCard({ label, value }: { label: string; value: number }) {
-  return (
-    <Card className="gap-0 py-0">
-      <CardContent className="px-3 py-2">
-        <p className="text-[11px] leading-none text-muted-foreground">{label}</p>
-        <p className="mt-1 text-lg font-semibold tabular-nums leading-none">{value}</p>
-      </CardContent>
-    </Card>
   );
 }
 

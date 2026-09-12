@@ -126,7 +126,7 @@ export function MyAwards({ me }: { me: UserProfile }) {
     () => loadMyAwards(me),
     [me.id, me.name],
   );
-  const awards = data ?? [];
+  const awards = useMemo(() => data ?? [], [data]);
   const [preview, setPreview] = useState<AwardDocumentModel | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
 

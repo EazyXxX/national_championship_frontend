@@ -7,12 +7,12 @@ import { AuthButton } from "@/features/auth";
 import { useAuthStore } from "@/shared/lib/auth";
 import { useAuthReady, usePermissionsStore } from "@/entities/user";
 import { useAppFullscreenLayout } from "@/shared/hooks/useDocumentFullscreen";
-import MainNavigation from "@/widgets/Header/ui/MainNavigation";
 import {
+  MainNavigation,
   getHeaderNavItems,
   headerNavHasExtras,
   type HeaderNavItem,
-} from "@/widgets/Header/lib/headerNavItems";
+} from "@/widgets/Header";
 import Footer from "@/widgets/Footer";
 import {
   AdminSidebarNav,

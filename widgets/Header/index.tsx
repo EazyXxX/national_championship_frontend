@@ -12,6 +12,13 @@ import {
   headerNavHasExtras,
 } from "./lib/headerNavItems";
 
+export { default as MainNavigation } from "./ui/MainNavigation";
+export {
+  getHeaderNavItems,
+  headerNavHasExtras,
+  type HeaderNavItem,
+} from "./lib/headerNavItems";
+
 const Header = () => {
   const { isAuthorized } = useAuthStore();
   const { isJudge, isAdmin, isSuperAdmin } = usePermissionsStore();

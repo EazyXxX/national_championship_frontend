@@ -1,6 +1,5 @@
 import type {
   CompetitionRegistrationDto as CompetitionRegistration,
-  WeightCategoryDto as WeightCategory,
 } from "@/entities/participant";
 import type { EventRegistrationWithUser as EventRegistration } from "@/entities/event";
 import { DISCIPLINES } from "@/entities/participant";

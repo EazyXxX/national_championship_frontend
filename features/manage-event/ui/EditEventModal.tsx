@@ -133,6 +133,10 @@ export const EditEventModal = ({
       dateMs: nextForm.date?.getTime() ?? null,
       gallery: files.map(fileIdentity),
     });
+    // Намеренно синхронизируем форму только при открытии/смене события:
+    // добавление initialData в deps сбрасывало бы ввод пользователя на
+    // каждом рендере родителя (initialData — новый объект).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, eventId]);
 
   const handleChange = (

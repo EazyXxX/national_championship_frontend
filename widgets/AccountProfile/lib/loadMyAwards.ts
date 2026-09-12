@@ -1,5 +1,4 @@
-import { getMyAwards } from "@/entities/award";
-import type { AwardDocumentModel } from "@/widgets/AwardsBoard/lib/awardDocuments";
+import { getMyAwards, type AwardDocumentModel } from "@/entities/award";
 
 export async function loadMyAwards(): Promise<AwardDocumentModel[]> {
   return getMyAwards();

@@ -5,7 +5,12 @@ import { useParams } from "next/navigation";
 import Image from "next/image";
 import { Building2, Trophy, User } from "lucide-react";
 import { EVENT_PAGE_SURFACE_CLASS } from "@/entities/event";
-import { getPublicProfile, type PublicUserProfile } from "@/entities/user";
+import {
+  getPublicProfile,
+  isPlatformAdmin,
+  useMe,
+  type PublicUserProfile,
+} from "@/entities/user";
 import { normalizeMediaUrl } from "@/shared/config/api";
 import { Loader } from "@/shared/ui/loader";
 import { ProfileMetaList } from "./ProfileMetaList";
@@ -14,6 +19,8 @@ import { UserAwards } from "./UserAwards";
 const UserProfile = () => {
   const params = useParams();
   const userId = params?.id as string;
+  const { me } = useMe();
+  const isAdmin = isPlatformAdmin(me);
 
   const [user, setUser] = useState<PublicUserProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -97,7 +104,9 @@ const UserProfile = () => {
               {user.organization ? (
                 <p className="mt-2 flex items-start justify-center gap-2 text-foreground/80 sm:justify-start">
                   <Building2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-                  <span className="min-w-0 break-words">{user.organization}</span>
+                  <span className="min-w-0 break-words">
+                    {user.organization}
+                  </span>
                 </p>
               ) : (
                 <p className="mt-2 flex items-start justify-center gap-2 text-foreground/80 sm:justify-start">
@@ -108,7 +117,7 @@ const UserProfile = () => {
             </div>
           </div>
 
-          <ProfileMetaList user={user} />
+          {isAdmin && <ProfileMetaList user={user} />}
         </div>
       </div>
 
@@ -118,7 +127,10 @@ const UserProfile = () => {
         className={`mt-6 rounded-lg p-4 sm:mt-8 sm:p-6 lg:p-8 ${EVENT_PAGE_SURFACE_CLASS}`}
       >
         <h2 className="mb-4 flex items-center gap-2 text-xl font-semibold text-foreground sm:text-2xl">
-          <Trophy className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />
+          <Trophy
+            className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400"
+            aria-hidden
+          />
           Награды
         </h2>
         <UserAwards userId={user.id} userName={user.name} />
@@ -128,4 +140,3 @@ const UserProfile = () => {
 };
 
 export default UserProfile;
-

@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Loader } from "@/shared/ui/loader";
 import { ConfirmModal } from "@/shared/ui/confirm-modal";
 import { Modal } from "@/shared/ui/modal";
-import { BackToStagesLink } from "@/shared/ui/back-to-stages-link";
+import { BackToStagesLink } from "@/features/back-to-stages";
 import { AthleteFormFields } from "./athlete-form-fields";
 import { FoundCategoryCard } from "./found-category-card";
 import { AllRegistrationsTable, WeighedTable } from "./registrations-tables";

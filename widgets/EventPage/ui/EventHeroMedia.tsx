@@ -53,6 +53,9 @@ export function EventHeroMedia({
             : undefined
         }
       >
+        {/* Обычный <img>: вёрстка опирается на собственные размеры
+            изображения (aspect-ratio из metrics), недоступные в next/image. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={src}
           alt={alt}

@@ -5,4 +5,6 @@ export {
   awardCategoryLabel,
   documentsForRanking,
   type AwardDocumentModel,
+  type AwardKind,
 } from "./lib/awardDocuments";
+export { downloadAwardPdf, printAwardDocuments } from "./lib/downloadAwardPdf";

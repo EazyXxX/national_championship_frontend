@@ -73,7 +73,7 @@ export function EventCatalog() {
   const canManageEvent = (event: EventDto) =>
     Boolean(me && (isAdmin || isOwnedBy(event, me.id)));
 
-  const activeEvents = data ?? [];
+  const activeEvents = useMemo(() => data ?? [], [data]);
   const archivedEvents = useMemo(() => {
     const list = archivedData ?? [];
     if (isAdmin) return list;

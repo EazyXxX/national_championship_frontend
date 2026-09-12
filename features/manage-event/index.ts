@@ -7,5 +7,4 @@ export { UnarchiveEventModal } from "./ui/UnarchiveEventModal";
 export { CreateEventToolbarButton } from "./ui/CreateEventCard";
 export { EventCardActions } from "./ui/EventCardActions";
 export { toEventEditInitialData } from "./model/toEventEditInitialData";
-
-
+export { createEventSchema, type CreateEventFormValues } from "./model/schema";

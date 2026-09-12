@@ -9,9 +9,9 @@ import { notify } from "@/shared/ui/notify";
 import {
   AwardSheet,
   AwardSummary,
+  downloadAwardPdf,
   type AwardDocumentModel,
 } from "@/widgets/AwardsBoard";
-import { downloadAwardPdf } from "@/widgets/AwardsBoard/lib/downloadAwardPdf";
 import { loadMyAwards } from "../lib/loadMyAwards";
 
 type MyAwardsProps = {

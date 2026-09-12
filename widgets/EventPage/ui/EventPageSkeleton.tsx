@@ -2,7 +2,7 @@ import {
   EVENT_PAGE_COLUMN_CLASS,
   EVENT_PAGE_HERO_CLASS,
   EVENT_PAGE_SURFACE_CLASS,
-} from "@/entities/event/ui/eventCardStyles";
+} from "@/entities/event";
 
 export function EventPageSkeleton() {
   return (

@@ -3,7 +3,7 @@
 import { JudgeSelectChips, JUDGE_SELECT_MODAL_CLASS } from '@/entities/bracket';
 import { Card, CardContent } from '@/shared/ui/card';
 import { Modal, ModalActions } from '@/shared/ui/modal';
-import { BackToStagesLink } from '@/shared/ui/back-to-stages-link';
+import { BackToStagesLink } from '@/features/back-to-stages';
 import { Loader } from '@/shared/ui/loader';
 import { useMatsBoard } from '../model/use-mats-board';
 import { MatCard } from './MatCard';

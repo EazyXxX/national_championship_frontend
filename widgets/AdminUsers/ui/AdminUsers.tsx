@@ -410,6 +410,15 @@ export function AdminUsers() {
     [usersQuery.data],
   );
 
+  // Достаём поля запроса в локальные переменные: стабильные ссылки для deps
+  // эффекта и без опоры на объект usersQuery целиком.
+  const {
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+  } = usersQuery;
+
   useEffect(() => {
     const node = loadMoreRef.current;
     if (!node) return;
@@ -418,11 +427,11 @@ export function AdminUsers() {
       (entries) => {
         if (
           entries[0]?.isIntersecting &&
-          usersQuery.hasNextPage &&
-          !usersQuery.isFetchingNextPage &&
-          !usersQuery.isFetchNextPageError
+          hasNextPage &&
+          !isFetchingNextPage &&
+          !isFetchNextPageError
         ) {
-          void usersQuery.fetchNextPage();
+          void fetchNextPage();
         }
       },
       { rootMargin: "240px" },
@@ -430,10 +439,10 @@ export function AdminUsers() {
     observer.observe(node);
     return () => observer.disconnect();
   }, [
-    usersQuery.fetchNextPage,
-    usersQuery.hasNextPage,
-    usersQuery.isFetchingNextPage,
-    usersQuery.isFetchNextPageError,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
     users.length,
   ]);
 

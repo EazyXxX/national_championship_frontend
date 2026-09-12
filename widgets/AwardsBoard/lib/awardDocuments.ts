@@ -3,22 +3,13 @@ import {
   formatPlaceLabel,
   type RankedAthlete,
 } from "@/entities/bracket";
+import type {
+  AwardDocumentModel,
+  AwardKind,
+} from "@/entities/award";
 
-export type AwardKind = "certificate" | "diploma";
-
-export type AwardDocumentModel = {
-  id: string;
-  kind: AwardKind;
-  athleteName: string;
-  organization: string;
-  eventTitle: string;
-  eventDate: string;
-  eventLocation: string;
-  categoryLabel: string;
-  disciplineTitle: string;
-  place: number;
-  placeLabel: string;
-};
+// Реэкспорт для обратной совместимости внутренних импортов слайса.
+export type { AwardDocumentModel, AwardKind };
 
 type EventInfo = {
   title: string;

@@ -1,6 +1,6 @@
 import { apiFetch } from "@/shared/api/http";
 import { endpoints } from "@/shared/api/endpoints";
-import type { AwardDocumentModel } from "@/widgets/AwardsBoard/lib/awardDocuments";
+import type { AwardDocumentModel } from "../model/types";
 
 export type UserAwardDto = {
   id: string;

@@ -11,7 +11,7 @@ import { useCompetitionRegistrations } from "@/entities/participant";
 import { canAccessEventAdmin, useMe } from "@/entities/user";
 import { ApiError } from "@/shared/api/http";
 import { Loader } from "@/shared/ui/loader";
-import { BackToStagesLink } from "@/shared/ui/back-to-stages-link";
+import { BackToStagesLink } from "@/features/back-to-stages";
 import { notify } from "@/shared/ui/notify";
 import { Card, CardContent } from "@/shared/ui/card";
 import { SearchInput } from "@/shared/ui/search-input";

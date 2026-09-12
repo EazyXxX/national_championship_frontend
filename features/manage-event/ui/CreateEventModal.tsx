@@ -19,16 +19,12 @@ import { notify } from "@/shared/ui/notify";
 import { DateTimePicker } from "@/shared/ui/date-time-picker";
 import { ApiError } from "@/shared/api/http";
 import { startOfTomorrow } from "date-fns";
-import {
-  createEvent,
-  updateEvent,
-  uploadEventImage,
-} from "@/entities/event";
+import { createEvent, updateEvent, uploadEventImage } from "@/entities/event";
 import { EventImagePicker } from "./EventImagePicker";
 import {
   createEventSchema,
   type CreateEventFormValues,
-} from "@/features/manage-event/model/schema";
+} from "@/features/manage-event";
 import { type EventImageFile } from "../model/eventImageFile";
 
 type CreateEventModalProps = {
