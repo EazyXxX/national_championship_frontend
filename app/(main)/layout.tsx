@@ -10,7 +10,7 @@ export default function MainLayout({
   return (
     <div className="flex min-h-dvh flex-col overflow-x-clip">
       <Header />
-      <div className={`min-h-screen ${PAGE_SHELL_CLASS}`}>{children}</div>
+      <div className={`flex-1 ${PAGE_SHELL_CLASS}`}>{children}</div>
       <Footer />
     </div>
   );

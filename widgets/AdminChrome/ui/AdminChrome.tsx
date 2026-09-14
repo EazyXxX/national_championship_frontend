@@ -44,7 +44,7 @@ export default function AdminLayout({
   const collapseAuthorizedNav = headerNavHasExtras(navItems);
 
   return (
-    <div className="min-h-dvh bg-gray-50 dark:bg-zinc-900">
+    <div className="flex min-h-dvh flex-col bg-gray-50 dark:bg-zinc-900">
       <div className={isFullscreen ? "hidden" : ""}>
         <header className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-x-3 bg-gradient-to-br from-[var(--main-red)] to-[var(--secondary-red)] px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:flex sm:h-32 sm:gap-3 sm:px-5 sm:py-0 sm:pt-0 lg:h-40">
           <div className="col-start-1 z-10 flex items-center justify-self-start sm:order-3 sm:col-auto sm:justify-self-auto">
@@ -81,7 +81,7 @@ export default function AdminLayout({
       </div>
 
       <div
-        className={`min-h-dvh bg-gray-50 dark:bg-zinc-900 mx-auto w-full max-w-7xl px-3 py-5 sm:px-5 sm:py-8 lg:py-10`}
+        className={`flex-1 bg-gray-50 dark:bg-zinc-900 mx-auto w-full max-w-7xl px-3 py-5 sm:px-5 sm:py-8 lg:py-10`}
       >
         <div
           className={
