@@ -154,7 +154,11 @@ export function useBracketViewport({
       const scaleW = viewport.availW / baseW;
       const scaleH = viewport.availH / baseH;
       const raw = mode === "width" ? scaleW : Math.min(scaleW, scaleH);
-      const next = clampZoom(raw);
+      // Автоподгонка никогда не увеличивает сетку сверх 100%: на больших
+      // экранах небольшая сетка (мало боёв/раундов) иначе растягивалась бы
+      // во весь вьюпорт вплоть до MAX_ZOOM, становясь неоправданно крупной.
+      // Приближать вручную (+ / жест) по-прежнему можно до MAX_ZOOM.
+      const next = clampZoom(Math.min(raw, 1));
       zoomRef.current = next;
       applyZoomDom(next);
       reveal();

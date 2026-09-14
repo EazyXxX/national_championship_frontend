@@ -77,6 +77,8 @@ export {
   roundStageLabel,
   COMPACT_ROUND_COL_W,
   COMPACT_ROUND_GAP,
+  COMPACT_SLOT_H,
+  bracketFirstRoundCount,
 } from "./ui/BracketVisualization";
 export { MobileBracket } from "./ui/MobileBracket";
 export { JudgeNameBadge, JudgeSelectChips, JUDGE_SELECT_MODAL_CLASS } from "./ui/JudgeChips";

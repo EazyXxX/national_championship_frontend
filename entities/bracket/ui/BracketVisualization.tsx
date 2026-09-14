@@ -22,6 +22,8 @@ interface BracketVisualizationProps {
   showRoundHeaders?: boolean;
   /** Зеркальная вёрстка дерева: финал слева, первый раунд справа. */
   mirrored?: boolean;
+  /** Минимальная высота дерева — см. CompactBracket. */
+  minTreeHeight?: number;
 }
 
 const ROUND_LABELS_FROM_FINAL = ['Финал', '1/2', '1/4', '1/8', '1/16'] as const;
@@ -93,7 +95,7 @@ function ParticipantRow({
             : 'text-foreground',
       )}
     >
-      <span className="truncate">{name}</span>
+      <span className="truncate" title={name}>{name}</span>
       {typeof score === 'number' ? (
         <span
           className={cn(
@@ -127,6 +129,18 @@ const ROUND_GAP = 32;
 // выравниваться по тем же ширинам, что и колонки самого дерева.
 export const COMPACT_ROUND_COL_W = ROUND_COL_W;
 export const COMPACT_ROUND_GAP = ROUND_GAP;
+// Высота слота первого раунда — база геометрии CompactBracket. Экспортируем,
+// чтобы вызывающий код (общая сетка) мог посчитать общую высоту дерева
+// сетки заранее, до рендера, и выровнять по ней высоту соседней сетки в паре.
+export const COMPACT_SLOT_H = SLOT;
+
+/** Число боёв в первом раунде сетки — база геометрии CompactBracket. */
+export function bracketFirstRoundCount(
+  bracket: Pick<BracketDto, 'bracketSize' | 'fights'>,
+): number {
+  const firstRoundFights = bracket.fights.filter((f) => f.round === 1).length;
+  return Math.max(firstRoundFights, Math.ceil(bracket.bracketSize / 2));
+}
 // Высота карточки боя в горизонтальной сетке. Фиксирована, чтобы Y-центры
 // карточек были детерминированы и коннекторы попадали точно в них.
 const CARD_H = 84;
@@ -135,8 +149,8 @@ const CARD_H = 84;
 // раунда (шаг удваивается с каждым раундом) и фиксированная ширина карточки.
 // Слот достаточно широкий, чтобы карточка показывала все данные
 // (статус · ковёр · время). Одинаковая ширина карточек во всех раундах.
-const V_SLOT = 200;
-const V_CARD_W = 192;
+const V_SLOT = 224;
+const V_CARD_W = 208;
 
 /** Elbow connectors for the vertical layout: rounds stacked top-to-bottom. */
 function VerticalElbows({
@@ -261,6 +275,7 @@ function FightCard({
   matched,
   onOpen,
   scoreOf,
+  looseMeta = false,
 }: {
   fight: BracketFight;
   isFinalRound: boolean;
@@ -269,6 +284,14 @@ function FightCard({
   matched: boolean;
   onOpen?: () => void;
   scoreOf: (fight: BracketFight, side: 1 | 2) => number | null;
+  /**
+   * Раунд не завязан на строгую геометрию с абсолютным позиционированием
+   * (например VerticalBracket, где высота карточки не фиксирована и
+   * коннекторы не привязаны к Y-центру): строка статус/ковёр/время может
+   * переноситься на вторую строку, а не обрезаться — «Запланировано»
+   * длиннее «Завершён» и не всегда влезает в одну строку на узкой карточке.
+   */
+  looseMeta?: boolean;
 }) {
   const time = fight.scheduledTime
     ? new Date(fight.scheduledTime).toLocaleTimeString('ru-RU', {
@@ -320,7 +343,12 @@ function FightCard({
         isWinner={fight.winner?.id === fight.participant2?.id}
         isBye={fight.isBye && !fight.participant2}
       />
-      <div className="mt-1 flex items-center gap-1.5 border-t border-border/60 px-1 pt-1 text-[11px] leading-none">
+      <div
+        className={cn(
+          'mt-1 flex items-center gap-1.5 border-t border-border/60 px-1 pt-1 text-[11px]',
+          looseMeta ? 'flex-wrap leading-tight' : 'leading-none',
+        )}
+      >
         <span
           className={cn(
             'inline-flex min-w-0 items-center gap-1.5 font-medium',
@@ -334,12 +362,20 @@ function FightCard({
             )}
             aria-hidden
           />
-          <span className="truncate">{getFightStatusLabel(fight.status)}</span>
+          <span className={looseMeta ? undefined : 'truncate'}>
+            {getFightStatusLabel(fight.status)}
+          </span>
         </span>
         {fight.mat ? (
           <>
             <MetaSep />
-            <span className="truncate font-medium text-foreground/80">
+            <span
+              className={cn(
+                'font-medium text-foreground/80',
+                looseMeta ? undefined : 'truncate',
+              )}
+              title={fight.mat.name}
+            >
               {fight.mat.name}
             </span>
           </>
@@ -470,6 +506,7 @@ export function VerticalBracket({
                               clickable={clickable}
                               dimmed={hasDimFilter && !isMatch}
                               matched={hasDimFilter && isMatch}
+                              looseMeta
                               onOpen={() => onFightClick?.(fight.id)}
                               scoreOf={scoreOf}
                             />
@@ -496,6 +533,7 @@ export function CompactBracket({
   highlightMatId = null,
   showRoundHeaders = true,
   mirrored = false,
+  minTreeHeight = 0,
 }: {
   bracket: Pick<BracketDto, 'id' | 'bracketSize' | 'fights'>;
   onFightClick?: (fightId: string) => void;
@@ -505,6 +543,12 @@ export function CompactBracket({
   showRoundHeaders?: boolean;
   /** Зеркальная вёрстка: финал слева, первом раунд справа. */
   mirrored?: boolean;
+  /**
+   * Минимальная высота дерева — растягивает геометрию (без изменения
+   * размера карточек), чтобы финал и другие раунды соседних сеток одной
+   * группы оказались на одном визуальном уровне. См. bracketFirstRoundCount.
+   */
+  minTreeHeight?: number;
 }) {
   const { fights, bracketSize } = bracket;
   const maxRound = fights.reduce((acc, f) => Math.max(acc, f.round), 0);
@@ -533,8 +577,12 @@ export function CompactBracket({
     fightsByRound.get(1)?.length ?? 0,
     Math.ceil(bracketSize / 2),
   );
-  // Полная высота дерева: слот первого раунда × число боёв первого раунда.
-  const treeHeight = firstRoundCount * SLOT;
+  // Полная высота дерева: слот первого раунда × число боёв первого раунда,
+  // либо minTreeHeight, если сетка меньше соседней в паре — растягиваем
+  // геометрию (без изменения размера карточек), чтобы финалы и другие
+  // раунды двух сеток в одном ряду совпадали по высоте и стояли на одном
+  // визуальном уровне.
+  const treeHeight = Math.max(firstRoundCount * SLOT, minTreeHeight);
   // Высота карточки боя — фиксированная, чтобы Y-центр был детерминирован.
   const cardH = Math.min(CARD_H, SLOT);
 
@@ -684,6 +732,7 @@ export function BracketVisualization({
   vertical = false,
   showRoundHeaders = true,
   mirrored = false,
+  minTreeHeight,
 }: BracketVisualizationProps) {
   if (vertical) {
     return (
@@ -706,6 +755,7 @@ export function BracketVisualization({
       highlightMatId={highlightMatId}
       showRoundHeaders={showRoundHeaders}
       mirrored={mirrored}
+      minTreeHeight={minTreeHeight}
     />
   );
 }

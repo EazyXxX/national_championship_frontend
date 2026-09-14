@@ -2,13 +2,14 @@
 
 import { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 
-import { Maximize2, Minus, Plus, X } from 'lucide-react';
+import { Maximize2, X } from 'lucide-react';
 
 import { BracketVisualization } from '@/entities/bracket';
 import type { BracketDto } from '@/entities/bracket';
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import { Button } from '@/shared/ui/button';
 import { useBracketViewport } from '../model/use-bracket-viewport';
+import { BracketZoomControls } from './BracketZoomControls';
 
 type BracketFullscreenProps = {
   bracket: Pick<BracketDto, 'id' | 'bracketSize' | 'fights'>;
@@ -38,6 +39,9 @@ export function BracketFullscreen({
 
   // Расширяем до 1024px — включаем планшеты.
   const isMobile = useMediaQuery('(max-width: 1024px)');
+  // Отдельный, более узкий порог: переход на бой по тапу отключаем только
+  // на телефонах — на планшетах и десктопе ссылка должна работать.
+  const isPhone = useMediaQuery('(max-width: 767px)');
   const isPortrait = useMediaQuery('(orientation: portrait)');
   // В портрете показываем вертикальную вёрстку сетки (раунды сверху вниз).
   const isVertical = isMobile && isPortrait;
@@ -105,9 +109,10 @@ export function BracketFullscreen({
       bracket={bracket}
       highlightQuery={highlightQuery}
       highlightMatId={highlightMatId}
-      // На мобильных убираем переход на бой по тапу по карточке: тап
+      // На телефонах убираем переход на бой по тапу по карточке: тап
       // конфликтует с пан/зум-жестами. Просмотр боёв — через «Бои».
-      onFightClick={isMobile ? undefined : onFightClick}
+      // На планшетах и десктопе ссылка работает.
+      onFightClick={isPhone ? undefined : onFightClick}
       // В портрете на мобилке/планшете — вертикальная вёрстка сетки
       // (раунды сверху вниз), в альбомной и на desktop — обычное дерево.
       vertical={isVertical}
@@ -200,48 +205,15 @@ export function BracketFullscreen({
         </div>
       </div>
 
-      {/* Мобильная панель масштаба: листать и приближать дерево спокойно. */}
-      {isMobile ? (
-        <div
-          className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-border bg-background/95 p-1 shadow-lg backdrop-blur"
-          style={{ bottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))' }}
-        >
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            aria-label="Уменьшить масштаб"
-            onClick={() => zoomBy(-0.25)}
-          >
-            <Minus className="h-3.5 w-3.5" />
-          </Button>
-          <span className="min-w-11 text-center text-xs font-medium tabular-nums text-muted-foreground">
-            {Math.round(zoom * 100)}%
-          </span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            aria-label="Показать всю сетку"
-            title="Показать всю сетку"
-            onClick={() => fit()}
-          >
-            <Maximize2 className="h-3.5 w-3.5" />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            aria-label="Увеличить масштаб"
-            onClick={() => zoomBy(0.25)}
-          >
-            <Plus className="h-3.5 w-3.5" />
-          </Button>
-        </div>
-      ) : null}
+      {/* Панель масштаба: приближать/отдалять удобно и на десктопе — раньше
+          показывалась только на мобильных, на десктопе зума не было вовсе. */}
+      <BracketZoomControls
+        zoom={zoom}
+        onZoomBy={zoomBy}
+        onFit={() => fit()}
+        fitIcon={Maximize2}
+        fitLabel="Показать всю сетку"
+      />
     </div>
   );
 }

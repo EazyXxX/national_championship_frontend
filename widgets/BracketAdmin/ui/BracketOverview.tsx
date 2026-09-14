@@ -2,18 +2,22 @@
 
 import { useCallback, useLayoutEffect, useRef } from "react";
 
-import { LayoutGrid, Minus, Plus, X } from "lucide-react";
+import { LayoutGrid, X } from "lucide-react";
 
 import {
   BracketVisualization,
   roundStageLabel,
   COMPACT_ROUND_COL_W,
   COMPACT_ROUND_GAP,
+  COMPACT_SLOT_H,
+  bracketFirstRoundCount,
 } from "@/entities/bracket";
 import type { BracketDto, BracketFight } from "@/entities/bracket";
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
+import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { useBracketViewport } from "../model/use-bracket-viewport";
+import { BracketZoomControls } from "./BracketZoomControls";
 
 type BracketOverviewProps = {
   brackets: BracketDto[];
@@ -30,9 +34,24 @@ type BracketOverviewProps = {
   variant?: 'modal' | 'inline';
 };
 
-// Зазор между сетками на полотне и ширина сетки на телефоне.
-const COLUMN_GAP = 40;
+// Зазор между сетками на полотне и ширина сетки на телефоне. Часть зазора
+// «съедается» отступом перед разделителем (pr-5/pb-5 у секции), поэтому
+// сами зазоры уменьшены, чтобы итоговое расстояние не было чрезмерным.
+const COLUMN_GAP = 24;
+// Зазор между рядами категорий (сетки идут по две в ряд).
+const ROW_GAP = 32;
+// Число категорий в ряду: пара сеток удобнее читать, чем длинная лента.
+const ROW_SIZE = 2;
 const MOBILE_CARD_W = 340;
+
+/** Разбивает список сеток на ряды по ROW_SIZE штук. */
+function chunkBrackets<T>(items: T[], size: number): T[][] {
+  const rows: T[][] = [];
+  for (let i = 0; i < items.length; i += size) {
+    rows.push(items.slice(i, i + size));
+  }
+  return rows;
+}
 
 /** Число этапов (раундов) сетки — та же формула, что и в CompactBracket. */
 function bracketTotalRounds(
@@ -101,6 +120,9 @@ export function BracketOverview({
   const innerRef = useRef<HTMLDivElement>(null);
   // Планшеты и телефоны — до 1024px включительно.
   const isMobile = useMediaQuery("(max-width: 1024px)");
+  // Отдельный, более узкий порог: переход на бой по тапу отключаем только
+  // на телефонах — на планшетах и десктопе ссылка на карточке должна работать.
+  const isPhone = useMediaQuery("(max-width: 767px)");
 
   const { zoom, zoomRef, applyZoomDom, zoomBy, fit, reveal } = useBracketViewport({
     rootRef,
@@ -211,109 +233,114 @@ export function BracketOverview({
             вписанного масштаба. reveal снимает класс после fit. */}
         <div ref={holderRef} className="invisible">
           {/*
-            Полотно: сетки кладутся в ряд как независимые карточки шириной
-            ПО СОДЕРЖИМОМУ (shrink-0, w-max). Раньше здесь был grid с
-            minmax(0,1fr) и фиксированной ширинойчейки — после перехода
-            BracketVisualization на фиксированные колонки контент стал шире
-            ячейки и соседние сетки накладывались друг на друга. Теперь каждая
-            сетка в своей колонке, ячейки не сжимаются и не перекрываются.
-            Весь холст масштабируется одним transform: scale (зум/пан).
+            Полотно: CSS-grid с фиксированным числом колонок (ROW_SIZE).
+            Ширина КАЖДОЙ колонки — max-content по всем ячейкам этой колонки
+            сразу по всем рядам (родная механика grid), поэтому вторая
+            категория во всех рядах начинается строго на одной вертикальной
+            линии — раньше (flex-строка на ряд) ширина первой колонки
+            считалась независимо для каждого ряда, и заголовки/сетки
+            съезжали относительно друг друга между рядами. Сетки не
+            сжимаются, соседние ряды не перекрываются. Весь холст
+            масштабируется одним transform: scale (зум/пан).
           */}
           <div
             ref={innerRef}
-            className="flex w-max items-start"
+            className="grid w-max items-start"
             style={{
-              gap: `${COLUMN_GAP}px`,
+              gridTemplateColumns: `repeat(${ROW_SIZE}, max-content)`,
+              columnGap: `${COLUMN_GAP}px`,
+              rowGap: `${ROW_GAP}px`,
               transformOrigin: "top left",
             }}
           >
-            {brackets.map((bracket, index) => {
-              const label = `${bracket.weightCategory.discipline.displayName} · ${bracket.weightCategory.ageGroup.name} · ${bracket.weightCategory.label} кг`;
-              // Зеркальная вёрстка: правая половина сеток отражается, чтобы
-              // финалы всех сеток сходились к центру общей композиции.
-              const mirrored = brackets.length > 1 && index >= brackets.length / 2;
-              const totalRounds = bracketTotalRounds(bracket);
+            {/* Сетки идут по две в ряд (если категорий больше одной), ряды —
+                друг под другом: длинная лента из многих сеток нечитаема. */}
+            {chunkBrackets(brackets, ROW_SIZE).flatMap((row, rowIndex, rows) => {
+              // Высоту дерева тянем по самой большой сетке в ряду: иначе
+              // сетка с меньшим числом боёв в 1-м раунде получается ниже и
+              // её финал/раунды «плавают» не на уровне соседней сетки.
+              const rowTreeHeight =
+                Math.max(...row.map(bracketFirstRoundCount)) * COMPACT_SLOT_H;
+              const isLastRow = rowIndex === rows.length - 1;
 
-              return (
-                <section
-                  key={bracket.id}
-                  className="flex w-max shrink-0 flex-col"
-                >
-                  {/* 1. Категория */}
-                  <h3
-                    className="mb-1 truncate text-sm font-semibold"
-                    style={isMobile ? { maxWidth: MOBILE_CARD_W } : undefined}
-                    title={label}
+              return row.map((bracket, indexInRow) => {
+                const label = `${bracket.weightCategory.discipline.displayName} · ${bracket.weightCategory.ageGroup.name} · ${bracket.weightCategory.label} кг`;
+                // Зеркальная вёрстка внутри ряда: вторая сетка пары
+                // отражается, чтобы финалы обеих сеток сходились к центру.
+                const mirrored = row.length > 1 && indexInRow === 1;
+                const totalRounds = bracketTotalRounds(bracket);
+
+                return (
+                  <section
+                    key={bracket.id}
+                    className={cn(
+                      "flex w-max flex-col",
+                      // Еле заметные разделители между категориями вместо
+                      // рамки на каждой карточке — так читается легче,
+                      // не превращая общую сетку в набор отдельных боксов.
+                      row.length > 1 && indexInRow === 0 && "border-r border-border/40 pr-5",
+                      !isLastRow && "border-b border-border/40 pb-5",
+                    )}
+                    style={
+                      // Первая (незеркальная) сетка пары прижимается к правому
+                      // краю своей колонки: её финал — последний раунд в
+                      // порядке рендера, и при разном числе раундов у соседних
+                      // строк он иначе оказывается на разном расстоянии от
+                      // зазора между колонками. Зеркальная сетка уже начинается
+                      // с финала сразу после зазора — с ней ничего делать не
+                      // нужно. Так «точка встречи» финалов пары всегда на
+                      // одной вертикальной линии независимо от размера сеток,
+                      // а разделитель-бордер ложится точно на границу колонки.
+                      row.length > 1 && indexInRow === 0
+                        ? { justifySelf: "end" }
+                        : undefined
+                    }
                   >
-                    {label}
-                  </h3>
-                  {/* 2. Этапы (раунды), выровнены по колонкам сетки */}
-                  <StageRow totalRounds={totalRounds} mirrored={mirrored} />
-                  {/* 3. Сетка */}
-                  <BracketVisualization
-                    bracket={bracket}
-                    highlightQuery={highlightQuery}
-                    highlightMatId={highlightMatId}
-                    onFightClick={isMobile ? undefined : onFightClick}
-                    showRoundHeaders={false}
-                    mirrored={mirrored}
-                  />
-                </section>
-              );
+                    {/* 1. Категория: фиксированная высота — заголовки
+                        разной длины (но одна строка, truncate) не сдвигают
+                        сетки в ряду друг относительно друга по вертикали. */}
+                    <h3
+                      className="mb-1 h-5 truncate text-sm font-semibold leading-5"
+                      style={isMobile ? { maxWidth: MOBILE_CARD_W } : undefined}
+                      title={label}
+                    >
+                      {label}
+                    </h3>
+                    {/* 2. Этапы (раунды), выровнены по колонкам сетки */}
+                    <StageRow totalRounds={totalRounds} mirrored={mirrored} />
+                    {/* 3. Сетка: minTreeHeight выравнивает финалы и раунды
+                        по самой высокой сетке в ряду. */}
+                    <BracketVisualization
+                      bracket={bracket}
+                      highlightQuery={highlightQuery}
+                      highlightMatId={highlightMatId}
+                      // На телефонах переход на бой по тапу отключён — тап
+                      // конфликтует с пан/зум-жестами; на планшетах и
+                      // десктопе ссылка работает.
+                      onFightClick={isPhone ? undefined : onFightClick}
+                      showRoundHeaders={false}
+                      mirrored={mirrored}
+                      minTreeHeight={rowTreeHeight}
+                    />
+                  </section>
+                );
+              });
             })}
           </div>
         </div>
       </div>
 
-      {isMobile || !isModal ? (
-        <div
-          className={
-            isModal
-              ? "absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 rounded-full border-border bg-background/95 p-1 shadow-lg backdrop-blur"
-              : "flex shrink-0 items-center justify-center gap-0.5 border-t border-border bg-background/95 p-1"
-          }
-          style={
-            isModal
-              ? { bottom: "max(0.75rem, env(safe-area-inset-bottom, 0px))" }
-              : undefined
-          }
-        >
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            aria-label="Уменьшить масштаб"
-            onClick={() => zoomBy(-0.25)}
-          >
-            <Minus className="h-3.5 w-3.5" />
-          </Button>
-          <span className="min-w-11 text-center text-xs font-medium tabular-nums text-muted-foreground">
-            {Math.round(zoom * 100)}%
-          </span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            aria-label="Показать всё"
-            title="Показать всё"
-            onClick={() => fit()}
-          >
-            <LayoutGrid className="h-3.5 w-3.5" />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            aria-label="Увеличить масштаб"
-            onClick={() => zoomBy(0.25)}
-          >
-            <Plus className="h-3.5 w-3.5" />
-          </Button>
-        </div>
-      ) : null}
+      {/* Зум нужен и на десктопе — общая сетка широкая, точный масштаб
+          удобнее ставить кнопками, чем полагаться на жесты/колесо мыши.
+          Раньше панель показывалась только в мобильной/инлайн-раскладке. */}
+      <BracketZoomControls
+        zoom={zoom}
+        onZoomBy={zoomBy}
+        onFit={() => fit()}
+        fitIcon={LayoutGrid}
+        fitLabel="Показать всё"
+        variant={isModal ? "floating" : "bar"}
+      />
     </div>
   );
 }
