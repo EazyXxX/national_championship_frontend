@@ -114,7 +114,7 @@ export default function Account() {
             void refetch();
           }}
         />
-        <MyAwards userId={me.id} userName={name} email={email} />
+        <MyAwards />
         <ConfirmModal
           open={isLogoutModalOpen}
           onOpenChange={setIsLogoutModalOpen}

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-import { Loader } from "@/shared/ui/loader";
+import { AdminBoardSkeleton } from "@/shared/ui/admin-board-skeleton";
 import { BackToStagesLink } from "@/features/back-to-stages";
 import { StatsLink } from "@/features/stats-link";
 import { Button } from "@/shared/ui/button";
@@ -39,11 +39,7 @@ export default function FightsBoard() {
   } = useFightsBoard();
 
   if (loading) {
-    return (
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <Loader size="lg" label="Загрузка..." />
-      </div>
-    );
+    return <AdminBoardSkeleton />;
   }
 
   if (!ready) return null;

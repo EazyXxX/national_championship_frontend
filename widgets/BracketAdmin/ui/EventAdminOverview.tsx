@@ -12,13 +12,12 @@ import { useEvent, endEvent, startEvent } from '@/entities/event';
 import {
   useEventFights,
   useMatsByEvent,
-  getJudgesByEvent,
-  getBracketsByEvent,
+  useEventJudges,
+  useBracketsByEvent,
 } from '@/entities/bracket';
 import { useEventRegistrations } from '@/entities/event';
 import { useCompetitionRegistrations } from '@/entities/participant';
 import { isPlatformAdmin, useMe } from '@/entities/user';
-import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { ApiError } from '@/shared/api/http';
 import { getQueryClient, queryKeys } from '@/shared/lib/query';
 import { Loader } from '@/shared/ui/loader';
@@ -53,19 +52,15 @@ export default function EventAdminOverview() {
   const { data: eventRegistrations } = useEventRegistrations(eventId);
   const { data: competitionRegistrations } = useCompetitionRegistrations(eventId);
   const { data: mats } = useMatsByEvent(eventId);
-  const { data: eventJudges } = useAsyncResource(
-    () => getJudgesByEvent(eventId),
-    [eventId],
-    { enabled: Boolean(eventId) && canAccess },
-  );
+  const { data: eventJudges } = useEventJudges(eventId, {
+    enabled: Boolean(eventId) && canAccess,
+  });
   const { data: fights } = useEventFights(eventId, undefined, {
     enabled: Boolean(eventId) && canAccess,
   });
-  const { data: brackets } = useAsyncResource(
-    () => getBracketsByEvent(eventId),
-    [eventId],
-    { enabled: Boolean(eventId) && canAccess },
-  );
+  const { data: brackets } = useBracketsByEvent(eventId, {
+    enabled: Boolean(eventId) && canAccess,
+  });
 
   useEffect(() => {
     if (!eventId || !canAccess) return;

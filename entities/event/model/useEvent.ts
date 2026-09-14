@@ -5,7 +5,10 @@ import { getEvent } from "../api/events";
 import { queryError, queryKeys } from "@/shared/lib/query";
 import type { EventDto } from "./types";
 
-export function useEvent(eventId: string | undefined) {
+export function useEvent(
+  eventId: string | undefined,
+  options?: { refetchInterval?: number | false },
+) {
   const queryClient = useQueryClient();
   const enabled = Boolean(eventId);
 
@@ -13,6 +16,7 @@ export function useEvent(eventId: string | undefined) {
     queryKey: queryKeys.events.detail(eventId ?? ""),
     queryFn: () => getEvent(eventId!),
     enabled,
+    refetchInterval: options?.refetchInterval,
     placeholderData: () => {
       if (!eventId) return undefined;
       return (

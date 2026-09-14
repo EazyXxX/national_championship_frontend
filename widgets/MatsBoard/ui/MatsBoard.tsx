@@ -5,7 +5,7 @@ import { Card, CardContent } from '@/shared/ui/card';
 import { Modal, ModalActions } from '@/shared/ui/modal';
 import { BackToStagesLink } from '@/features/back-to-stages';
 import { StatsLink } from '@/features/stats-link';
-import { Loader } from '@/shared/ui/loader';
+import { AdminBoardSkeleton } from '@/shared/ui/admin-board-skeleton';
 import { useMatsBoard } from '../model/use-mats-board';
 import { MatCard } from './MatCard';
 
@@ -13,11 +13,7 @@ export default function MatsBoard() {
   const board = useMatsBoard();
 
   if (board.loading) {
-    return (
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <Loader size="lg" label="Загрузка..." />
-      </div>
-    );
+    return <AdminBoardSkeleton />;
   }
 
   if (!board.isAuth || !board.canAccess) {

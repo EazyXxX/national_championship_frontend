@@ -153,7 +153,10 @@ export function useFightDesk(
     error,
   } = useFight(fightId, {
     enabled: Boolean(fightId),
-    refetchInterval: Boolean(fightId) ? 1000 : false,
+    // 3 с вместо 1 с: табло времени в UI тикает локально от actualStartTime,
+    // а синк счёта/статуса с сервера раз в 3 с неощутим. Сильно снижает
+    // запросы/мин и риск упереться в глобальный rate-limit бэка (120/мин).
+    refetchInterval: Boolean(fightId) ? 3000 : false,
   });
 
   const isFightCompleted = fight?.status === 'COMPLETED';
@@ -177,7 +180,7 @@ export function useFightDesk(
       enabled: Boolean(
         eventId && matId && (isFightCompleted || needsMatOccupancyCheck),
       ),
-      refetchInterval: needsMatOccupancyCheck ? 2000 : false,
+      refetchInterval: needsMatOccupancyCheck ? 5000 : false,
     },
   );
 
@@ -187,7 +190,7 @@ export function useFightDesk(
     { bracketId },
     {
       enabled: Boolean(eventId && bracketId && isFightCompleted),
-      refetchInterval: isFightCompleted ? 3000 : false,
+      refetchInterval: isFightCompleted ? 5000 : false,
     },
   );
 

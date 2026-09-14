@@ -60,7 +60,9 @@ export function useWeighingBoard() {
   }, [meLoading, canAccess, me?.isJudge, eventId, router]);
 
   // ---- Данные сервера -----------------------------------------------------
-  const { data: eventData } = useEvent(eventId);
+  const { data: eventData } = useEvent(eventId, {
+    refetchInterval: 30_000,
+  });
   const weighingConfirmed = eventData?.weighingConfirmed ?? false;
   const setupLocked = Boolean(eventData?.hasBrackets || eventData?.isOver);
 
@@ -68,13 +70,19 @@ export function useWeighingBoard() {
     data: registrations,
     loading: registrationsLoading,
     refetch: registrationsRefetch,
-  } = useCompetitionRegistrations(eventId);
+  } = useCompetitionRegistrations(eventId, {
+    // Поллинг: пока админ взвешивает, новые регистрации на соревнование
+    // подъезжают сами (≤30 с).
+    refetchInterval: 30_000,
+  });
 
   const {
     data: eventRegistrations,
     loading: eventRegistrationsLoading,
     refetch: eventRegistrationsRefetch,
-  } = useEventRegistrations(eventId);
+  } = useEventRegistrations(eventId, {
+    refetchInterval: 30_000,
+  });
 
   // ---- Форма создания -----------------------------------------------------
   const [formData, setFormData] = useState<AthleteFormData>(emptyAthleteForm);

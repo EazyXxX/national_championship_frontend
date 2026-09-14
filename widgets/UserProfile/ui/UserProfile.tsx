@@ -1,15 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Image from "next/image";
 import { Building2, Trophy, User } from "lucide-react";
 import { EVENT_PAGE_SURFACE_CLASS } from "@/entities/event";
 import {
-  getPublicProfile,
   isPlatformAdmin,
   useMe,
-  type PublicUserProfile,
+  usePublicProfile,
 } from "@/entities/user";
 import { normalizeMediaUrl } from "@/shared/config/api";
 import { Loader } from "@/shared/ui/loader";
@@ -22,35 +20,7 @@ const UserProfile = () => {
   const { me } = useMe();
   const isAdmin = isPlatformAdmin(me);
 
-  const [user, setUser] = useState<PublicUserProfile | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!userId) return;
-
-    let cancelled = false;
-    setLoading(true);
-    setError(null);
-
-    getPublicProfile(userId)
-      .then((profile) => {
-        if (!cancelled) setUser(profile);
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) {
-          setUser(null);
-          setError(err instanceof Error ? err.message : "Ошибка загрузки");
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [userId]);
+  const { data: user, loading, error } = usePublicProfile(userId);
 
   if (loading) {
     return (
@@ -64,7 +34,7 @@ const UserProfile = () => {
     return (
       <div className="flex min-h-[40vh] items-center justify-center px-4">
         <div className="rounded-xl border border-red-300/80 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-800/70 dark:bg-red-950/40 dark:text-red-200">
-          <p>Ошибка: {error}</p>
+          <p>Ошибка: {error.message}</p>
         </div>
       </div>
     );

@@ -14,6 +14,18 @@ export const queryKeys = {
     byEvent: (eventId: string) =>
       [...queryKeys.eventRegistrations.all, "event", eventId] as const,
   },
+  eventParticipants: {
+    all: ["eventParticipants"] as const,
+    count: (eventId: string) =>
+      [...queryKeys.eventParticipants.all, "count", eventId] as const,
+    summaries: (eventId: string) =>
+      [...queryKeys.eventParticipants.all, "summaries", eventId] as const,
+  },
+  myEventRegistration: {
+    all: ["myEventRegistration"] as const,
+    byEvent: (eventId: string) =>
+      [...queryKeys.myEventRegistration.all, "event", eventId] as const,
+  },
   competitionRegistrations: {
     all: ["competitionRegistrations"] as const,
     byEvent: (eventId: string) =>
@@ -26,9 +38,17 @@ export const queryKeys = {
     mineByEvent: (eventId: string) =>
       [...queryKeys.mats.all, "mine", eventId] as const,
   },
+  brackets: {
+    all: ["brackets"] as const,
+    byEvent: (eventId: string) =>
+      [...queryKeys.brackets.all, "event", eventId] as const,
+  },
   judges: {
     all: ["judges"] as const,
+    list: ["judges", "list"] as const,
     myEvents: ["judges", "my-events"] as const,
+    byEvent: (eventId: string) =>
+      ["judges", "event", eventId] as const,
   },
   fights: {
     all: ["fights"] as const,
@@ -42,5 +62,10 @@ export const queryKeys = {
   users: {
     all: ["users"] as const,
     list: (search = "") => [...queryKeys.users.all, "list", search] as const,
+    profile: (userId: string) =>
+      [...queryKeys.users.all, "profile", userId] as const,
+    myAwards: ["users", "my-awards"] as const,
+    awards: (userId: string) =>
+      ["users", "awards", userId] as const,
   },
 };

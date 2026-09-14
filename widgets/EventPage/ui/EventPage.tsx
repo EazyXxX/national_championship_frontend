@@ -1,12 +1,12 @@
 "use client";
 
 import {
-  getMyEventRegistration,
-  getPublicEventParticipantsCount,
-  listEventParticipantSummaries,
   registerForEvent,
   unregisterFromEvent,
   useEvent,
+  usePublicEventParticipantsCount,
+  useEventParticipantSummaries,
+  useMyEventRegistration,
   eventImageSrcs,
   eventRegistrationErrorMessage,
   isAlreadyRegisteredError,
@@ -25,7 +25,6 @@ import {
 import { accountHref, useAuthModalStore } from "@/features/auth";
 import { EventCardActions } from "@/features/manage-event";
 import { ApiError } from "@/shared/api/http";
-import { useAsyncResource } from "@/shared/hooks/useAsyncResource";
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
 import { useSwipeGallery } from "@/shared/hooks/useSwipeGallery";
 import { formatDate } from "@/shared/lib/date/formatDate";
@@ -94,26 +93,20 @@ const Event = () => {
   );
   const showAdminButton = isPlatformAdmin(me);
 
-  const { data: participantsCountData, refetch: refetchParticipantsCount } =
-    useAsyncResource(() => getPublicEventParticipantsCount(id), [id], {
-      enabled: Boolean(id) && !canManageEvent,
-    });
-
-  const { data: managerParticipantsData, refetch: refetchParticipants } =
-    useAsyncResource(
-      () => listEventParticipantSummaries(id),
-      [id, canManageEvent],
-      {
-        enabled: Boolean(id) && canManageEvent,
-      },
-    );
+  const {
+    data: participantsCountData,
+    loading: participantsCountFetching,
+    refetch: refetchParticipantsCount,
+  } = usePublicEventParticipantsCount(id, !canManageEvent);
 
   const {
-    data: myRegistration,
-    refetch: refetchMyRegistration,
-  } = useAsyncResource(() => getMyEventRegistration(id), [id, isAuth], {
-    enabled: Boolean(id) && isAuth,
-  });
+    data: managerParticipantsData,
+    loading: managerParticipantsLoading,
+    refetch: refetchParticipants,
+  } = useEventParticipantSummaries(id, canManageEvent);
+
+  const { data: myRegistration, refetch: refetchMyRegistration } =
+    useMyEventRegistration(id, isAuth);
 
   const emailUnverified = me?.emailVerified === false;
   const isEventCancelled = Boolean(event?.cancelledAt);
@@ -124,8 +117,8 @@ const Event = () => {
     : (participantsCountData?.count ?? 0);
 
   const participantsCountLoading = canManageEvent
-    ? managerParticipantsData === null
-    : participantsCountData === null;
+    ? managerParticipantsLoading
+    : participantsCountFetching;
 
   const eventImages = useMemo(
     () => eventImageSrcs(event?.imageUrl, event?.imageUrls),

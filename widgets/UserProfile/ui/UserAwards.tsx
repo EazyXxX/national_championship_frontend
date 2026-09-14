@@ -1,10 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { Loader } from "@/shared/ui/loader";
-import { notify } from "@/shared/ui/notify";
-import { AwardSummary, type AwardDocumentModel } from "@/widgets/AwardsBoard";
-import { loadUserAwards } from "../lib/loadUserAwards";
+import { useUserAwards } from "@/entities/award";
+import { AwardSummary } from "@/widgets/AwardsBoard";
 
 type UserAwardsProps = {
   userId: string;
@@ -12,30 +10,9 @@ type UserAwardsProps = {
 };
 
 export function UserAwards({ userId }: UserAwardsProps) {
-  const [awards, setAwards] = useState<AwardDocumentModel[] | undefined>(
-    undefined,
-  );
+  const { data: awards, loading } = useUserAwards(userId);
 
-  useEffect(() => {
-    let cancelled = false;
-    setAwards(undefined);
-
-    void loadUserAwards({ id: userId })
-      .then((list) => {
-        if (!cancelled) setAwards(list);
-      })
-      .catch((err) => {
-        console.error(err);
-        if (!cancelled) setAwards([]);
-        notify.error("Не удалось загрузить награды");
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [userId]);
-
-  if (awards === undefined) {
+  if (loading) {
     return (
       <div className="flex justify-center py-3">
         <Loader size="sm" label="Загрузка наград..." />
@@ -43,7 +20,7 @@ export function UserAwards({ userId }: UserAwardsProps) {
     );
   }
 
-  if (awards.length === 0) {
+  if (!awards || awards.length === 0) {
     return (
       <p className="text-sm text-gray-500 dark:text-gray-400">Нет наград.</p>
     );

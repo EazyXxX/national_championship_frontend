@@ -5,15 +5,14 @@ import { useParams, useRouter } from 'next/navigation';
 import { useEvent } from '@/entities/event';
 import {
   assignJudgeToMat,
-  getJudgesByEvent,
   removeJudgeFromMat,
   useEventFights,
+  useEventJudges,
   useJudgeEventAccess,
   useMatsByEvent,
   useMyMatsByEvent,
   type MatDto,
 } from '@/entities/bracket';
-import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { notify } from '@/shared/ui/notify';
 import { ApiError } from '@/shared/api/http';
 import { buildMatsWithFights } from './mat-fights';
@@ -27,7 +26,9 @@ export function useMatsBoard() {
   const eventId = (params?.id as string) || '';
 
   const access = useJudgeEventAccess(eventId);
-  const { loading: eventLoading } = useEvent(eventId);
+  const { loading: eventLoading } = useEvent(eventId, {
+    refetchInterval: Boolean(eventId) ? 30_000 : false,
+  });
 
   const canManage = access.isAdmin;
   const seeAllMats = canManage;
@@ -57,20 +58,22 @@ export function useMatsBoard() {
     !access.loading &&
     !eventLoading &&
     canAccess;
-  const allMatsQuery = useMatsByEvent(seeAllMats ? eventId : undefined);
+  const allMatsQuery = useMatsByEvent(seeAllMats ? eventId : undefined, {
+    // Поллинг: админ назначил судью/создал ковёр — судья увидит за ≤10 с.
+    refetchInterval: seeAllMats && eventId ? 10_000 : false,
+  });
   const myMatsQuery = useMyMatsByEvent(eventId, {
     enabled: ready && !seeAllMats,
+    refetchInterval: ready && !seeAllMats ? 10_000 : false,
   });
   const mats = seeAllMats ? allMatsQuery.data : myMatsQuery.data;
   const matsLoading = seeAllMats ? allMatsQuery.loading : myMatsQuery.loading;
   const matsError = seeAllMats ? allMatsQuery.error : myMatsQuery.error;
   const refetchMats = seeAllMats ? allMatsQuery.refetch : myMatsQuery.refetch;
 
-  const { data: eventJudges } = useAsyncResource(
-    () => getJudgesByEvent(eventId),
-    [eventId],
-    { enabled: Boolean(eventId) && canManage },
-  );
+  const { data: eventJudges } = useEventJudges(eventId, {
+    enabled: Boolean(eventId) && canManage,
+  });
 
   const [judgesMatDialogOpen, setJudgesMatDialogOpen] = useState(false);
   const [selectedMat, setSelectedMat] = useState<MatDto | null>(null);
@@ -84,6 +87,8 @@ export function useMatsBoard() {
     error: fightsError,
   } = useEventFights(eventId, undefined, {
     enabled: ready,
+    // Поллинг: судья закончил бой — админ и другие судьи увидят за ≤10 с.
+    refetchInterval: ready ? 10_000 : false,
   });
 
   const matsWithFights = useMemo(

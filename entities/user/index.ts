@@ -21,6 +21,12 @@ export type {
 } from "./api/usersAdmin";
 export { useMe } from "./model/useMe";
 export { useAuthReady } from "./model/useAuthReady";
+export { usePublicProfile } from "./model/usePublicProfile";
+export {
+  saveMeSnapshot,
+  loadMeSnapshot,
+  clearMeSnapshot,
+} from "./model/meSnapshot";
 export { usePermissionsStore } from "./permissions/store/permissionsStore";
 export {
   isPlatformAdmin,

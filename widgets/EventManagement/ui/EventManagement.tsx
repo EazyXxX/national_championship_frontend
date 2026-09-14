@@ -10,22 +10,21 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { notify } from "@/shared/ui/notify";
 import { Plus, Users, Settings, Lock, Pencil, Trash2 } from "lucide-react";
-import { Loader } from "@/shared/ui/loader";
+import { AdminBoardSkeleton } from "@/shared/ui/admin-board-skeleton";
 import { Modal, ModalActions } from "@/shared/ui/modal";
 import { ConfirmModal } from "@/shared/ui/confirm-modal";
 import { BackToStagesLink } from "@/features/back-to-stages";
 import { StatsLink } from "@/features/stats-link";
 import { canAccessEventAdmin, useMe } from "@/entities/user";
-import { useAsyncResource } from "@/shared/hooks/useAsyncResource";
 import { useEvent } from "@/entities/event";
 import {
   createMat,
   deleteMat,
   updateMat,
   assignJudgeToEvent,
-  getJudges,
-  getJudgesByEvent,
   removeJudgeFromEvent,
+  useAllJudges,
+  useEventJudges,
   useMatsByEvent,
   type MatDto,
   type JudgeDto,
@@ -50,18 +49,10 @@ export default function ManagementPage() {
     loading: matsLoading,
     refetch: refetchMats,
   } = useMatsByEvent(eventId);
-  const { data: judgesData, loading: judgesLoading } = useAsyncResource(
-    () => getJudges(),
-    [eventId],
-    { enabled: Boolean(eventId) },
-  );
-  const {
-    data: eventJudgesData,
-    loading: eventJudgesLoading,
-    refetch: refetchEventJudges,
-  } = useAsyncResource(() => getJudgesByEvent(eventId), [eventId], {
+  const { data: judgesData, loading: judgesLoading } = useAllJudges({
     enabled: Boolean(eventId),
   });
+  const { data: eventJudgesData, loading: eventJudgesLoading, refetch: refetchEventJudges } = useEventJudges(eventId);
 
   const getErrorMessage = (error: unknown) =>
     error instanceof ApiError
@@ -176,11 +167,7 @@ export default function ManagementPage() {
   };
 
   if (meLoading || eventLoading || matsLoading || judgesLoading || eventJudgesLoading) {
-    return (
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <Loader size="lg" label="Загрузка..." />
-      </div>
-    );
+    return <AdminBoardSkeleton />;
   }
 
   const mats: Mat[] = matsData || [];

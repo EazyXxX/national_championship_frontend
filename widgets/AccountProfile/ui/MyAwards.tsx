@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Eye, Download, Trophy } from "lucide-react";
 import { Loader } from "@/shared/ui/loader";
 import { Button } from "@/shared/ui/button";
@@ -12,13 +12,7 @@ import {
   downloadAwardPdf,
   type AwardDocumentModel,
 } from "@/widgets/AwardsBoard";
-import { loadMyAwards } from "../lib/loadMyAwards";
-
-type MyAwardsProps = {
-  userId: string;
-  userName: string | null;
-  email?: string | null;
-};
+import { useMyAwards } from "@/entities/award";
 
 function AwardPreviewFrame({ doc }: { doc: AwardDocumentModel }) {
   return (
@@ -34,30 +28,10 @@ function AwardPreviewFrame({ doc }: { doc: AwardDocumentModel }) {
   );
 }
 
-export function MyAwards({ userId, userName, email }: MyAwardsProps) {
-  const [awards, setAwards] = useState<AwardDocumentModel[] | undefined>(
-    undefined,
-  );
+export function MyAwards() {
+  const { data: awards, loading, error } = useMyAwards();
   const [preview, setPreview] = useState<AwardDocumentModel | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    setAwards(undefined);
-    void loadMyAwards()
-      .then((list) => {
-        if (cancelled) return;
-        setAwards(list);
-      })
-      .catch((err) => {
-        console.error(err);
-        if (!cancelled) setAwards([]);
-        notify.error("Не удалось загрузить награды");
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [userId, userName, email]);
 
   const savePdf = async (doc: AwardDocumentModel) => {
     setDownloadingId(doc.id);
@@ -79,11 +53,15 @@ export function MyAwards({ userId, userName, email }: MyAwardsProps) {
         />
         Мои награды
       </h2>
-      {awards === undefined ? (
+      {loading ? (
         <div className="flex justify-center py-4">
           <Loader size="md" label="Загрузка наград..." />
         </div>
-      ) : awards.length === 0 ? (
+      ) : error ? (
+        <p className="text-sm text-red-600 dark:text-red-400">
+          Не удалось загрузить награды: {error.message}
+        </p>
+      ) : !awards || awards.length === 0 ? (
         <p className="text-gray-500 dark:text-gray-400">Пока нет наград.</p>
       ) : (
         <ul className="divide-y divide-gray-100 dark:divide-gray-700">

@@ -11,7 +11,10 @@ function makeQueryClient() {
     defaultOptions: {
       queries: {
         staleTime: 60 * 1000,
-        refetchOnWindowFocus: false,
+        // Возврат на вкладку = сразу свежие данные. Это главный «дешёвый»
+        // механизм актуальности: судья вернулся к вкладке — увидел изменения,
+        // админ вернулся к вкладке — увидел новый счёт/статус.
+        refetchOnWindowFocus: true,
         retry: shouldRetry,
       },
       mutations: {

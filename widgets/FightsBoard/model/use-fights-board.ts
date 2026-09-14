@@ -77,7 +77,9 @@ export function useFightsBoard() {
   const router = useRouter();
   const eventId = (params?.id as string) || "";
   const access = useJudgeEventAccess(eventId);
-  const { loading: eventLoading } = useEvent(eventId);
+  const { loading: eventLoading } = useEvent(eventId, {
+    refetchInterval: Boolean(eventId) ? 30_000 : false,
+  });
   const { prefs, setGroupBy, setColumnVisible, reset } = useFightsDisplay();
 
   // Fights overview is admin-only; judges go to mats.
@@ -109,6 +111,10 @@ export function useFightsBoard() {
     error,
   } = useEventFights(eventId, undefined, {
     enabled: Boolean(eventId) && !access.loading && canAccess,
+    // Поллинг: решение/счёт судьи на FightDesk доезжает до админа
+    // максимум за 10 секунд.
+    refetchInterval:
+      Boolean(eventId) && !access.loading && canAccess ? 10_000 : false,
   });
 
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");

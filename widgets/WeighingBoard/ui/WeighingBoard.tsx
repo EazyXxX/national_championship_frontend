@@ -5,6 +5,7 @@ import { Button } from "@/shared/ui/button";
 import { SearchInput } from "@/shared/ui/search-input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Loader } from "@/shared/ui/loader";
+import { AdminBoardSkeleton } from "@/shared/ui/admin-board-skeleton";
 import { ConfirmModal } from "@/shared/ui/confirm-modal";
 import { Modal } from "@/shared/ui/modal";
 import { BackToStagesLink } from "@/features/back-to-stages";
@@ -19,11 +20,7 @@ export default function WeighingBoard() {
   const m = useWeighingBoard();
 
   if (m.meLoading || !m.canAccess) {
-    return (
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <Loader size="lg" label="Загрузка..." />
-      </div>
-    );
+    return <AdminBoardSkeleton />;
   }
 
   return (

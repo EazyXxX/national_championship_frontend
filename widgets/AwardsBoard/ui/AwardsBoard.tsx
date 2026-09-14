@@ -4,11 +4,10 @@ import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { canAccessEventAdmin, useMe } from '@/entities/user';
 import { useEvent } from '@/entities/event';
-import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
   athleteDisplayName,
   formatPlaceLabel,
-  getBracketsByEvent,
+  useBracketsByEvent,
   rankingFromFights,
   type BracketDto,
   type RankedAthlete,
@@ -95,11 +94,9 @@ export default function AwardsPage() {
 
   const { me, loading: meLoading } = useMe();
   const { data: event, loading: eventLoading } = useEvent(eventId);
-  const { data, loading, error } = useAsyncResource(
-    () => getBracketsByEvent(eventId),
-    [eventId],
-    { enabled: Boolean(eventId) },
-  );
+  const { data, loading, error } = useBracketsByEvent(eventId, {
+    enabled: Boolean(eventId),
+  });
 
   const [preview, setPreview] = useState<{
     title: string;

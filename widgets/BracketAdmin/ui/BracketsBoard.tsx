@@ -16,10 +16,9 @@ import {
   Loader2,
   Lock,
 } from "lucide-react";
-import { useAsyncResource } from "@/shared/hooks/useAsyncResource";
 import {
   generateBrackets,
-  getBracketsByEvent,
+  useBracketsByEvent,
   useMatsByEvent,
   bracketProgress,
   competitionStatsFromBrackets,
@@ -30,7 +29,7 @@ import { useCompetitionRegistrations } from "@/entities/participant";
 import { isPlatformAdmin, useMe } from "@/entities/user";
 import { ApiError } from "@/shared/api/http";
 import { cn } from "@/shared/lib/utils";
-import { Loader } from "@/shared/ui/loader";
+import { AdminBoardSkeleton } from "@/shared/ui/admin-board-skeleton";
 import { bracketCheckItems } from "../lib/stages";
 import { printBracket } from "../lib/printBracket";
 import {
@@ -87,7 +86,7 @@ export default function BracketsBoard() {
     data: brackets,
     loading,
     refetch,
-  } = useAsyncResource(() => getBracketsByEvent(eventId), [eventId], {
+  } = useBracketsByEvent(eventId, {
     enabled: Boolean(eventId) && canAccess,
   });
 
@@ -212,11 +211,7 @@ export default function BracketsBoard() {
     );
 
   if (meLoading || !canAccess) {
-    return (
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <Loader size="lg" label="Загрузка..." />
-      </div>
-    );
+    return <AdminBoardSkeleton />;
   }
 
   const actions = (

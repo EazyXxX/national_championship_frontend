@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { isSameDay } from "date-fns";
@@ -16,7 +17,7 @@ import {
 
 import { useEvent, useEventRegistrations } from "@/entities/event";
 import {
-  getBracketsByEvent,
+  useBracketsByEvent,
   useEventFights,
   useMatsByEvent,
   competitionStatsFromBrackets,
@@ -25,12 +26,12 @@ import {
 } from "@/entities/bracket";
 import { useCompetitionRegistrations, genderShort } from "@/entities/participant";
 import { canAccessEventAdmin, useMe } from "@/entities/user";
-import { useAsyncResource } from "@/shared/hooks/useAsyncResource";
-import { getQueryClient, queryKeys } from "@/shared/lib/query";
+import { queryKeys } from "@/shared/lib/query";
 import { BackToStagesLink } from "@/features/back-to-stages";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Loader } from "@/shared/ui/loader";
 import { StatCard, StatGrid } from "@/shared/ui/stat-card";
+import { AdminBoardSkeleton } from "@/shared/ui/admin-board-skeleton";
 
 /** Период автообновления дэшборда, мс. */
 const STATS_POLL_MS = 30_000;
@@ -85,12 +86,11 @@ export function EventStatsBoard() {
   const { data: fights } = useEventFights(eventId, undefined, {
     enabled: Boolean(eventId),
   });
-  const { data: brackets, loading: bracketsLoading } = useAsyncResource(
-    () => getBracketsByEvent(eventId),
-    [eventId],
+  const { data: brackets, loading: bracketsLoading } = useBracketsByEvent(
+    eventId,
     {
       enabled: Boolean(eventId),
-      refetchInterval: Boolean(eventId) ? STATS_POLL_MS : false,
+      refetchInterval: STATS_POLL_MS,
     },
   );
 
@@ -104,10 +104,10 @@ export function EventStatsBoard() {
     }
   }, [meLoading, eventLoading, isAuth, canAccess, router]);
 
-  // Автообновление: каждые 30 секунд и при возврате на вкладку инвалидируем
-  // кэш боёв/ковров/заявок — react-query сам перечитает данные. Сетки
-  // перечитываются отдельным интервалом (useAsyncResource выше).
-  const queryClient = getQueryClient();
+  // Автообновление боёв/ковров/заявок: refetchInterval в хуках ниже.
+  // Здесь остаётся только мягкая перечитка всех рёбровых сущностей по таймеру,
+  // потому что часть запросов активна лишь на этом экране.
+  const queryClient = useQueryClient();
   useEffect(() => {
     if (!eventId || !canAccess) return;
     const refresh = () => {
@@ -123,17 +123,8 @@ export function EventStatsBoard() {
         queryKey: queryKeys.competitionRegistrations.byEvent(eventId),
       });
     };
-    const onFocus = () => {
-      if (document.hasFocus()) refresh();
-    };
     const timer = setInterval(refresh, STATS_POLL_MS);
-    window.addEventListener("focus", onFocus);
-    document.addEventListener("visibilitychange", onFocus);
-    return () => {
-      clearInterval(timer);
-      window.removeEventListener("focus", onFocus);
-      document.removeEventListener("visibilitychange", onFocus);
-    };
+    return () => clearInterval(timer);
   }, [eventId, canAccess, queryClient]);
 
   const bracketList: BracketDto[] = useMemo(() => brackets ?? [], [brackets]);
@@ -281,11 +272,7 @@ export function EventStatsBoard() {
   }, [fights]);
 
   if (meLoading || eventLoading || (!isAuth || !canAccess)) {
-    return (
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <Loader size="lg" label="Загрузка..." />
-      </div>
-    );
+    return <AdminBoardSkeleton />;
   }
 
   const totalRegistrations = (eventRegistrations ?? []).length;

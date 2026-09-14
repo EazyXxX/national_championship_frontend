@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Calendar, MapPin } from "lucide-react";
 import { Card, CardTitle } from "@/shared/ui/card";
 import Link from "next/link";
 import { EventCardProps } from "../model/types";
+import { prefetchEventData } from "../model/prefetchEvent";
 import { formatDate } from "@/shared/lib/date/formatDate";
 import { eventCoverSrc } from "../lib/orderEventGallery";
 import {
@@ -22,11 +23,23 @@ export const EventCard = ({ event, priority, actions }: EventCardProps) => {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const imgSrc = failedSrc === coverSrc ? DEFAULT_IMAGE : coverSrc;
 
+  // Прогреваем деталь события и число участников в кэш ещё до клика, чтобы
+  // страница `/events/:id` смонтировалась сразу с данными, без мигания скелетона.
+  const prefetchDetail = useCallback(() => {
+    prefetchEventData(event.id);
+  }, [event.id]);
+
   return (
     <div className={`group relative ${EVENT_CARD_SIZE_CLASS}`}>
       {actions}
       <Card className={EVENT_CARD_SHELL_CLASS}>
-        <Link href={event.link} className="flex min-h-0 flex-1 flex-col p-2.5">
+        <Link
+          href={event.link}
+          onMouseEnter={prefetchDetail}
+          onFocus={prefetchDetail}
+          onTouchStart={prefetchDetail}
+          className="flex min-h-0 flex-1 flex-col p-2.5"
+        >
           <EventCardCover
             src={imgSrc}
             alt=""

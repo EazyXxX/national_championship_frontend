@@ -43,6 +43,12 @@ export {
 } from "./lib/eventStatus";
 export { useEvent } from "./model/useEvent";
 export { useEvents } from "./model/useEvents";
+export { prefetchEvent, prefetchEventData } from "./model/prefetchEvent";
+export {
+  usePublicEventParticipantsCount,
+} from "./model/usePublicEventParticipantsCount";
+export { useEventParticipantSummaries } from "./model/useEventParticipantSummaries";
+export { useMyEventRegistration } from "./model/useMyEventRegistration";
 export { useEventRegistrations } from "./model/useEventRegistrations";
 export { EventCard } from "./ui/EventCard";
 export { EventStatusBadge } from "./ui/EventStatusBadge";

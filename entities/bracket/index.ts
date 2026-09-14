@@ -18,6 +18,8 @@ export {
 } from "./api/fights";
 export type { FightDto } from "./api/fights";
 export { useEventFights, useFight } from "./model/useFights";
+export { useBracketsByEvent } from "./model/useBrackets";
+export { useEventJudges, useAllJudges } from "./model/useJudges";
 export { useMatsByEvent, useMyMatsByEvent } from "./model/useMats";
 export {
   useMyJudgeEvents,
