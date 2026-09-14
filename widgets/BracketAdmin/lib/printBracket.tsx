@@ -1,25 +1,17 @@
 'use client';
 
 import { createElement } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
 import { BracketVisualization } from '@/entities/bracket';
 import type { BracketDto } from '@/entities/bracket';
+import {
+  printDocument,
+  PRINT_LIGHT_THEME_VARS,
+} from '@/shared/lib/print/printDocument';
 
 function nextPaint(): Promise<void> {
   return new Promise((resolve) => {
     requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
   });
-}
-
-async function waitForBracketReady(root: ParentNode): Promise<void> {
-  for (let i = 0; i < 60; i++) {
-    if (root.querySelector('[data-fight-id]')) {
-      await nextPaint();
-      return;
-    }
-    await nextPaint();
-  }
-  throw new Error('bracket-not-ready');
 }
 
 /**
@@ -40,6 +32,10 @@ function fitToPage(page: HTMLElement, body: HTMLElement) {
 
   const contentW = Math.max(body.scrollWidth, 1);
   const contentH = Math.max(body.scrollHeight, 1);
+  // Печать — тот же размер карточек, что и на экране (1:1), крупнее не
+  // увеличиваем: без потолка небольшая сетка (мало раундов/боёв)
+  // растягивалась заметно крупнее привычного экранного размера. Большая
+  // сетка, как и раньше, ужимается под один лист.
   const scale = Math.min(1, availW / contentW, availH / contentH);
 
   let shell = body.parentElement;
@@ -65,142 +61,86 @@ export type PrintBracketOptions = {
 
 /** Opens system print dialog with a light landscape layout of one bracket. */
 export async function printBracket(opts: PrintBracketOptions): Promise<void> {
-  if (typeof window === 'undefined') return;
-
-  const iframe = document.createElement('iframe');
-  iframe.setAttribute('aria-hidden', 'true');
-  // Match printable area (~A4 landscape minus margins) for accurate fit math.
-  iframe.style.cssText =
-    'position:fixed;left:0;top:0;width:277mm;height:190mm;border:0;opacity:0;pointer-events:none;';
-  document.body.appendChild(iframe);
-
-  const frameWindow = iframe.contentWindow;
-  const frameDocument = iframe.contentDocument;
-  if (!frameWindow || !frameDocument) {
-    iframe.remove();
-    throw new Error('print-frame');
-  }
-
-  frameDocument.open();
-  frameDocument.write(
-    '<!DOCTYPE html><html><head></head><body></body></html>',
-  );
-  frameDocument.close();
-
-  const base = frameDocument.createElement('base');
-  base.href = document.baseURI;
-  frameDocument.head.appendChild(base);
-
-  document.querySelectorAll('link[rel="stylesheet"], style').forEach((node) => {
-    frameDocument.head.appendChild(node.cloneNode(true));
-  });
-
-  const printCss = frameDocument.createElement('style');
-  printCss.textContent = `
-    @page { size: A4 landscape; margin: 10mm; }
-    html, body {
-      margin: 0;
-      height: auto !important;
-      overflow: hidden !important;
-      background: #fff !important;
-      color: #18181b;
-      -webkit-print-color-adjust: exact;
-      print-color-adjust: exact;
-    }
-    .bracket-print-page {
-      box-sizing: border-box;
-      width: 277mm;
-      max-height: 190mm;
-      padding: 0;
-      overflow: hidden;
-      background: #fff;
-      color: #18181b;
-      page-break-after: avoid;
-      break-after: avoid;
-      page-break-inside: avoid;
-      break-inside: avoid;
-    }
-    .bracket-print-title h1 {
-      margin: 0;
-      font-size: 16px;
-      font-weight: 700;
-      line-height: 1.25;
-      color: #18181b;
-    }
-    .bracket-print-title p {
-      margin: 4px 0 0;
-      font-size: 11px;
-      color: #52525b;
-    }
-    .bracket-print-shell {
-      margin-top: 8px;
-      overflow: hidden;
-    }
-    .bracket-print-body [role="button"] {
-      cursor: default !important;
-    }
-  `;
-  frameDocument.head.appendChild(printCss);
-  frameDocument.documentElement.className = '';
-  frameDocument.body.className = '';
-  frameDocument.body.style.background = '#fff';
-
-  const mount = frameDocument.createElement('div');
-  frameDocument.body.appendChild(mount);
-
-  let root: Root | null = createRoot(mount);
-
-  try {
-    root.render(
+  await printDocument({
+    content: createElement(
+      'div',
+      { className: 'bracket-print-page' },
       createElement(
         'div',
-        { className: 'bracket-print-page' },
-        createElement(
-          'div',
-          { className: 'bracket-print-title' },
-          createElement('h1', null, opts.title),
-          opts.meta ? createElement('p', null, opts.meta) : null,
-        ),
-        createElement(
-          'div',
-          { className: 'bracket-print-body' },
-          createElement(BracketVisualization, {
-            bracket: opts.bracket,
-          }),
-        ),
+        { className: 'bracket-print-title' },
+        createElement('h1', null, opts.title),
+        opts.meta ? createElement('p', null, opts.meta) : null,
       ),
-    );
-
-    await waitForBracketReady(frameDocument.body);
-    await nextPaint();
-
-    const page =
-      frameDocument.querySelector<HTMLElement>('.bracket-print-page');
-    const body =
-      frameDocument.querySelector<HTMLElement>('.bracket-print-body');
-    if (page && body) fitToPage(page, body);
-
-    await nextPaint();
-
-    await new Promise<void>((resolve) => {
-      let done = false;
-      const finish = () => {
-        if (done) return;
-        done = true;
-        frameWindow.removeEventListener('afterprint', finish);
-        resolve();
-      };
-      frameWindow.addEventListener('afterprint', finish);
-      try {
-        frameWindow.focus();
-        frameWindow.print();
-      } catch {
-        finish();
+      createElement(
+        'div',
+        { className: 'bracket-print-body' },
+        createElement(BracketVisualization, {
+          bracket: opts.bracket,
+        }),
+      ),
+    ),
+    readySelector: '[data-fight-id]',
+    onReady: async (container) => {
+      const page = container.querySelector<HTMLElement>('.bracket-print-page');
+      const body = container.querySelector<HTMLElement>('.bracket-print-body');
+      if (page && body) fitToPage(page, body);
+      await nextPaint();
+    },
+    css: `
+      #app-print-root {
+        background: #fff;
+        color: #18181b;
+        ${PRINT_LIGHT_THEME_VARS}
       }
-    });
-  } finally {
-    root?.unmount();
-    root = null;
-    iframe.remove();
-  }
+      .bracket-print-page {
+        box-sizing: border-box;
+        width: 277mm;
+        max-height: 190mm;
+        padding: 0;
+        overflow: hidden;
+        background: #fff;
+        color: #18181b;
+        page-break-after: avoid;
+        break-after: avoid;
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+      .bracket-print-title h1 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 700;
+        line-height: 1.25;
+        color: #18181b;
+      }
+      .bracket-print-title p {
+        margin: 4px 0 0;
+        font-size: 11px;
+        color: #52525b;
+      }
+      .bracket-print-shell {
+        margin-top: 8px;
+        overflow: hidden;
+      }
+      .bracket-print-body [role="button"] {
+        cursor: default !important;
+      }
+      @media print {
+        @page {
+          size: A4 landscape;
+          margin: 10mm;
+        }
+        /* Подстраховка: ничего, кроме @page margin, не должно сдвигать
+           содержимое от левого верхнего угла страницы. */
+        html, body {
+          margin: 0 !important;
+          padding: 0 !important;
+        }
+        #app-print-root {
+          margin: 0;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+      }
+    `,
+  });
 }

@@ -13,6 +13,7 @@ import {
   type RankedAthlete,
 } from '@/entities/bracket';
 import { formatDate } from '@/shared/lib/date/formatDate';
+import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import { AdminBoardSkeleton } from '@/shared/ui/admin-board-skeleton';
 import { BackToStagesLink } from '@/features/back-to-stages';
 import { StatsLink } from '@/features/stats-link';
@@ -97,6 +98,11 @@ export default function AwardsPage() {
   const { data, loading, error } = useBracketsByEvent(eventId, {
     enabled: Boolean(eventId),
   });
+  // На телефонах открытие PDF почти всегда идёт как скачивание файла
+  // (мобильные браузеры/WebView часто не умеют показывать PDF во встроенном
+  // просмотрщике) — кнопка «Печатать» там сбивает с толку, честнее сразу
+  // предлагать «Скачать».
+  const isPhone = useMediaQuery('(max-width: 767px)');
 
   const [preview, setPreview] = useState<{
     title: string;
@@ -167,10 +173,26 @@ export default function AwardsPage() {
       await printAwardDocuments(docs);
     } catch (err) {
       notify.error(
-        err instanceof Error && err.message === 'award-not-ready'
-          ? 'Грамота ещё не готова к печати. Попробуйте ещё раз.'
+        err instanceof Error && err.message === 'popup-blocked'
+          ? 'Разрешите всплывающие окна, чтобы печатать грамоты.'
           : 'Не удалось открыть печать. Попробуйте ещё раз.',
       );
+    } finally {
+      setPrinting(null);
+    }
+  };
+
+  const downloadDocs = async (
+    key: string,
+    docs: AwardDocumentModel[],
+    filename?: string,
+  ) => {
+    if (docs.length === 0) return;
+    setPrinting(key);
+    try {
+      await downloadAwardPdf(docs, filename);
+    } catch {
+      notify.error('Не удалось скачать грамоту. Попробуйте ещё раз.');
     } finally {
       setPrinting(null);
     }
@@ -322,14 +344,25 @@ export default function AwardsPage() {
                                   disabled={
                                     !certificate || printing === rowKey
                                   }
-                                  aria-label="Печатать грамоту"
+                                  aria-label={
+                                    isPhone
+                                      ? 'Скачать грамоту'
+                                      : 'Печатать грамоту'
+                                  }
                                   onClick={() => {
-                                    if (certificate) {
+                                    if (!certificate) return;
+                                    if (isPhone) {
+                                      void downloadDocs(rowKey, [certificate]);
+                                    } else {
                                       void printDocs(rowKey, [certificate]);
                                     }
                                   }}
                                 >
-                                  <Printer className="h-4 w-4" />
+                                  {isPhone ? (
+                                    <Download className="h-4 w-4" />
+                                  ) : (
+                                    <Printer className="h-4 w-4" />
+                                  )}
                                 </Button>
                               </div>
                             </li>
@@ -453,7 +486,7 @@ export default function AwardsPage() {
         }}
         pinEnd
         title={preview?.title ?? 'Грамота'}
-        contentClassName="!flex h-[min(94dvh,56rem)] max-h-[min(94dvh,56rem)] w-[min(calc(100%-1rem),52rem)] max-w-[52rem] !flex-col gap-3 overflow-hidden p-4 sm:p-5"
+        contentClassName="!flex h-[min(94dvh,56rem)] max-h-[min(94dvh,56rem)] w-[min(calc(100%-1rem),52rem)] max-w-[52rem] !flex-col gap-2 overflow-hidden p-3 sm:p-4"
         headerClassName="shrink-0 pr-8"
         footer={
           <>
@@ -465,17 +498,22 @@ export default function AwardsPage() {
             >
               Закрыть
             </Button>
-            <Button
-              type="button"
-              className={MODAL_CONFIRM_CLASS}
-              disabled={!preview?.docs.length || printing === 'preview'}
-              onClick={() => {
-                if (preview) void printDocs('preview', preview.docs);
-              }}
-            >
-              <Printer className="h-4 w-4" />
-              {printing === 'preview' ? 'Печать…' : 'Печатать'}
-            </Button>
+            {/* На телефоне PDF почти всегда открывается как скачивание —
+                кнопка «Печатать» там ничего не печатает сама по себе и
+                только сбивает с толку, оставляем один явный «Скачать». */}
+            {!isPhone ? (
+              <Button
+                type="button"
+                className={MODAL_CONFIRM_CLASS}
+                disabled={!preview?.docs.length || printing === 'preview'}
+                onClick={() => {
+                  if (preview) void printDocs('preview', preview.docs);
+                }}
+              >
+                <Printer className="h-4 w-4" />
+                {printing === 'preview' ? 'Печать…' : 'Печатать'}
+              </Button>
+            ) : null}
             <Button
               type="button"
               className={MODAL_CONFIRM_CLASS}

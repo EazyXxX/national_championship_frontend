@@ -259,3 +259,25 @@
       color-mix(in oklch, var(--secondary-blue) 88%, black)
     );
 }
+
+/* Печать (shared/lib/print/printDocument.tsx): узел рендерится за пределами
+   экрана (не display:none — иначе у него нулевые размеры и расчёт
+   масштаба под печать невозможен), а на печати становится единственным
+   видимым содержимым страницы. Так печать всегда идёт из ТЕКУЩЕГО окна —
+   без скрытого iframe, который на части мобильных браузеров печатает не
+   свой контент, а видимую страницу целиком. */
+#app-print-root {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  z-index: -1;
+}
+
+@media print {
+  body > *:not(#app-print-root) {
+    display: none !important;
+  }
+  #app-print-root {
+    position: static;
+  }
+}
