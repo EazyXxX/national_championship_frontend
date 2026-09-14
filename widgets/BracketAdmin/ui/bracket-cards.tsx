@@ -1,6 +1,7 @@
 "use client";
 
-import { Maximize2, Printer, Trophy, Loader2 } from "lucide-react";
+import { ChevronDown, Maximize2, Printer, Trophy, Loader2 } from "lucide-react";
+import { cn } from "@/shared/lib/utils";
 import { BracketVisualization, bracketProgress } from "@/entities/bracket";
 import type { BracketDto } from "@/entities/bracket";
 import { Button } from "@/shared/ui/button";
@@ -41,14 +42,17 @@ export function BracketSummaryCard({
     >
       <div className="flex items-center gap-3 px-3 py-3">
         <span className="min-w-0 flex-1">
-          <span className="flex min-w-0 items-center justify-between gap-2">
-            <span className="min-w-0 truncate text-sm font-semibold leading-snug">
-              {category?.shortLabel ?? category?.label ?? "Турнирная сетка"}
-            </span>
+          {/* Название и победитель — каждый на своей строке: раньше делили
+              одну строку пополам и обрезались оба («Adult...», «Иванов...»)
+              на узких экранах. */}
+          <span className="block truncate text-sm font-semibold leading-snug">
+            {category?.shortLabel ?? category?.label ?? "Турнирная сетка"}
+          </span>
+          <span className="mt-0.5 flex min-w-0 items-center justify-between gap-2">
             {winnerName ? (
-              <span className="flex min-w-0 shrink-0 items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+              <span className="flex min-w-0 items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
                 <Trophy className="h-3 w-3 shrink-0" aria-hidden />
-                <span className="max-w-[9rem] truncate">{winnerName}</span>
+                <span className="truncate">{winnerName}</span>
               </span>
             ) : (
               <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
@@ -130,27 +134,32 @@ export function BracketListCard({
             type="button"
             onClick={onToggleCollapsed}
             aria-expanded={!collapsed}
-            className="min-w-0 flex-1 text-left"
+            title={collapsed ? "Развернуть сетку" : "Свернуть сетку"}
+            className="-m-1.5 flex min-w-0 flex-1 items-baseline gap-2 rounded-md p-1.5 text-left transition-colors hover:bg-muted/60"
           >
-            <span className="flex w-full items-baseline gap-2">
-              <span className="shrink-0 text-xs text-muted-foreground">
-                {collapsed ? "▸" : "▾"}
+            {/* Явная иконка-шеврон вместо ASCII ▸/▾: раньше сворачиваемость
+                заголовка была почти незаметна на десктопе. */}
+            <ChevronDown
+              className={cn(
+                "h-4 w-4 shrink-0 self-center text-muted-foreground transition-transform",
+                collapsed && "-rotate-90",
+              )}
+              aria-hidden
+            />
+            <span className="min-w-0">
+              <span className="block truncate text-xl font-bold tracking-tight">
+                {categoryLabel}
               </span>
-              <span className="min-w-0">
-                <span className="block truncate text-xl font-bold tracking-tight">
-                  {categoryLabel}
+              {allDone && winnerName ? (
+                <span className="inline-flex items-center gap-1.5 text-sm text-emerald-700 dark:text-emerald-300">
+                  <Trophy className="h-3.5 w-3.5" aria-hidden />
+                  Победитель: {winnerName}
                 </span>
-                {allDone && winnerName ? (
-                  <span className="inline-flex items-center gap-1.5 text-sm text-emerald-700 dark:text-emerald-300">
-                    <Trophy className="h-3.5 w-3.5" aria-hidden />
-                    Победитель: {winnerName}
-                  </span>
-                ) : (
-                  <span className="mt-1 block text-sm text-muted-foreground">
-                    {progressMeta}
-                  </span>
-                )}
-              </span>
+              ) : (
+                <span className="mt-1 block text-sm text-muted-foreground">
+                  {progressMeta}
+                </span>
+              )}
             </span>
           </button>
           <div className="flex shrink-0 items-center gap-1.5">
