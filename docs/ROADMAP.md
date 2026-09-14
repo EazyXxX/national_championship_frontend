@@ -6,6 +6,7 @@
 ## Сделано (для истории, не трогать)
 
 - **Frontend**, коммит `fa5e161` — full TanStack Query migration: prefetch карточки события при hover/focus/tap, `EventPage`/`UserProfile` на `useQuery`, кэш `/auth/me` в localStorage (`entities/user/model/meSnapshot.ts`), `refetchOnWindowFocus: true` глобально, поллинг досок (Бои 3–10с, Ковры 5–10с, Взвешивание/Статистика 30с), `useAsyncResource` полностью удалён, единые admin-скелетоны (`shared/ui/admin-board-skeleton.tsx`).
+- **Frontend**, коммит `6d8ecff` — `AwardsBoard` и `EventParticipants` тоже переведены на `AdminBoardSkeleton` (оставались на старом центрированном `Loader`, пункт 3 их не затронул).
 - **Backend**, коммит `282edc4` — `@SkipThrottle()` на всех опрашиваемых GET-эндпоинтах (`fights`, `events`, `mats`, `brackets`, `eventRegistrations`, `competitionRegistrations` — 15 мест в 6 контроллерах), чтобы поллинг не упирался в общий лимит 120 req/min.
 
 Обе стороны проверены: `git status` чистый, код соответствует описанному.
@@ -37,8 +38,8 @@
 ### 4. (Опционально, только под SEO-задачу) SSG/ISR для публичных страниц
 Каталог `/`, `/events/[id]`, `/profile/[id]` — все на `auth: false`. Реализация: `generateStaticParams` + `revalidate` (ISR) в серверном компоненте либо серверный prefetch + `HydrationBoundary`. Админ/судейские экраны остаются client-only — туда SSR не нужен. Не начинать без явной SEO-задачи от продукта.
 
-### 5. (Nice-to-have) route-level `loading.tsx` для `/admin/[id]/...`
-Сейчас скелетоны рендерятся внутри widget'ов (`AdminBoardSkeleton`), что уже закрывает мигание. Route-level `loading.tsx` — только косметическое улучшение первого захода на маршрут, не блокер.
+### 5. ✅ ЗАКРЫТО (2026-09-14) — не как планировалось
+Изначально планировался route-level `loading.tsx` для `/admin/[id]/...`. При реализации выяснилось, что это дало бы ~нулевой эффект: все admin-widgets — client component'ы, управляющие своим loading-состоянием через флаг TanStack Query, а не через React Suspense, поэтому `loading.tsx` покрыл бы только загрузку JS-чанка, а не реальное ожидание данных. Вместо этого нашли и закрыли реальный источник мигания: `AwardsBoard` и `EventParticipants` всё ещё использовали старый центрированный `Loader` (пункт 3 их не затронул) — переведены на `AdminBoardSkeleton`, коммит `6d8ecff`. `EventAdminOverview` (дашборд-чеклист этапов, свой `@/shared/ui/loader`) и `FightDesk` (консоль одного боя, спиннер `Loader2` из `lucide-react` напрямую — не тот же компонент, что у остальных) сознательно оставлены как есть — их форма не табличная, `AdminBoardSkeleton` туда не подходит визуально.
 
 ## Как проверять изменения
 

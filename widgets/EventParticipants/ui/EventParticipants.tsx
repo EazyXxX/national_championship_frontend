@@ -10,7 +10,7 @@ import {
 import { useCompetitionRegistrations } from "@/entities/participant";
 import { canAccessEventAdmin, useMe } from "@/entities/user";
 import { ApiError } from "@/shared/api/http";
-import { Loader } from "@/shared/ui/loader";
+import { AdminBoardSkeleton } from "@/shared/ui/admin-board-skeleton";
 import { BackToStagesLink } from "@/features/back-to-stages";
 import { StatsLink } from "@/features/stats-link";
 import { notify } from "@/shared/ui/notify";
@@ -90,11 +90,7 @@ export default function EventParticipants() {
   }, [rows, searchQuery]);
 
   if (meLoading || eventLoading || regsLoading || weighLoading) {
-    return (
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <Loader size="lg" label="Загрузка..." />
-      </div>
-    );
+    return <AdminBoardSkeleton />;
   }
 
   if (!me || !canAccess) return null;

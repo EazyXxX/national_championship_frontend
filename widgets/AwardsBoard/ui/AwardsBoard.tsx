@@ -13,7 +13,7 @@ import {
   type RankedAthlete,
 } from '@/entities/bracket';
 import { formatDate } from '@/shared/lib/date/formatDate';
-import { Loader } from '@/shared/ui/loader';
+import { AdminBoardSkeleton } from '@/shared/ui/admin-board-skeleton';
 import { BackToStagesLink } from '@/features/back-to-stages';
 import { StatsLink } from '@/features/stats-link';
 import { Button } from '@/shared/ui/button';
@@ -189,11 +189,7 @@ export default function AwardsPage() {
   };
 
   if (meLoading || loading || eventLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[50vh]">
-        <Loader size="lg" label="Загрузка..." />
-      </div>
-    );
+    return <AdminBoardSkeleton />;
   }
 
   if (!isAuth || !canAccess) {
