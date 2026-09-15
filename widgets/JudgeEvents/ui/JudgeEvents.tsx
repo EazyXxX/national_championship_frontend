@@ -10,6 +10,7 @@ import { useMe } from "@/entities/user";
 import { formatDate } from "@/shared/lib/date/formatDate";
 import { cn } from "@/shared/lib/utils";
 import { Loader } from "@/shared/ui/loader";
+import { BoardError } from "@/shared/ui/board-error";
 
 type JudgeEvent = {
   id: string;
@@ -66,6 +67,7 @@ const JudgeEvents = () => {
     data: eventsData,
     loading,
     error,
+    refetch,
   } = useMyJudgeEvents({
     enabled: !meLoading && isAuth && isJudge,
   });
@@ -83,9 +85,11 @@ const JudgeEvents = () => {
   if (error) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
-        <div className="rounded border border-red-400 bg-red-100 px-4 py-3 text-red-700">
-          <p>Ошибка при загрузке событий: {error.message}</p>
-        </div>
+        <BoardError
+          error={error}
+          fallback="Не удалось загрузить события."
+          onRetry={refetch}
+        />
       </div>
     );
   }

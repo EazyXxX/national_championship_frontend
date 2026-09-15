@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { IdDocumentUploader, useMe } from "@/entities/user";
 import { Loader } from "@/shared/ui/loader";
 import { NoticeBanner, noticeBannerLinkClassName } from "@/shared/ui/notice-banner";
+import { BoardError } from "@/shared/ui/board-error";
 import { ConfirmModal } from "@/shared/ui/confirm-modal";
 import {
   AuthForm,
@@ -35,7 +36,18 @@ export default function Account() {
       </main>
     );
   }
-  if (error) return <main>Ошибка: {error.message}</main>;
+  if (error) {
+    return (
+      <main className="flex justify-center">
+        <BoardError
+          error={error}
+          fallback="Не удалось загрузить профиль."
+          onRetry={refetch}
+          className="w-full max-w-[550px] px-4"
+        />
+      </main>
+    );
+  }
   if (!me) {
     return (
       <main className="flex justify-center">

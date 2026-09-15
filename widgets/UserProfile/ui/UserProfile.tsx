@@ -11,6 +11,7 @@ import {
 } from "@/entities/user";
 import { normalizeMediaUrl } from "@/shared/config/api";
 import { Loader } from "@/shared/ui/loader";
+import { BoardError } from "@/shared/ui/board-error";
 import { ProfileMetaList } from "./ProfileMetaList";
 import { UserAwards } from "./UserAwards";
 
@@ -20,7 +21,7 @@ const UserProfile = () => {
   const { me } = useMe();
   const isAdmin = isPlatformAdmin(me);
 
-  const { data: user, loading, error } = usePublicProfile(userId);
+  const { data: user, loading, error, refetch } = usePublicProfile(userId);
 
   if (loading) {
     return (
@@ -33,9 +34,13 @@ const UserProfile = () => {
   if (error) {
     return (
       <div className="flex min-h-[40vh] items-center justify-center px-4">
-        <div className="rounded-xl border border-red-300/80 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-800/70 dark:bg-red-950/40 dark:text-red-200">
-          <p>Ошибка: {error.message}</p>
-        </div>
+        <BoardError
+          error={error}
+          fallback="Не удалось загрузить профиль."
+          onRetry={refetch}
+          // Вид тот же, что был у этой плашки: мягкая красная подложка и мелкий текст.
+          className="rounded-xl border-red-300/80 bg-red-50 text-sm text-red-800 dark:border-red-800/70 dark:bg-red-950/40 dark:text-red-200"
+        />
       </div>
     );
   }

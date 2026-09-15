@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { getUserAwards } from "../api/awards";
-import { queryError, queryKeys } from "@/shared/lib/query";
+import { mapQuery, queryKeys } from "@/shared/lib/query";
 
 /**
  * Награды произвольного пользователя (публичный профиль).
@@ -16,9 +16,5 @@ export function useUserAwards(userId: string | undefined) {
     enabled,
   });
 
-  return {
-    data: query.data ?? null,
-    loading: enabled && query.isLoading,
-    error: queryError(query.error),
-  };
+  return mapQuery(query, enabled);
 }

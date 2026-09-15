@@ -33,6 +33,8 @@ export type UseFightDesk = {
   fight: ReturnType<typeof useFight>['data'];
   loading: boolean;
   error: ReturnType<typeof useFight>['error'];
+  /** Перезапрос боя (кнопка «Повторить» на экране ошибки). */
+  refetchFight: ReturnType<typeof useFight>['refetch'];
   nextFight: { id: string; scheduledTime: string | null; round: number; position: number; status: string } | null;
   categoryLabel: string;
   updatingScores: boolean;
@@ -151,6 +153,7 @@ export function useFightDesk(
     data: fight,
     loading,
     error,
+    refetch: refetchFight,
   } = useFight(fightId, {
     enabled: Boolean(fightId),
     // 3 с вместо 1 с: табло времени в UI тикает локально от actualStartTime,
@@ -704,6 +707,7 @@ export function useFightDesk(
     fight,
     loading,
     error,
+    refetchFight,
     nextFight,
     categoryLabel,
     updatingScores,

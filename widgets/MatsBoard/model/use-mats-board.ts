@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useEvent } from '@/entities/event';
 import {
@@ -15,6 +15,7 @@ import {
 } from '@/entities/bracket';
 import { notify } from '@/shared/ui/notify';
 import { ApiError } from '@/shared/api/http';
+import { openFightDesk } from '@/features/open-fight';
 import { buildMatsWithFights } from './mat-fights';
 
 /**
@@ -85,11 +86,17 @@ export function useMatsBoard() {
     data: fights,
     loading: fightsLoading,
     error: fightsError,
+    refetch: refetchFights,
   } = useEventFights(eventId, undefined, {
     enabled: ready,
     // Поллинг: судья закончил бой — админ и другие судьи увидят за ≤10 с.
     refetchInterval: ready ? 10_000 : false,
   });
+
+  /** Повторная загрузка всего, что показывает экран ковров (кнопка «Повторить»). */
+  const refetch = useCallback(async () => {
+    await Promise.all([refetchMats(), refetchFights()]);
+  }, [refetchMats, refetchFights]);
 
   const matsWithFights = useMemo(
     () => buildMatsWithFights(mats, fights),
@@ -134,7 +141,9 @@ export function useMatsBoard() {
   }, [selectedMatJudges, initialMatJudges]);
 
   const openFight = (fightId: string) => {
-    router.push(`/admin/${eventId}/fights/${fightId}`);
+    // На мобильных бой открывается сразу полноэкранным оверлеем — судья
+    // начинает бой с первого тапа, без промежуточной страницы.
+    openFightDesk(router, eventId, fightId);
   };
 
   const openMatJudgesDialog = (matId: string) => {
@@ -192,6 +201,7 @@ export function useMatsBoard() {
     canAccess,
     loading,
     error,
+    refetch,
     matsWithFights,
     eventJudges: eventJudges ?? [],
     judgesMatDialogOpen,

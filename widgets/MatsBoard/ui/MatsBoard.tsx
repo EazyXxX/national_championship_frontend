@@ -6,6 +6,7 @@ import { Modal, ModalActions } from '@/shared/ui/modal';
 import { BackToStagesLink } from '@/features/back-to-stages';
 import { StatsLink } from '@/features/stats-link';
 import { AdminBoardSkeleton } from '@/shared/ui/admin-board-skeleton';
+import { BoardError } from '@/shared/ui/board-error';
 import { useMatsBoard } from '../model/use-mats-board';
 import { MatCard } from './MatCard';
 
@@ -22,9 +23,11 @@ export default function MatsBoard() {
 
   if (board.error) {
     return (
-      <div className="rounded border border-red-400 bg-red-100 px-4 py-3 text-red-700 dark:border-red-700 dark:bg-red-900/30 dark:text-red-200">
-        <p>Ошибка при загрузке ковров: {board.error.message}</p>
-      </div>
+      <BoardError
+        error={board.error}
+        fallback="Не удалось загрузить ковры."
+        onRetry={board.refetch}
+      />
     );
   }
 

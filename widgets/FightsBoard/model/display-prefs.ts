@@ -35,11 +35,36 @@ export const FLAT_ONLY_COLUMNS: { id: FightsColumnId; label: string }[] = [
   { id: "category", label: "Категория" },
 ];
 
-export const GROUP_BY_OPTIONS: { value: FightsGroupBy; label: string }[] = [
-  { value: "category", label: "По категории" },
-  { value: "mat", label: "По ковру" },
-  { value: "none", label: "Без группировки" },
+export const GROUP_BY_OPTIONS: {
+  value: FightsGroupBy;
+  label: string;
+  /** Короткая подпись для сегмент-контрола в узкой полосе фильтров. */
+  shortLabel: string;
+}[] = [
+  { value: "category", label: "По категории", shortLabel: "Категории" },
+  { value: "mat", label: "По ковру", shortLabel: "Ковры" },
+  { value: "none", label: "Без группировки", shortLabel: "Список" },
 ];
+
+/**
+ * Колонки, которые имеют смысл в карточном (мобильном) виде, когда группировка
+ * включена: ковёр и категория и так есть в заголовках групп.
+ */
+export const MOBILE_CARD_COLUMNS: { id: FightsColumnId; label: string }[] = [
+  { id: "round", label: "Раунд" },
+  { id: "status", label: "Статус" },
+  { id: "score", label: "Счёт" },
+  { id: "outcome", label: "Результат" },
+];
+
+/** Набор переключателей колонок для шторки «Отображение» на телефоне. */
+export function mobileColumnOptions(
+  groupBy: FightsGroupBy,
+): { id: FightsColumnId; label: string }[] {
+  return groupBy === "none"
+    ? [...FLAT_ONLY_COLUMNS, ...MOBILE_CARD_COLUMNS]
+    : MOBILE_CARD_COLUMNS;
+}
 
 export const DEFAULT_FIGHTS_DISPLAY_PREFS: FightsDisplayPrefs = {
   groupBy: "category",

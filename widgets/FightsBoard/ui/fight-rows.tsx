@@ -8,10 +8,12 @@ import {
   formatFightJudgeName,
   type FightDto,
 } from "@/entities/bracket";
+import { useRouter } from "next/navigation";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent } from "@/shared/ui/card";
 import { TableCell, TableRow } from "@/shared/ui/table";
+import { openFightDesk } from "@/features/open-fight";
 import { categoryLabel, matShortLabel } from "../model/group-fights";
 import type { FightsColumnVisibility } from "../model/display-prefs";
 import { hasStarted } from "../model/use-fights-board";
@@ -29,7 +31,19 @@ function fighterShortName(participant: FightDto["participant1"]): string {
   return `${participant.lastName} ${participant.firstName}`;
 }
 
-/** Card layout for phones/tablets — desktop keeps the dense table. */
+/**
+ * Размер и подписи кнопки действия — те же, что в карточках ковров, чтобы
+ * судья/админ видел один и тот же орган управления на обоих экранах.
+ */
+const ACTION_BTN = "h-10 w-[5rem] shrink-0 px-2 text-xs font-medium";
+
+/**
+ * Карточка боя для телефона/планшета — десктоп остаётся на плотной таблице.
+ * Показываем только то, что нужно по бою: участники со своими счетами, статус,
+ * раунд, исход. Ковёр и категория — в заголовках групп (когда группировка
+ * включена). Шеврона нет: действие — обычная кнопка «Открыть»/«Просмотр», как на
+ * экране ковров.
+ */
 export function FightMobileCard({
   fight,
   eventId,
@@ -41,6 +55,7 @@ export function FightMobileCard({
   canOpenDesk: boolean;
   columns: FightsColumnVisibility;
 }) {
+  const router = useRouter();
   const started = hasStarted(fight);
   const winnerId = fight.winner?.id;
   const isLive = fight.status === "IN_PROGRESS";
@@ -52,7 +67,9 @@ export function FightMobileCard({
 
   const nameClass = (participant: FightDto["participant1"]) =>
     cn(
-      "font-medium leading-snug",
+      // leading-tight вместо leading-snug: на две строки имён это 4 px, а
+      // подвал с кнопкой всё равно задаёт карточке основную высоту.
+      "truncate font-medium leading-tight",
       started &&
         (winnerId === participant?.id
           ? "font-semibold text-emerald-700 dark:text-emerald-300"
@@ -61,84 +78,118 @@ export function FightMobileCard({
             : "text-foreground"),
     );
 
-  // Mobile: только раунд + ковёр/категория если они не в заголовке группы.
+  // Верхняя серая строка: раунд, а в режиме «Список» ещё ковёр и категория —
+  // при группировке они и так в заголовках групп.
   const meta: string[] = [];
-  if (columns.round) {
-    meta.push(fight.isFinal ? "Финал" : `Р${fight.round}`);
-  }
+  if (columns.round) meta.push(fight.isFinal ? "Финал" : `Р${fight.round}`);
   if (columns.mat) meta.push(matShortLabel(fight));
   if (columns.category) meta.push(categoryLabel(fight));
+
+  // Счёт показываем у каждого бойца, а не одной парой «10:4» сбоку: рядом с двумя
+  // строками имён непонятно, чей счёт первый.
+  const showScores = columns.score && started;
+  const scoreClass = "w-8 shrink-0 text-right text-sm font-semibold tabular-nums";
+
+  const outcomeLine =
+    isCompleted && columns.outcome && outcome?.method ? outcome.method : null;
+  const hasHeader = meta.length > 0 || columns.status || outcomeLine;
 
   return (
     <Card
       className={cn(
         "gap-0 py-0",
-        isLive && "border-emerald-500/40 bg-emerald-50/60 dark:bg-emerald-900/10",
-        fight.isFinal && !isLive && "border-amber-500/30 bg-amber-50/40 dark:bg-amber-900/5",
+        // Живой бой помечаем полосой слева — тот же язык, что в карточках ковров.
+        isLive &&
+          "border-emerald-500/40 border-l-[3px] border-l-emerald-500 bg-emerald-50/60 dark:bg-emerald-900/10",
+        fight.isFinal &&
+          !isLive &&
+          "border-amber-500/30 bg-amber-50/40 dark:bg-amber-900/5",
       )}
     >
-      <CardContent className="space-y-2.5 px-3 py-3">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0 flex-1 space-y-1">
+      <CardContent className="px-3 py-2">
+        {hasHeader ? (
+          <div className="flex items-center gap-2">
             {meta.length > 0 ? (
-              <p className="truncate text-xs text-muted-foreground">
+              <p
+                className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground"
+                title={meta.join(" · ")}
+              >
                 {meta.join(" · ")}
               </p>
-            ) : null}
-            <div className="space-y-0.5 text-sm">
-              <p className={nameClass(fight.participant1)}>
-                {fighterShortName(fight.participant1)}
-              </p>
-              {isBye ? (
-                <p className="text-xs italic text-muted-foreground">
-                  Автопроход
-                </p>
-              ) : (
-                <p className={nameClass(fight.participant2)}>
-                  {fighterShortName(fight.participant2)}
-                </p>
-              )}
-            </div>
-          </div>
-          <div className="flex shrink-0 flex-col items-end gap-1.5">
+            ) : (
+              <span className="min-w-0 flex-1" />
+            )}
             {columns.status ? (
               <span
                 className={cn(
-                  "inline-flex items-center justify-center whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium text-white",
+                  "inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium text-white",
                   getFightStatusColor(fight.status),
                 )}
               >
                 {getFightStatusLabel(fight.status)}
               </span>
             ) : null}
-            {started ? (
-              <span className="text-sm font-semibold tabular-nums">
-                {fight.participant1Score ?? 0}:{fight.participant2Score ?? 0}
-              </span>
-            ) : null}
           </div>
-        </div>
-
-        {isCompleted && outcome?.method ? (
-          <p className="truncate text-xs text-muted-foreground">
-            {outcome.method}
-          </p>
         ) : null}
 
-        {canFight ? (
-          isCompleted ? (
-            <Button asChild size="sm" variant="ghost" className="h-8 w-full text-muted-foreground">
-              <Link href={`/admin/${eventId}/fights/${fight.id}`}>
-                Просмотр
-              </Link>
-            </Button>
+        <div>
+          <p
+            className={cn("flex items-baseline gap-2", nameClass(fight.participant1))}
+            title={fighterName(fight.participant1)}
+          >
+            <span className="min-w-0 flex-1 truncate">
+              {fighterShortName(fight.participant1)}
+            </span>
+            {showScores ? (
+              <span className={scoreClass}>{fight.participant1Score ?? 0}</span>
+            ) : null}
+          </p>
+          {isBye ? (
+            <p className="text-xs italic text-muted-foreground">Автопроход</p>
           ) : (
-            <Button asChild size="sm" variant="outline" className="h-8 w-full">
-              <Link href={`/admin/${eventId}/fights/${fight.id}`}>
-                Открыть
-              </Link>
-            </Button>
-          )
+            <p
+              className={cn("flex items-baseline gap-2", nameClass(fight.participant2))}
+              title={fighterName(fight.participant2)}
+            >
+              <span className="min-w-0 flex-1 truncate">
+                {fighterShortName(fight.participant2)}
+              </span>
+              {showScores ? (
+                <span className={scoreClass}>{fight.participant2Score ?? 0}</span>
+              ) : null}
+            </p>
+          )}
+        </div>
+
+        {/* Подвал карточки: исход слева, действие справа — как в карточках
+            ковров, где кнопка стоит под именами, а не сбоку от счёта. */}
+        {outcomeLine || canFight ? (
+          // Без верхнего отступа: строка 32 px и сама даёт воздух вокруг
+          // подписи исхода, а отступ возвращал карточке лишние 4 px.
+          <div className="flex items-center gap-2">
+            {outcomeLine ? (
+              <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+                {outcomeLine}
+              </p>
+            ) : (
+              <span className="min-w-0 flex-1" />
+            )}
+            {canFight ? (
+              <Button
+                type="button"
+                variant={isCompleted ? "ghost" : "outline"}
+                size="sm"
+                className={cn(ACTION_BTN, isCompleted && "text-muted-foreground")}
+                title={`${isCompleted ? "Просмотр" : "Открыть"}: ${fighterName(fight.participant1)} — ${fighterName(fight.participant2)}`}
+                // Бой открывается сразу оверлеем во весь экран: раскладка
+                // помечается полноэкранной ещё до перерисовки, а нативный
+                // фуллскрин — по тапу, пока жест «горячий» (см. openFightDesk).
+                onClick={() => openFightDesk(router, eventId, fight.id)}
+              >
+                {isCompleted ? "Просмотр" : "Открыть"}
+              </Button>
+            ) : null}
+          </div>
         ) : null}
       </CardContent>
     </Card>

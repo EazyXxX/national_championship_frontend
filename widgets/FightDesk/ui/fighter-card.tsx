@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from '@/shared/ui/button';
+import { thinScroll } from '@/shared/ui/thin-scroll';
 import { Trophy } from 'lucide-react';
 import { type BracketParticipant } from '@/entities/bracket';
 import {
@@ -35,6 +36,8 @@ export function FighterCard({
   onDisqualification,
   opponent,
   largeNames = false,
+  dense = false,
+  reserveOutcomeRow = false,
 }: {
   participant: BracketParticipant | null;
   side: Side;
@@ -53,6 +56,19 @@ export function FighterCard({
   onDisqualification: () => void;
   opponent: BracketParticipant | null;
   largeNames?: boolean;
+  /**
+   * Плотный вид для альбома на телефоне: высоты всего ~340 px, поэтому
+   * промежутки минимальные, подпись секции исхода скрыта, а размеры кнопок и
+   * панелей те же, что и в обычном виде.
+   */
+  dense?: boolean;
+  /**
+   * Держать место под бейдж исхода, даже когда его нет. Нужно в момент, когда
+   * победитель уже определён: у одного угла бейдж есть (он и добавляет 24 px),
+   * у другого — нет, и без резерва строки двух карточек разъезжаются. До
+   * определения победителя резерва нет, поэтому пустой полосы не появляется.
+   */
+  reserveOutcomeRow?: boolean;
 }) {
   const isRed = side === 'left';
   const theme = isRed
@@ -94,7 +110,26 @@ export function FighterCard({
       };
 
   const name = participant ? nameParts(participant) : null;
-  const compact = !largeNames;
+  const compact = !largeNames || dense;
+
+  // Исходы показываем только когда есть что показать: пустой ряд с запасом
+  // высоты (min-h) съедал 32 px у обеих карточек.
+  const hasOutcomes =
+    isWinner ||
+    opponentSubmission ||
+    (isInjuryOutcome(judgeDecisionReason) && !isWinner && Boolean(opponent)) ||
+    (isDisqualificationOutcome(judgeDecisionReason) &&
+      !isWinner &&
+      Boolean(opponent));
+  const showOutcomeRow = hasOutcomes || reserveOutcomeRow;
+  // Резерв равен высоте самого бейджа: 20 px в плотном виде и 28 px в обычном.
+  const outcomeRowClass = [
+    'flex flex-wrap items-center gap-1.5',
+    showOutcomeRow ? (dense ? 'mt-1' : 'mt-1.5') : '',
+    reserveOutcomeRow ? (dense ? 'min-h-5' : 'min-h-7') : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <div
@@ -104,7 +139,18 @@ export function FighterCard({
     >
       {participant && name ? (
         <div
-          className={`flex min-h-0 flex-1 flex-col ${compact ? 'gap-2.5 p-2.5 sm:p-3' : 'gap-3 p-3 sm:p-4'}`}
+          className={thinScroll(
+            'flex min-h-0 flex-1 flex-col',
+            dense
+              ? 'gap-1 p-1.5'
+              : compact
+                ? 'gap-2.5 p-2.5 sm:p-3'
+                : 'gap-3 p-3 sm:p-4',
+            // Когда карточке не хватает высоты (телефон в альбоме, мелкий
+            // экран в портрете), она прокручивается внутри себя — кнопки
+            // остаются полноразмерными, ничего не обрезается и не уменьшается.
+            'overflow-y-auto',
+          )}
         >
           <p className={`shrink-0 text-[11px] font-semibold uppercase tracking-[0.14em] ${theme.text}`}>
             {theme.cornerLabel}
@@ -118,29 +164,52 @@ export function FighterCard({
                 className={`font-fight drop-shadow-[0_1px_2px_rgb(0_0_0_/_0.45)] ${theme.nameText} ${
                   largeNames
                     ? 'text-3xl leading-[1.05] sm:text-4xl lg:text-5xl'
-                    : 'text-lg leading-tight sm:text-xl'
+                    : dense
+                      ? // Плотный альбом: имя одной строкой — вторая строка стоила 21 px.
+                        'flex flex-wrap items-baseline gap-x-1.5 text-lg leading-tight'
+                      : 'text-lg leading-tight sm:text-xl'
                 }`}
                 title={name.full}
               >
-                <span className="block font-bold uppercase tracking-wide">{name.lastName}</span>
+                <span
+                  className={`font-bold uppercase tracking-wide ${dense ? '' : 'block'}`}
+                >
+                  {name.lastName}
+                </span>
                 {name.given ? (
-                  <span className="mt-0.5 block text-[0.72em] font-semibold tracking-normal normal-case opacity-95">
+                  <span
+                    className={`text-[0.72em] font-semibold tracking-normal normal-case opacity-95 ${
+                      dense ? '' : 'mt-0.5 block'
+                    }`}
+                  >
                     {name.given}
                   </span>
                 ) : null}
               </h2>
               {participant.organization ? (
                 <p
-                  className={`truncate font-medium ${theme.text} ${largeNames ? 'mt-1.5 text-base sm:text-lg' : 'mt-0.5 text-sm'}`}
+                  className={`truncate font-medium ${theme.text} ${
+                    largeNames
+                      ? 'mt-1.5 text-base sm:text-lg'
+                      : dense
+                        ? 'text-xs'
+                        : 'mt-0.5 text-sm'
+                  }`}
                 >
                   {participant.organization}
                 </p>
               ) : null}
-              <div className="mt-1.5 flex min-h-8 flex-wrap items-center gap-1.5">
+              <div className={outcomeRowClass}>
                 {isWinner ? (
-                  <div className="flex items-center gap-1.5 rounded-md bg-emerald-400 px-2 py-1 text-emerald-950 shadow-sm">
-                    <Trophy className="h-4 w-4" />
-                    <span className="text-sm font-bold">Победитель</span>
+                  <div
+                    className={`flex items-center gap-1.5 rounded-md bg-emerald-400 text-emerald-950 shadow-sm ${
+                      dense ? 'px-1.5 py-0.5' : 'px-2 py-1'
+                    }`}
+                  >
+                    <Trophy className={dense ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
+                    <span className={`font-bold ${dense ? 'text-xs' : 'text-sm'}`}>
+                      Победитель
+                    </span>
                     {judgeDecisionReason && isJudgePickOutcome(judgeDecisionReason) ? (
                       <span className="text-xs font-semibold">
                         · {judgeDecisionReason}
@@ -172,10 +241,31 @@ export function FighterCard({
               </div>
             </div>
 
-            <div className={`shrink-0 ${largeNames ? 'mt-5 sm:mt-6' : 'mt-2.5'}`}>
-              <div className={`grid grid-cols-4 ${compact ? 'gap-x-1 gap-y-1.5' : 'gap-x-1.5 gap-y-2.5'}`}>
+            <div
+              className={`shrink-0 ${
+                largeNames ? 'mt-5 sm:mt-6' : dense ? 'mt-2' : 'mt-2.5'
+              }`}
+            >
+              <div
+                className={`grid grid-cols-4 ${
+                  dense
+                    ? 'gap-x-1 gap-y-1'
+                    : compact
+                      ? 'gap-x-1 gap-y-1.5'
+                      : 'gap-x-1.5 gap-y-2.5'
+                }`}
+              >
+                {/* Плотный альбом: вид тот же (подпись над числом), но промежутки
+                    чуть меньше — те самые несколько пикселей запаса, чтобы с
+                    бейджем победителя панели не прижимались к краю. */}
                 <div
-                  className={`flex min-w-0 flex-col justify-center gap-1 rounded-lg border ${compact ? 'px-1.5 py-2' : 'px-1.5 py-2.5'} ${theme.btnBorder}`}
+                  className={`flex min-w-0 flex-col justify-center rounded-lg border ${
+                    dense
+                      ? 'gap-0.5 px-1.5 py-0.5'
+                      : compact
+                        ? 'gap-1 px-1.5 py-2'
+                        : 'gap-1 px-1.5 py-2.5'
+                  } ${theme.btnBorder}`}
                 >
                   <span className="text-center text-[10px] font-semibold uppercase tracking-wide opacity-80">
                     Пен
@@ -210,14 +300,20 @@ export function FighterCard({
                 </div>
 
                 <div
-                  className={`col-span-3 flex min-w-0 flex-col items-center justify-center rounded-xl ${compact ? 'px-2 py-2' : 'px-3 py-2.5'} ${theme.scoreBg}`}
+                  className={`col-span-3 flex min-w-0 flex-col items-center justify-center rounded-xl ${
+                    dense ? 'px-2 py-0.5' : compact ? 'px-2 py-2' : 'px-3 py-2.5'
+                  } ${theme.scoreBg}`}
                 >
                   <span className={`text-xs font-semibold uppercase tracking-wide ${theme.text}`}>
                     Очки
                   </span>
                   <span
                     className={`font-bold tabular-nums leading-none ${theme.textScore} ${
-                      compact ? 'text-4xl sm:text-5xl' : 'text-5xl sm:text-6xl'
+                      dense
+                        ? 'text-3xl'
+                        : compact
+                          ? 'text-4xl sm:text-5xl'
+                          : 'text-5xl sm:text-6xl'
                     }`}
                   >
                     {score}
@@ -258,10 +354,16 @@ export function FighterCard({
             <div className="min-h-0 flex-1" aria-hidden />
           </div>
 
-          <div className="shrink-0 border-t border-white/20 pt-2">
-            <p className={`mb-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] ${theme.text}`}>
-              Досрочный исход
-            </p>
+          <div
+            className={`shrink-0 border-t border-white/20 ${dense ? 'pt-1' : 'pt-2'}`}
+          >
+            {dense ? null : (
+              <p
+                className={`mb-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] ${theme.text}`}
+              >
+                Досрочный исход
+              </p>
+            )}
             <div className={`grid grid-cols-3 ${compact ? 'gap-1' : 'gap-1.5'}`}>
               <Button
                 type="button"

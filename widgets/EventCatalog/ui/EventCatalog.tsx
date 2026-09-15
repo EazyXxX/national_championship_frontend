@@ -13,6 +13,7 @@ import {
   EventCardActions,
 } from "@/features/manage-event";
 import { NoticeBanner } from "@/shared/ui/notice-banner";
+import { BoardError } from "@/shared/ui/board-error";
 import { Loader } from "@/shared/ui/loader";
 import { useEffect, useMemo, useState } from "react";
 
@@ -114,7 +115,15 @@ export function EventCatalog() {
   }
 
   if (error && filter !== "archive") {
-    return <div>Ошибка при загрузке событий: {error.message}</div>;
+    return (
+      <BoardError
+        error={error}
+        fallback="Не удалось загрузить события."
+        // Кроме основного списка перезапрашиваем архивный: без этого после
+        // сбоя переключение на вкладку архива показывало ту же ошибку.
+        onRetry={() => Promise.all([refetch(), refetchArchived()])}
+      />
+    );
   }
 
   const emptyMessage =

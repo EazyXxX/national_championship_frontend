@@ -33,7 +33,10 @@ export function GroupSection({
       <>
         <TableRow className="hover:bg-transparent">
           <TableCell colSpan={colSpan} className="px-4 py-1.5">
-            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            <span
+              className="block truncate text-xs font-medium text-muted-foreground"
+              title={group.title}
+            >
               {group.title}
             </span>
           </TableCell>
@@ -128,10 +131,14 @@ export function GroupMobileSection({
   const children = group.children;
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-1.5">
+      {/* Заголовок группы — разделитель, а не карточка: у бойцов и боёв плашки
+          с рамкой и заливкой, и такая же плашка у категории читалась как ещё
+          один элемент списка. Здесь только линия снизу, капса нет, подпись
+          той же насыщенности, что и названия в карточках. */}
       <button
         type="button"
-        className="flex w-full items-center gap-2 rounded-lg border bg-muted/60 px-3 py-2.5 text-left"
+        className="flex w-full items-center gap-1.5 border-b border-border pb-1.5 pt-0.5 text-left"
         onClick={() => setCollapsed((v) => !v)}
         aria-expanded={!collapsed}
       >
@@ -155,7 +162,7 @@ export function GroupMobileSection({
             идёт: {liveCount}
           </span>
         ) : null}
-        <span className="text-xs text-muted-foreground">
+        <span className="shrink-0 text-xs text-muted-foreground">
           боёв: {group.fights.length}
         </span>
       </button>
@@ -163,8 +170,14 @@ export function GroupMobileSection({
         ? null
         : children && children.length > 0
           ? children.map((child) => (
-              <div key={child.key} className="space-y-2 pl-1">
-                <p className="px-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              <div key={child.key} className="space-y-1.5 pt-1">
+                {/* Подзаголовок — одна строка без капса: название категории в
+                    капсе занимало две строки и выглядело как «каша». Целиком
+                    текст — во всплывающей подсказке. */}
+                <p
+                  className="truncate px-1 text-xs font-medium text-muted-foreground"
+                  title={child.title}
+                >
                   {child.title}
                 </p>
                 {child.fights.map((fight) => (

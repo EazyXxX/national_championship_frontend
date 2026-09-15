@@ -20,6 +20,7 @@ import {
   type UserProfile,
 } from "@/entities/user";
 import { EVENT_PAGE_SURFACE_CLASS } from "@/entities/event";
+import { BoardError } from "@/shared/ui/board-error";
 import { ApiError } from "@/shared/api/http";
 import { queryKeys } from "@/shared/lib/query";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
@@ -511,16 +512,16 @@ export function AdminUsers() {
           <Loader size="lg" label="Загрузка..." />
         </div>
       ) : usersQuery.isError && users.length === 0 ? (
-        <div
+        <BoardError
+          error={usersQuery.error}
+          fallback="Не удалось загрузить пользователей."
+          onRetry={() => usersQuery.refetch()}
+          // Вид тот же, что был у этой плашки: подложка страницы и мелкий текст.
           className={cn(
-            "rounded-xl p-4 text-sm text-red-600 dark:text-red-400",
+            "rounded-xl border-0 bg-transparent p-4 text-sm text-red-600 dark:border-0 dark:bg-transparent dark:text-red-400",
             EVENT_PAGE_SURFACE_CLASS,
           )}
-        >
-          {usersQuery.error instanceof ApiError
-            ? usersQuery.error.message
-            : "Не удалось загрузить пользователей"}
-        </div>
+        />
       ) : users.length === 0 ? (
         <div
           className={cn(

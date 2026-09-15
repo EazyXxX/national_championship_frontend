@@ -1,8 +1,10 @@
-﻿﻿﻿"use client";
+"use client";
 
 import Link from "next/link";
 
 import { AdminBoardSkeleton } from "@/shared/ui/admin-board-skeleton";
+import { BoardError } from "@/shared/ui/board-error";
+import { cn } from "@/shared/lib/utils";
 import { BackToStagesLink } from "@/features/back-to-stages";
 import { StatsLink } from "@/features/stats-link";
 import { Button } from "@/shared/ui/button";
@@ -15,7 +17,7 @@ import {
   TableRow,
 } from "@/shared/ui/table";
 import { STATUS_FILTERS, useFightsBoard } from "../model/use-fights-board";
-import { DisplaySettings } from "./DisplaySettings";
+import { DisplaySettings, GroupByControl, MobileViewSheet } from "./DisplaySettings";
 import { FightMobileCard, FightRow } from "./fight-rows";
 import { GroupMobileSection, GroupSection } from "./group-sections";
 
@@ -32,10 +34,12 @@ export default function FightsBoard() {
     error,
     statusFilter,
     setStatusFilter,
+    statusCounts,
     rows,
     groups,
     columns,
     colSpan,
+    refetch,
   } = useFightsBoard();
 
   if (loading) {
@@ -46,11 +50,21 @@ export default function FightsBoard() {
 
   if (error) {
     return (
-      <div className="rounded border border-red-400 bg-red-100 px-4 py-3 text-red-700 dark:border-red-700 dark:bg-red-900/30 dark:text-red-200">
-        Ошибка при загрузке боёв: {error.message}
-      </div>
+      <BoardError
+        error={error}
+        fallback="Не удалось загрузить бои."
+        onRetry={refetch}
+      />
     );
   }
+
+  const activeFilterLabel =
+    STATUS_FILTERS.find((filter) => filter.value === statusFilter)?.label ?? "";
+
+  // «В выбранном статусе боёв нет» — правда только когда бои в целом есть
+  // (чипы показывают счётчики). Если сеток не сформировано совсем, все счётчики
+  // нулевые, и надпись про «другие статусы» была бы ложью.
+  const showFilteredEmpty = statusCounts.ALL > 0 && statusFilter !== "ALL";
 
   return (
     <div>
@@ -59,36 +73,68 @@ export default function FightsBoard() {
         <BackToStagesLink eventId={eventId} />
         <p className="mt-2 text-sm text-muted-foreground">
           Обзор всех боёв: статусы, счета и участники обновляются по ходу
-          соревнования. Судить — в{" "}
+          соревнования. Судить — в разделе{" "}
           <Link
             href={`/admin/${eventId}/mats`}
             className="text-[var(--main-blue)] underline-offset-2 hover:underline"
           >
-            разделе «Ковры»
+            «Ковры»
           </Link>
           .
         </p>
         <StatsLink eventId={eventId} />
       </div>
-      <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 sm:flex-wrap sm:overflow-visible">
-          {STATUS_FILTERS.map((filter) => (
-            <Button
-              key={filter.value}
-              type="button"
-              size="sm"
-              variant={statusFilter === filter.value ? "default" : "outline"}
-              onClick={() => setStatusFilter(filter.value)}
-              className="shrink-0"
-            >
-              {filter.label}
-            </Button>
-          ))}
-        </div>
-        <div className="sm:ml-auto">
-          <DisplaySettings
+      <div className="mb-3 flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center">
+        {/* Статусы: переносим чипы, а не прокручиваем вбок. В прокрутке статус
+            «Завершены» уезжал за край экрана телефона — именно он чаще всего и
+            нужен; в одну строку все пять чипов с подписями не помещаются. */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {STATUS_FILTERS.map((filter) => {
+            const active = statusFilter === filter.value;
+            const count = statusCounts[filter.value] ?? 0;
+            return (
+              <Button
+                key={filter.value}
+                type="button"
+                size="sm"
+                variant={active ? "default" : "outline"}
+                onClick={() => setStatusFilter(filter.value)}
+                className="h-10 shrink-0 gap-1.5 px-3 sm:h-8"
+              >
+                {filter.label}
+                <span
+                  className={cn(
+                    "text-xs font-normal tabular-nums",
+                    active ? "text-primary-foreground/80" : "text-muted-foreground",
+                    !active && count === 0 && "opacity-45",
+                  )}
+                >
+                  {count}
+                </span>
+              </Button>
+            );
+          })}
+        {/* Кнопка «Вид» в одной строке с чипами: открывает шторку с
+              группировкой и колонками. На планшете и десктопе скрыта — там
+              группировка и «Отображение» в панели справа (см. ниже). */}
+          <MobileViewSheet
             prefs={prefs}
             onGroupByChange={setGroupBy}
+            onColumnChange={setColumnVisible}
+            onReset={reset}
+            className="md:hidden"
+          />
+        </div>
+        {/* Группировка и «Отображение» — с планшета и выше: тот же порог, что у
+            телефонной шторки «Вид» (767px), чтобы настройки не пропадали. */}
+        <div className="hidden md:flex items-center gap-2 lg:ml-auto">
+          <GroupByControl
+            value={prefs.groupBy}
+            onChange={setGroupBy}
+            className="min-w-0 flex-1 lg:flex-none"
+          />
+          <DisplaySettings
+            prefs={prefs}
             onColumnChange={setColumnVisible}
             onReset={reset}
           />
@@ -97,15 +143,31 @@ export default function FightsBoard() {
 
       {rows.length === 0 ? (
         <Card>
-          <CardContent className="pt-6">
+          <CardContent className="flex flex-col items-center gap-3 py-6">
+            {/* Пустой результат фильтра и отсутствие боёв — разные вещи: сетки
+                уже есть, просто все бои в другом статусе. */}
             <p className="text-center text-muted-foreground">
-              Боёв пока нет. Сначала сформируйте сетки.
+              {showFilteredEmpty
+                ? `Боёв со статусом «${activeFilterLabel}» нет — они есть в других статусах.`
+                : "Боёв пока нет. Сначала сформируйте сетки."}
             </p>
+            {showFilteredEmpty ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setStatusFilter("ALL")}
+              >
+                Показать все бои
+              </Button>
+            ) : null}
           </CardContent>
         </Card>
       ) : (
         <>
-          <div className="space-y-2 lg:hidden">
+          {/* Группы разделены заметным зазором: заголовок группы — разделитель
+              с линией, и соседние группы не должны сливаться в один список. */}
+          <div className="space-y-4 lg:hidden">
             {prefs.groupBy === "none"
               ? rows.map((fight) => (
                   <FightMobileCard

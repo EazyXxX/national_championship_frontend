@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Eye, Download, Trophy } from "lucide-react";
 import { Loader } from "@/shared/ui/loader";
 import { Button } from "@/shared/ui/button";
+import { BoardError } from "@/shared/ui/board-error";
 import { Modal, ModalActions } from "@/shared/ui/modal";
 import { notify } from "@/shared/ui/notify";
 import {
@@ -29,7 +30,7 @@ function AwardPreviewFrame({ doc }: { doc: AwardDocumentModel }) {
 }
 
 export function MyAwards() {
-  const { data: awards, loading, error } = useMyAwards();
+  const { data: awards, loading, error, refetch } = useMyAwards();
   const [preview, setPreview] = useState<AwardDocumentModel | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
@@ -58,9 +59,13 @@ export function MyAwards() {
           <Loader size="md" label="Загрузка наград..." />
         </div>
       ) : error ? (
-        <p className="text-sm text-red-600 dark:text-red-400">
-          Не удалось загрузить награды: {error.message}
-        </p>
+        <BoardError
+          error={error}
+          fallback="Не удалось загрузить награды."
+          onRetry={refetch}
+          // Блок живёт внутри карточки профиля: сохраняем прежний компактный вид.
+          className="border-0 bg-transparent p-0 text-sm"
+        />
       ) : !awards || awards.length === 0 ? (
         <p className="text-gray-500 dark:text-gray-400">Пока нет наград.</p>
       ) : (

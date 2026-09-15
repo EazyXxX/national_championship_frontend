@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { MapPin } from "lucide-react";
 import { Loader } from "@/shared/ui/loader";
-import { notify } from "@/shared/ui/notify";
+import { BoardError } from "@/shared/ui/board-error";
 import { formatDateTimeRu } from "@/shared/lib/date/formatDate";
 import {
   formatEventTitle,
@@ -20,28 +20,43 @@ export function MyRegistrations({ userId }: MyRegistrationsProps) {
   const [registrations, setRegistrations] = useState<
     EventRegistrationDto[] | undefined
   >(undefined);
+  const [error, setError] = useState<unknown>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     setRegistrations(undefined);
+    setError(null);
     void getMyEventRegistrations()
       .then((list) => {
         if (!cancelled) setRegistrations(list ?? []);
       })
       .catch((err) => {
         console.error(err);
-        if (!cancelled) setRegistrations([]);
-        notify.error("Ошибка загрузки регистраций");
+        // Раньше сбой выглядел как «вы пока не зарегистрированы»: пустой список
+        // вместо ошибки, и исправить это было нечем.
+        if (!cancelled) {
+          setError(err);
+          setRegistrations([]);
+        }
       });
     return () => {
       cancelled = true;
     };
-  }, [userId]);
+  }, [userId, reloadKey]);
 
   return (
     <div className="rounded-xl bg-white p-4 shadow-lg dark:bg-zinc-900 sm:rounded-2xl sm:p-6 lg:p-8">
       <h2 className="mb-4 text-base font-bold sm:text-xl">Мои регистрации</h2>
-      {registrations === undefined ? (
+      {error ? (
+        <BoardError
+          error={error}
+          fallback="Не удалось загрузить регистрации."
+          onRetry={() => setReloadKey((key) => key + 1)}
+          // Блок живёт внутри карточки профиля: сохраняем прежний компактный вид.
+          className="border-0 bg-transparent p-0 text-sm"
+        />
+      ) : registrations === undefined ? (
         <div className="flex justify-center py-4">
           <Loader size="md" label="Загрузка регистраций..." />
         </div>

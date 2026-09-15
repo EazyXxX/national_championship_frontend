@@ -15,6 +15,7 @@ import {
 import { formatDate } from '@/shared/lib/date/formatDate';
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import { AdminBoardSkeleton } from '@/shared/ui/admin-board-skeleton';
+import { BoardError } from '@/shared/ui/board-error';
 import { BackToStagesLink } from '@/features/back-to-stages';
 import { StatsLink } from '@/features/stats-link';
 import { Button } from '@/shared/ui/button';
@@ -95,7 +96,7 @@ export default function AwardsPage() {
 
   const { me, loading: meLoading } = useMe();
   const { data: event, loading: eventLoading } = useEvent(eventId);
-  const { data, loading, error } = useBracketsByEvent(eventId, {
+  const { data, loading, error, refetch } = useBracketsByEvent(eventId, {
     enabled: Boolean(eventId),
   });
   // На телефонах открытие PDF почти всегда идёт как скачивание файла
@@ -220,9 +221,11 @@ export default function AwardsPage() {
 
   if (error) {
     return (
-      <div className="rounded border border-red-400 bg-red-100 px-4 py-3 text-red-700 dark:border-red-700 dark:bg-red-900/30 dark:text-red-200">
-        Ошибка при загрузке данных: {error.message}
-      </div>
+      <BoardError
+        error={error}
+        fallback="Не удалось загрузить данные награждения."
+        onRetry={refetch}
+      />
     );
   }
 

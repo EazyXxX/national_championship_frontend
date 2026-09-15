@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { getMyAwards } from "../api/awards";
-import { queryError, queryKeys } from "@/shared/lib/query";
+import { mapQuery, queryKeys } from "@/shared/lib/query";
 
 /**
  * Награды текущего пользователя. Кэшируется — повторные визиты в
@@ -14,9 +14,5 @@ export function useMyAwards() {
     queryFn: getMyAwards,
   });
 
-  return {
-    data: query.data ?? null,
-    loading: query.isLoading,
-    error: queryError(query.error),
-  };
+  return mapQuery(query);
 }

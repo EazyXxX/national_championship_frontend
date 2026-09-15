@@ -1,19 +1,13 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import {
-  type FightDto,
-} from '@/entities/bracket';
-import { Button } from '@/shared/ui/button';
-import { Card, CardContent } from '@/shared/ui/card';
-import { thinScroll } from '@/shared/ui/thin-scroll';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/shared/ui/tooltip';
-import { cn } from '@/shared/lib/utils';
-import { ChevronDown, Users } from 'lucide-react';
+import { useState } from "react";
+import { type FightDto } from "@/entities/bracket";
+import { Button } from "@/shared/ui/button";
+import { Card, CardContent } from "@/shared/ui/card";
+import { thinScroll } from "@/shared/ui/thin-scroll";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
+import { cn } from "@/shared/lib/utils";
+import { ChevronDown, Users } from "lucide-react";
 import {
   fighterCompact,
   isActionableFight,
@@ -21,12 +15,12 @@ import {
   judgeCompactName,
   matchupTitle,
   type MatView,
-} from '../model/mat-fights';
-import { isByeFight } from '@/entities/bracket';
+} from "../model/mat-fights";
+import { isByeFight } from "@/entities/bracket";
 
-const ACTION_BTN = 'h-8 w-[5rem] shrink-0 px-2 text-xs font-medium';
+const ACTION_BTN = "h-10 w-[5rem] shrink-0 px-2 text-xs font-medium";
 
-function MatJudges({ judges }: { judges: MatView['judges'] }) {
+function MatJudges({ judges }: { judges: MatView["judges"] }) {
   const [expanded, setExpanded] = useState(false);
   const list = judges ?? [];
   const count = list.length;
@@ -57,8 +51,8 @@ function MatJudges({ judges }: { judges: MatView['judges'] }) {
             <span>· {count}</span>
             <ChevronDown
               className={cn(
-                'h-3.5 w-3.5 shrink-0 opacity-70 transition-transform',
-                expanded && 'rotate-180',
+                "h-3.5 w-3.5 shrink-0 opacity-70 transition-transform",
+                expanded && "rotate-180",
               )}
             />
           </button>
@@ -76,8 +70,8 @@ function MatJudges({ judges }: { judges: MatView['judges'] }) {
               <div
                 className={thinScroll(
                   cn(
-                    'cursor-default text-sm font-medium leading-relaxed text-foreground',
-                    expanded && canCollapse && 'max-h-20 overflow-y-auto',
+                    "cursor-default text-sm font-medium leading-relaxed text-foreground",
+                    expanded && canCollapse && "max-h-20 overflow-y-auto",
                   ),
                 )}
               >
@@ -86,8 +80,8 @@ function MatJudges({ judges }: { judges: MatView['judges'] }) {
                     {entry.name}
                     {index < visible.length - 1 || hiddenCount > 0 ? (
                       <span className="font-normal text-muted-foreground">
-                        {' '}
-                        ·{' '}
+                        {" "}
+                        ·{" "}
                       </span>
                     ) : null}
                   </span>
@@ -116,8 +110,8 @@ function MatJudges({ judges }: { judges: MatView['judges'] }) {
                     {entry.name}
                     {index < entries.length - 1 ? (
                       <span className="font-normal text-muted-foreground">
-                        {' '}
-                        ·{' '}
+                        {" "}
+                        ·{" "}
                       </span>
                     ) : null}
                   </span>
@@ -134,16 +128,16 @@ function MatJudges({ judges }: { judges: MatView['judges'] }) {
 function MatchupLine({ fight }: { fight: FightDto }) {
   const bye = isByeFight(fight);
   const winnerId = fight.winner?.id;
-  const completed = fight.status === 'COMPLETED';
+  const completed = fight.status === "COMPLETED";
 
-  const nameClass = (participant: FightDto['participant1']) =>
+  const nameClass = (participant: FightDto["participant1"]) =>
     cn(
-      'font-medium text-foreground',
+      "font-medium text-foreground",
       completed &&
         (winnerId === participant?.id
-          ? 'font-semibold text-emerald-600 dark:text-emerald-400'
+          ? "font-semibold text-emerald-600 dark:text-emerald-400"
           : winnerId
-            ? 'text-muted-foreground'
+            ? "text-muted-foreground"
             : undefined),
     );
 
@@ -152,7 +146,7 @@ function MatchupLine({ fight }: { fight: FightDto }) {
     return (
       <span className="min-w-0 truncate text-sm" title={matchupTitle(fight)}>
         <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-          {winner ? fighterCompact(winner) : '—'}
+          {winner ? fighterCompact(winner) : "—"}
         </span>
         <span className="ml-1 text-sm text-muted-foreground">автопроход</span>
       </span>
@@ -190,7 +184,7 @@ function FightRow({
 }: {
   fight: FightDto;
   onOpen: (id: string) => void;
-  mode: 'upcoming' | 'finished';
+  mode: "upcoming" | "finished";
   locked?: boolean;
 }) {
   const bye = isByeFight(fight);
@@ -198,34 +192,34 @@ function FightRow({
   return (
     <div
       className={cn(
-        'flex flex-col gap-2 px-2.5 py-2 sm:flex-row sm:items-center sm:gap-2',
-        locked && mode === 'upcoming' && 'opacity-80',
+        "flex flex-col gap-2 px-2.5 py-2 sm:flex-row sm:items-center sm:gap-2",
+        locked && mode === "upcoming" && "opacity-80",
       )}
     >
       <MatchupLine fight={fight} />
       <div className="flex shrink-0 items-center gap-1.5 sm:ml-auto">
-        {mode === 'finished' && !bye ? <CompactScore fight={fight} /> : null}
-        {!bye && mode === 'finished' ? (
+        {mode === "finished" && !bye ? <CompactScore fight={fight} /> : null}
+        {!bye && mode === "finished" ? (
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            className={cn(ACTION_BTN, 'text-muted-foreground')}
+            className={cn(ACTION_BTN, "text-muted-foreground")}
             title={matchupTitle(fight)}
             onClick={() => onOpen(fight.id)}
           >
             Просмотр
           </Button>
         ) : null}
-        {!bye && mode === 'upcoming' && locked ? (
+        {!bye && mode === "upcoming" && locked ? (
           <span
-            className="inline-flex h-8 w-[5rem] shrink-0 items-center justify-center text-sm font-medium text-muted-foreground"
+            className="inline-flex h-10 w-[5rem] shrink-0 items-center justify-center text-sm font-medium text-muted-foreground"
             title="Сначала завершите текущий бой на ковре"
           >
             Ожидает
           </span>
         ) : null}
-        {!bye && mode === 'upcoming' && !locked ? (
+        {!bye && mode === "upcoming" && !locked ? (
           <Button
             type="button"
             variant="outline"
@@ -270,8 +264,8 @@ function CollapsibleList({
         </span>
         <ChevronDown
           className={cn(
-            'h-4 w-4 shrink-0 transition-transform',
-            open && 'rotate-180',
+            "h-4 w-4 shrink-0 transition-transform",
+            open && "rotate-180",
           )}
         />
       </button>
@@ -289,12 +283,8 @@ function CollapsibleList({
   );
 }
 
-function MatStatus({
-  status,
-}: {
-  status: 'IN_PROGRESS' | 'PAUSED' | null;
-}) {
-  if (status === 'PAUSED') {
+function MatStatus({ status }: { status: "IN_PROGRESS" | "PAUSED" | null }) {
+  if (status === "PAUSED") {
     return (
       <span className="inline-flex h-5 shrink-0 items-center gap-1.5 text-sm font-medium text-amber-700/80 dark:text-amber-200/75">
         <span className="h-2 w-2 rounded-full bg-amber-500" />
@@ -303,7 +293,7 @@ function MatStatus({
     );
   }
 
-  if (status === 'IN_PROGRESS') {
+  if (status === "IN_PROGRESS") {
     return (
       <span className="inline-flex h-5 shrink-0 items-center gap-1.5 text-sm font-medium text-sky-700/80 dark:text-sky-200/75">
         <span className="h-2 w-2 animate-pulse rounded-full bg-sky-500" />
@@ -334,53 +324,41 @@ export function MatCard({
   const liveFight = mat.fights.find(isLiveFight);
   const nextFight = liveFight ?? mat.fights.find(isActionableFight);
   const isLiveNext = Boolean(liveFight);
-  const isPaused = liveFight?.status === 'PAUSED';
-  const isInProgress = liveFight?.status === 'IN_PROGRESS';
+  const isPaused = liveFight?.status === "PAUSED";
+  const isInProgress = liveFight?.status === "IN_PROGRESS";
   const restFights = nextFight
     ? mat.fights.filter((fight) => fight.id !== nextFight.id)
     : mat.fights;
   const upcomingFights = restFights.filter(isActionableFight);
-  const finishedFights = restFights.filter((fight) => !isActionableFight(fight));
+  const finishedFights = restFights.filter(
+    (fight) => !isActionableFight(fight),
+  );
   const liveStatus = isPaused
-    ? ('PAUSED' as const)
+    ? ("PAUSED" as const)
     : isInProgress
-      ? ('IN_PROGRESS' as const)
+      ? ("IN_PROGRESS" as const)
       : null;
   const queueHint = isLiveNext
-    ? 'Нельзя начать, пока не завершён текущий бой.'
+    ? "Нельзя начать, пока не завершён текущий бой."
     : null;
 
   return (
     <Card className="flex h-full flex-col gap-0 py-0">
       <div className="space-y-2 border-b px-3 py-2.5">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2">
-          <div className="flex min-w-0 items-center gap-2">
-            <h2
-              className="min-w-0 flex-1 truncate text-lg font-bold tracking-tight text-foreground"
-              title={mat.name}
-            >
-              {mat.name}
-            </h2>
-            {canManage ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-8 shrink-0 gap-1.5 px-2.5 text-xs sm:hidden"
-                onClick={() => onAssignJudges(mat.id)}
-                aria-label="Назначить судей"
-                title="Назначить судей"
-              >
-                <Users className="h-3.5 w-3.5" />
-              </Button>
-            ) : null}
-          </div>
+        <div className="flex items-center justify-between gap-2">
+          <h2
+            className="min-w-0 truncate text-lg font-bold tracking-tight text-foreground"
+            title={mat.name}
+          >
+            {mat.name}
+          </h2>
+
           {canManage ? (
             <Button
               type="button"
               variant="outline"
               size="sm"
-              className="hidden h-8 shrink-0 gap-1.5 px-2.5 text-xs sm:inline-flex"
+              className="h-10 shrink-0 gap-1.5 px-2.5 text-xs"
               onClick={() => onAssignJudges(mat.id)}
             >
               <Users className="h-3.5 w-3.5" />
@@ -388,6 +366,7 @@ export function MatCard({
             </Button>
           ) : null}
         </div>
+
         <MatJudges judges={mat.judges} />
       </div>
 
@@ -400,10 +379,10 @@ export function MatCard({
               {nextFight ? (
                 <div
                   className={cn(
-                    'flex items-start gap-2 rounded-md border-l-[3px] bg-muted/20 py-2 pl-2.5 pr-1.5',
-                    isInProgress && 'border-l-sky-500 bg-sky-500/5',
-                    isPaused && 'border-l-amber-500 bg-amber-500/5',
-                    !isLiveNext && 'border-l-border',
+                    "flex items-start gap-2 rounded-md border-l-[3px] bg-muted/20 py-2 pl-2.5 pr-1.5",
+                    isInProgress && "border-l-sky-500 bg-sky-500/5",
+                    isPaused && "border-l-amber-500 bg-amber-500/5",
+                    !isLiveNext && "border-l-border",
                   )}
                 >
                   <div className="min-w-0 flex-1">
@@ -423,7 +402,7 @@ export function MatCard({
                     size="sm"
                     className={cn(
                       ACTION_BTN,
-                      'mt-0.5 border-transparent bg-red-600 text-white shadow-sm hover:bg-red-500 dark:bg-red-500 dark:hover:bg-red-400',
+                      "mt-0.5 border-transparent bg-red-600 text-white shadow-sm hover:bg-red-500 dark:bg-red-500 dark:hover:bg-red-400",
                     )}
                     onClick={() => onOpenFight(nextFight.id)}
                   >

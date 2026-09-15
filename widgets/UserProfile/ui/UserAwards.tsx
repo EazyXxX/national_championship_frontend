@@ -1,6 +1,7 @@
 "use client";
 
 import { Loader } from "@/shared/ui/loader";
+import { BoardError } from "@/shared/ui/board-error";
 import { useUserAwards } from "@/entities/award";
 import { AwardSummary } from "@/widgets/AwardsBoard";
 
@@ -10,13 +11,26 @@ type UserAwardsProps = {
 };
 
 export function UserAwards({ userId }: UserAwardsProps) {
-  const { data: awards, loading } = useUserAwards(userId);
+  const { data: awards, loading, error, refetch } = useUserAwards(userId);
 
   if (loading) {
     return (
       <div className="flex justify-center py-3">
         <Loader size="sm" label="Загрузка наград..." />
       </div>
+    );
+  }
+
+  // Раньше сбой загрузки показывался как «Нет наград»: пустой список вместо
+  // ошибки, и повторить запрос было нечем.
+  if (error) {
+    return (
+      <BoardError
+        error={error}
+        fallback="Не удалось загрузить награды."
+        onRetry={refetch}
+        className="border-0 bg-transparent p-0 text-sm"
+      />
     );
   }
 

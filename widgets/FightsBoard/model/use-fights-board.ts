@@ -68,6 +68,28 @@ export function filterAndSortFights(
   });
 }
 
+/** Сколько боёв попадёт в каждый статусный фильтр (для подписей на чипах). */
+export function countFightsByStatus(
+  fights: FightDto[],
+): Record<StatusFilter, number> {
+  const counts: Record<StatusFilter, number> = {
+    ALL: 0,
+    SCHEDULED: 0,
+    LIVE: 0,
+    PAUSED: 0,
+    COMPLETED: 0,
+  };
+  for (const fight of fights) {
+    if (!isReadyFight(fight)) continue;
+    counts.ALL += 1;
+    if (fight.status === "SCHEDULED") counts.SCHEDULED += 1;
+    else if (fight.status === "IN_PROGRESS") counts.LIVE += 1;
+    else if (fight.status === "PAUSED") counts.PAUSED += 1;
+    else if (fight.status === "COMPLETED") counts.COMPLETED += 1;
+  }
+  return counts;
+}
+
 /**
  * Корневая модель экрана «Бои»: доступ, загрузка боёв, фильтры отображения и
  * производные ряды/группы/колонки. UI-слой остаётся презентационным.
@@ -109,6 +131,7 @@ export function useFightsBoard() {
     data: fights,
     loading: fightsLoading,
     error,
+    refetch,
   } = useEventFights(eventId, undefined, {
     enabled: Boolean(eventId) && !access.loading && canAccess,
     // Поллинг: решение/счёт судьи на FightDesk доезжает до админа
@@ -122,6 +145,11 @@ export function useFightsBoard() {
   const rows = useMemo(
     () => filterAndSortFights(fights ?? [], statusFilter),
     [fights, statusFilter],
+  );
+
+  const statusCounts = useMemo(
+    () => countFightsByStatus(fights ?? []),
+    [fights],
   );
 
   const groups = useMemo(
@@ -146,8 +174,10 @@ export function useFightsBoard() {
     loading,
     ready,
     error,
+    refetch,
     statusFilter,
     setStatusFilter,
+    statusCounts,
     rows,
     groups,
     columns,

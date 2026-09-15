@@ -185,12 +185,12 @@ export default function ManagementPage() {
         <BackToStagesLink eventId={eventId} />
         <p className="mt-2 text-sm text-muted-foreground">
           Создайте ковры и назначьте судей на соревнование. Судей на конкретный
-          ковёр назначайте в{" "}
+          ковёр назначайте в разделе{" "}
           <Link
             href={`/admin/${eventId}/mats`}
             className="text-[var(--main-blue)] underline-offset-2 hover:underline"
           >
-            разделе «Ковры»
+            «Ковры»
           </Link>
           .
         </p>
