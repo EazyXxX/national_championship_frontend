@@ -269,7 +269,9 @@ export default function ManagementPage() {
             </p>
           ) : (
             <>
-              <ul className="space-y-3 lg:hidden">
+              {/* Карточки — только на телефоне: с планшета таблица
+                  помещается (3 колонки), и она компактнее карточек. */}
+              <ul className="space-y-3 md:hidden">
                 {mats.map((mat) => (
                   <li
                     key={mat.id}
@@ -307,7 +309,7 @@ export default function ManagementPage() {
                   </li>
                 ))}
               </ul>
-              <div className="hidden lg:block">
+              <div className="hidden md:block">
                 <Table>
                   <TableHeader>
                     <TableRow>

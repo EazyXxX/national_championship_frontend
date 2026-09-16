@@ -290,7 +290,9 @@ export default function AwardsPage() {
                       </div>
                     </CardHeader>
                     <CardContent className="pb-4 pt-0">
-                      <ul className="space-y-2 lg:hidden">
+                      {/* Карточки — только на телефоне: с планшета таблица
+                          помещается (4 колонки), и она информативнее. */}
+                      <ul className="space-y-2 md:hidden">
                         {category.ranking.map((row) => {
                           const certificate = category.documents.find(
                             (d) => d.id === `${row.participant.id}-certificate`,
@@ -372,7 +374,7 @@ export default function AwardsPage() {
                           );
                         })}
                       </ul>
-                      <div className="hidden lg:block">
+                      <div className="hidden md:block">
                         <Table>
                           <TableHeader>
                             <TableRow>
