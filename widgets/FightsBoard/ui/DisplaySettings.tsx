@@ -72,6 +72,10 @@ function ColumnSwitchRow({
  * шторке «Вид»: судья быстро переключает статус боёв, а раскладку списка меняет
  * редко, и широкий сегмент-контрол в тулбаре только съедал место. Короткие
  * подписи на телефоне, полные — от `sm`.
+ *
+ * Палитра — как у чипов статусов и «Отображения»: нейтральная рамка и прозрачный
+ * фон вместо серой заливки `bg-muted`, которая выделяла контрол на фоне остального
+ * тулбара, а выбранный вариант — та же заливка `primary`, что у активного чипа.
  */
 export function GroupByControl({
   value,
@@ -87,7 +91,7 @@ export function GroupByControl({
       role="group"
       aria-label="Группировка боёв"
       className={cn(
-        "flex h-10 min-w-0 items-stretch gap-0.5 rounded-lg bg-muted p-[3px] sm:h-8",
+        "flex h-10 min-w-0 items-stretch gap-0.5 rounded-md border border-input bg-transparent p-[3px] sm:h-8",
         className,
       )}
     >
@@ -101,9 +105,9 @@ export function GroupByControl({
             title={option.label}
             onClick={() => onChange(option.value)}
             className={cn(
-              "min-w-0 flex-1 truncate rounded-md px-2 text-xs font-medium transition-colors sm:flex-none sm:px-3",
+              "min-w-0 flex-1 truncate rounded-sm px-2 text-xs font-medium transition-colors sm:flex-none sm:px-3",
               active
-                ? "bg-background text-foreground shadow-sm"
+                ? "bg-primary text-primary-foreground shadow-xs"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >

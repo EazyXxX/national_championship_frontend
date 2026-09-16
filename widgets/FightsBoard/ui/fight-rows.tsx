@@ -233,6 +233,7 @@ export function FightRow({
   return (
     <TableRow
       className={cn(
+        "group",
         isLive && "bg-emerald-50/60 dark:bg-emerald-900/10",
         fight.isFinal && "bg-amber-50/50 dark:bg-amber-900/5",
       )}
@@ -334,16 +335,35 @@ export function FightRow({
           </span>
         </TableCell>
       )}
-      <TableCell className="w-28 text-right">
+      {/* Колонка действия липнет к правому краю таблицы (sticky right-0), чтобы
+          кнопка «Открыть»/«Просмотр» не уезжала за край при горизонтальной
+          прокрутке. Подложка непрозрачная — иначе сквозь ячейку просвечивала бы
+          ушедшая под неё часть таблицы; тон живой/финальной строки и подсветку
+          наведения повторяем оверлеем поверх фона, а кнопка остаётся сверху. */}
+      <TableCell className="sticky right-0 z-10 truncate bg-background text-right">
+        <span
+          aria-hidden
+          className={cn(
+            "pointer-events-none absolute inset-0",
+            isLive && "bg-emerald-50/60 dark:bg-emerald-900/10",
+            fight.isFinal && "bg-amber-50/50 dark:bg-amber-900/5",
+            "group-hover:bg-muted/50",
+          )}
+        />
         {canFight ? (
           isCompleted ? (
-            <Button asChild size="sm" variant="ghost" className="text-muted-foreground">
+            <Button
+              asChild
+              size="sm"
+              variant="ghost"
+              className="relative text-muted-foreground"
+            >
               <Link href={`/admin/${eventId}/fights/${fight.id}`}>
                 Просмотр
               </Link>
             </Button>
           ) : (
-            <Button asChild size="sm" variant="outline">
+            <Button asChild size="sm" variant="outline" className="relative">
               <Link href={`/admin/${eventId}/fights/${fight.id}`}>
                 Открыть
               </Link>

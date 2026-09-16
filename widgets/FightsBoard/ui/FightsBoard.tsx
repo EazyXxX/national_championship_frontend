@@ -84,7 +84,17 @@ export default function FightsBoard() {
         </p>
         <StatsLink eventId={eventId} />
       </div>
-      <div className="mb-3 flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center">
+      {/* Тулбар — две явные строки с планшета и выше: фильтры статусов, под ними
+          группировка и настройки колонок. В одну строку они не помещаются: чипы
+          занимают 507px, блок «Группировка + Отображение» — 452px (итого 967px с
+          зазором), а основная колонка админки ограничена 960px (max-w-7xl минус
+          сайдбар 16rem и отступы) и сжимается до ~640px на окне 1024px. Поэтому
+          строки фиксированные, а не расчёт на перенос flex-wrap: иначе правый блок
+          уезжал на вторую строку и прижимался к её правому краю — висел в воздухе с
+          пустотой слева. Вторая строка растянута по ширине таблицы: группировка идёт
+          от левого края (как и чипы), а «Отображение» — от правого, чтобы тулбар не
+          обрывался на середине. */}
+      <div className="mb-3 flex flex-col gap-1.5 md:gap-2">
         {/* Статусы: переносим чипы, а не прокручиваем вбок. В прокрутке статус
             «Завершены» уезжал за край экрана телефона — именно он чаще всего и
             нужен; в одну строку все пять чипов с подписями не помещаются. */}
@@ -114,9 +124,9 @@ export default function FightsBoard() {
               </Button>
             );
           })}
-        {/* Кнопка «Вид» в одной строке с чипами: открывает шторку с
-              группировкой и колонками. На планшете и десктопе скрыта — там
-              группировка и «Отображение» в панели справа (см. ниже). */}
+          {/* Кнопка «Вид» — в одной строке с чипами, только на телефоне: открывает
+              шторку с группировкой и колонками. С планшета скрыта — там вторая
+              строка тулбара. */}
           <MobileViewSheet
             prefs={prefs}
             onGroupByChange={setGroupBy}
@@ -127,12 +137,8 @@ export default function FightsBoard() {
         </div>
         {/* Группировка и «Отображение» — с планшета и выше: тот же порог, что у
             телефонной шторки «Вид» (767px), чтобы настройки не пропадали. */}
-        <div className="hidden md:flex items-center gap-2 lg:ml-auto">
-          <GroupByControl
-            value={prefs.groupBy}
-            onChange={setGroupBy}
-            className="min-w-0 flex-1 lg:flex-none"
-          />
+        <div className="hidden w-full items-center justify-between gap-2 md:flex">
+          <GroupByControl value={prefs.groupBy} onChange={setGroupBy} />
           <DisplaySettings
             prefs={prefs}
             onColumnChange={setColumnVisible}
@@ -189,8 +195,11 @@ export default function FightsBoard() {
                 ))}
           </div>
           <div className="hidden lg:block">
+            {/* Шапка поднята до z-20: колонка действия липнет к правому краю
+                (sticky right-0) с z-10 и при вертикальной прокрутке должна
+                уходить под шапку, а не поверх неё. */}
             <Table>
-              <TableHeader className="sticky top-0 z-10 bg-background">
+              <TableHeader className="sticky top-0 z-20 bg-background">
                 <TableRow>
                   {columns.round && (
                     <TableHead className="w-24">Раунд</TableHead>
@@ -217,7 +226,12 @@ export default function FightsBoard() {
                   {columns.status && (
                     <TableHead className="w-36">Статус</TableHead>
                   )}
-                  <TableHead className="w-28 text-right"> </TableHead>
+                  {/* Непрозрачный фон обязателен: без него при прокрутке
+                      вбок сквозь липкую ячейку просвечивала бы шапка соседней
+                      колонки. */}
+                  <TableHead className="sticky right-0 z-10 w-28 bg-background text-right">
+                    {" "}
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
