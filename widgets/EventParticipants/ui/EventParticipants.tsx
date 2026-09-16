@@ -10,6 +10,7 @@ import {
 import { useCompetitionRegistrations } from "@/entities/participant";
 import { canAccessEventAdmin, useMe } from "@/entities/user";
 import { ApiError } from "@/shared/api/http";
+import { cn } from "@/shared/lib/utils";
 import { AdminBoardSkeleton } from "@/shared/ui/admin-board-skeleton";
 import { BackToStagesLink } from "@/features/back-to-stages";
 import { StatsLink } from "@/features/stats-link";
@@ -159,7 +160,9 @@ export default function EventParticipants() {
             </p>
           ) : (
             <>
-              <ul className="space-y-2.5 lg:hidden">
+              {/* Карточки — только на телефоне: с планшета таблица
+                  помещается (4 колонки), и она информативнее карточек. */}
+              <ul className="grid gap-2.5 md:hidden">
                 {filteredRows.map((row) => {
                   const weighed = weighedEmails.has(
                     row.user.email.trim().toLowerCase(),
@@ -168,19 +171,41 @@ export default function EventParticipants() {
                   return (
                     <li
                       key={row.id}
-                      className="space-y-2.5 rounded-lg border px-3 py-2.5"
+                      // На планшете имя слева, оплата справа: селект не
+                      // растягивается на все ~700px карточки. На телефоне —
+                      // колонкой, а взвешивание переехало в шапку к имени:
+                      // внизу оно терялось после широкого селекта.
+                      className="flex flex-col gap-2.5 rounded-lg border px-3 py-2.5 md:flex-row md:items-center md:gap-3"
                     >
-                      <div className="min-w-0">
-                        <p className="truncate font-medium">
-                          {row.user.name || "Без имени"}
+                      <div className="min-w-0 md:flex-1">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <p className="min-w-0 truncate font-medium">
+                            {row.user.name || "Без имени"}
+                          </p>
+                          {/* Взвешивание — у имени, а не под селектом: на
+                              телефоне подпись справа от имени читается,
+                              а внизу карточки — нет. */}
+                          <span
+                            className={cn(
+                              "shrink-0 text-xs md:hidden",
+                              weighed
+                                ? "font-medium text-emerald-600 dark:text-emerald-400"
+                                : "text-muted-foreground",
+                            )}
+                          >
+                            {weighed ? "Взвешен" : "Не взвешен"}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                          {row.user.email}
                         </p>
                         {row.user.organization ? (
-                          <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                          <p className="truncate text-xs text-muted-foreground">
                             {row.user.organization}
                           </p>
                         ) : null}
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 md:w-52 md:shrink-0">
                         <Select
                           value={row.isPaid ? "paid" : "unpaid"}
                           disabled={saving || paymentLocked}
@@ -203,12 +228,15 @@ export default function EventParticipants() {
                             <SelectItem value="paid">Оплачено</SelectItem>
                           </SelectContent>
                         </Select>
+                        {/* На планшете подпись возвращается к селекту: справа
+                            от имени место занимает широкая колонка карточек. */}
                         <span
-                          className={
+                          className={cn(
+                            "hidden shrink-0 text-xs md:inline",
                             weighed
-                              ? "shrink-0 text-xs font-medium text-emerald-600 dark:text-emerald-400"
-                              : "shrink-0 text-xs text-muted-foreground"
-                          }
+                              ? "font-medium text-emerald-600 dark:text-emerald-400"
+                              : "text-muted-foreground",
+                          )}
                         >
                           {weighed ? "Взвешен" : "Не взвешен"}
                         </span>
@@ -217,7 +245,7 @@ export default function EventParticipants() {
                   );
                 })}
               </ul>
-              <div className="hidden lg:block">
+              <div className="hidden md:block">
                 <Table>
                   <TableHeader>
                     <TableRow>
