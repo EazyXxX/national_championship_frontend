@@ -107,10 +107,14 @@ export function AthleteFormFields({
           </Label>
           <Input
             id={`${idPrefix}Weight`}
-            type="number"
-            step="1"
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
             value={data.weight}
-            onChange={(e) => onChange({ weight: e.target.value })}
+            onChange={(e) =>
+              onChange({ weight: e.target.value.replace(/[^0-9.,]/g, "") })
+            }
+            onFocus={(e) => e.currentTarget.select()}
             placeholder="Вес в кг"
             disabled={disabled}
             aria-invalid={Boolean(errors.weight)}

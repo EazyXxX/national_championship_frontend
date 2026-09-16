@@ -2,7 +2,7 @@
 
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { ArrowLeft, Ban, CircleAlert } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { ConfirmModal } from '@/shared/ui/confirm-modal';
@@ -16,7 +16,7 @@ import {
   useBracketsByEvent,
 } from '@/entities/bracket';
 import { useEventRegistrations } from '@/entities/event';
-import { useCompetitionRegistrations } from '@/entities/participant';
+import { useCompetitionRegistrations, isSamePersonAsCompetitionReg } from '@/entities/participant';
 import { isPlatformAdmin, useMe } from '@/entities/user';
 import { ApiError } from '@/shared/api/http';
 import { getQueryClient, queryKeys } from '@/shared/lib/query';
@@ -76,6 +76,18 @@ export default function EventAdminOverview() {
     });
   }, [eventId, canAccess]);
 
+  /** Регистраций на событие ещё без записи взвешивания. */
+  const pendingWeighCount = useMemo(
+    () =>
+      (eventRegistrations ?? []).filter(
+        (eventReg) =>
+          !(competitionRegistrations ?? []).some((compReg) =>
+            isSamePersonAsCompetitionReg(eventReg, compReg),
+          ),
+      ).length,
+    [eventRegistrations, competitionRegistrations],
+  );
+
   if (meLoading || !canAccess) {
     return (
       <div className="flex min-h-[40vh] items-center justify-center">
@@ -95,6 +107,7 @@ export default function EventAdminOverview() {
     eventJudges: eventJudges || [],
     registrations: totalRegistrations,
     weighed: weighedCount,
+    pendingWeigh: pendingWeighCount,
     brackets: brackets || [],
     fights: fights || [],
     weighingConfirmed: eventData?.weighingConfirmed ?? false,

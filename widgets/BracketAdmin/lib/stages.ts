@@ -35,6 +35,12 @@ export type AdminStageInput = {
   eventJudges: JudgeDto[];
   registrations: number;
   weighed: number;
+  /**
+   * Регистраций на событие ещё без записи взвешивания. 0 = все заявленные
+   * взвешены. Спортсмены, добавленные «с места», в это число не входят.
+   * Если не передано, оценивается как registrations - weighed.
+   */
+  pendingWeigh?: number;
   brackets: BracketDto[];
   fights: FightDto[];
   /** Emergency manual confirmation by the weigh-in supervisor. */
@@ -50,10 +56,24 @@ export type BracketCheckItem = {
   done: boolean;
 };
 
+/**
+ * Взвешены ли все заявленные (зарегистрированные на событие) спортсмены.
+ * Спортсмены, добавленные «с места», не учитываются: их взвешивание
+ * не может «дозаполнить» счётчик за неявившихся.
+ */
+export function isWeighingComplete(input: {
+  registrations: number;
+  pendingWeigh?: number;
+  weighed: number;
+}): boolean {
+  const pendingWeigh =
+    input.pendingWeigh ?? Math.max(0, input.registrations - input.weighed);
+  return input.registrations > 0 && pendingWeigh === 0;
+}
+
 /** Visual checklist for the brackets page: both completed and remaining steps. */
   export function bracketCheckItems(input: AdminStageInput): BracketCheckItem[] {
-    const allWeighed =
-      input.registrations > 0 && input.weighed >= input.registrations;
+    const allWeighed = isWeighingComplete(input);
     return [
       {
         label: "Добавьте ковры в разделе «Управление».",
@@ -108,8 +128,7 @@ export function buildStages(input: AdminStageInput): StageInfo[] {
     input.mats.length > 0 && input.eventJudges.length > 0;
 
   const weighingStageDone =
-    (input.registrations > 0 && input.weighed >= input.registrations) ||
-    Boolean(input.weighingConfirmed);
+    isWeighingComplete(input) || Boolean(input.weighingConfirmed);
 
   const allFightsDone = totalFights > 0 && allFightsCompleted(input.fights);
 
@@ -161,7 +180,7 @@ export function buildStages(input: AdminStageInput): StageInfo[] {
       href: `/admin/${eventId}/weighing`,
       state: state(weighingStageDone, false, isCancelled),
       missing: input.weighingConfirmed
-        ? input.weighed < input.registrations
+        ? !isWeighingComplete(input)
           ? [
               `Взвешивание подтверждено вручную.\nВ сетки попадут ${input.weighed} из ${input.registrations} зарегистрированных участников.`,
             ]
@@ -170,8 +189,13 @@ export function buildStages(input: AdminStageInput): StageInfo[] {
           ? ["Нет зарегистрированных участников."]
             : input.weighed === 0
               ? ["Взвешивание не проводилось."]
-              : input.weighed < input.registrations
-                ? [`Взвешивание не завершено: ${input.weighed} из ${input.registrations} спортсменов.`]
+              : !isWeighingComplete(input)
+                ? [
+                    `Взвешивание не завершено: ${
+                      input.registrations -
+                      (input.pendingWeigh ?? Math.max(0, input.registrations - input.weighed))
+                    } из ${input.registrations} спортсменов.`,
+                  ]
                 : [],
       ctaLabel: "К взвешиванию",
       parallel: true,

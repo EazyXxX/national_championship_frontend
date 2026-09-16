@@ -15,4 +15,5 @@ export type {
   CompetitionRegistrationDto,
 } from "./model/types";
 export { useCompetitionRegistrations } from "./model/useCompetitionRegistrations";
+export { isSamePersonAsCompetitionReg } from "./model/athlete";
 export { DISCIPLINES, genderShort } from "./model/disciplines";

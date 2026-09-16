@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
- * Постраничная подгрузка списка при прокрутке контейнера к нижней границе.
+ * Постраничная подгрузка списка при прокрутке страницы к нижней границе.
+ *
+ * В отличие от скроллируемого контейнера, здесь используется
+ * IntersectionObserver на «sentinel»-элементе (пустой div в конце
+ * отрендеренных элементов). Когда пользователь прокручивает страницу
+ * и sentinel попадает в область видимости, подгружаются следующие элементы.
+ * Это позволяет списку растягиваться на всю высоту без собственного скролла,
+ * а скролл делать на уровне страницы — в том числе находясь курсором на таблице.
  *
  * @param totalCount общее количество элементов в отфильтрованном списке
  * @param step       шаг подгрузки (по умолчанию 10)
@@ -9,30 +16,31 @@ import { useCallback, useEffect, useRef, useState } from "react";
  */
 export function useInfiniteList(totalCount: number, step = 10, resetKey?: string) {
   const [visibleCount, setVisibleCount] = useState(step);
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const sentinelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setVisibleCount(step);
   }, [resetKey, step]);
 
   useEffect(() => {
-    const container = scrollRef.current;
-    if (!container) return;
+    const sentinel = sentinelRef.current;
+    if (!sentinel) return;
+    if (visibleCount >= totalCount) return;
 
-    const handleScroll = () => {
-      const { scrollTop, scrollHeight, clientHeight } = container;
-      const isNearBottom = scrollTop + clientHeight >= scrollHeight - 10;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleCount((prev) => Math.min(prev + step, totalCount));
+        }
+      },
+      { root: null },
+    );
 
-      if (isNearBottom && visibleCount < totalCount) {
-        setVisibleCount((prev) => Math.min(prev + step, totalCount));
-      }
-    };
-
-    container.addEventListener("scroll", handleScroll);
-    return () => container.removeEventListener("scroll", handleScroll);
+    observer.observe(sentinel);
+    return () => observer.disconnect();
   }, [visibleCount, totalCount, step]);
 
   const reset = useCallback(() => setVisibleCount(step), [step]);
 
-  return { scrollRef, visibleCount, reset };
+  return { scrollRef: sentinelRef, visibleCount, reset };
 }

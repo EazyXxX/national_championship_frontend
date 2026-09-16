@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
 import type { WeightCategoryDto as WeightCategory } from "@/entities/participant";
 import { notify } from "@/shared/ui/notify";
 import {
@@ -13,6 +14,7 @@ import {
   updateCompetitionRegistrationStatus,
   unregisterFromCompetition,
   useCompetitionRegistrations,
+  isSamePersonAsCompetitionReg,
   type CompetitionRegistrationDto as CompetitionRegistration,
 } from "@/entities/participant";
 import {
@@ -41,6 +43,12 @@ const getErrorMessage = (error: unknown): string =>
     ? error.message
     : "Неизвестная ошибка";
 
+/** Источник открытия мобильного шита взвешивания. */
+type CreateSheetState =
+  | { mode: "manual" }
+  | { mode: "pending"; pendingId: string }
+  | null;
+
 /**
  * Корневой хук экрана взвешивания: инкапсулирует всё состояние
  * и все побочные эффекты, оставляя компонент чистой презентацией.
@@ -51,6 +59,8 @@ export function useWeighingBoard() {
   const eventId = (params?.id as string) || "";
   const { me, loading: meLoading } = useMe();
   const canAccess = isPlatformAdmin(me);
+  /** Телефоны (max-sm): взвешивание открывается нижним шитом, а не карточкой. */
+  const isCompact = useMediaQuery("(max-width: 639px)");
 
   useEffect(() => {
     if (meLoading) return;
@@ -88,6 +98,7 @@ export function useWeighingBoard() {
   const [formData, setFormData] = useState<AthleteFormData>(emptyAthleteForm);
   const [validationErrors, setValidationErrors] = useState<AthleteFormErrors>({});
   const [foundCategory, setFoundCategory] = useState<WeightCategory | null>(null);
+  const [createSheet, setCreateSheet] = useState<CreateSheetState>(null);
 
   // ---- Форма редактирования ----------------------------------------------
   const [editingRegistration, setEditingRegistration] = useState<CompetitionRegistration | null>(null);
@@ -107,6 +118,8 @@ export function useWeighingBoard() {
     findingEdit: false,
     updating: false,
     deleting: false,
+    quickFind: false,
+    quickSaving: false,
   });
   const setPendingFlag = (key: keyof typeof pending, value: boolean) =>
     setPending((prev) => ({ ...prev, [key]: value }));
@@ -169,9 +182,20 @@ export function useWeighingBoard() {
   const updateForm = (patch: Partial<AthleteFormData>) =>
     patchWithErrors(setFormData, setValidationErrors, patch);
 
-  /** Обновление полей формы редактирования со сбросом ошибок изменённых полей. */
-  const updateEditForm = (patch: Partial<AthleteFormData>) =>
+  /** Обновление полей формы редактирования со сбросом ошибок изменённых полей.
+   * Если изменились поля, влияющие на весовую категорию (дисциплина, вес, пол,
+   * дата рождения), сбрасываем найденную категорию — она больше неактуальна. */
+  const updateEditForm = (patch: Partial<AthleteFormData>) => {
     patchWithErrors(setEditFormData, setEditErrors, patch);
+    if (
+      patch.disciplineName !== undefined ||
+      patch.weight !== undefined ||
+      patch.gender !== undefined ||
+      patch.dateOfBirth !== undefined
+    ) {
+      setEditFoundCategory(null);
+    }
+  };
 
   // ---- Поиск весовой категории -------------------------------------------
   const findCategoryFor = async (
@@ -213,6 +237,128 @@ export function useWeighingBoard() {
 
   const handleFindEditCategory = () =>
     findCategoryFor(editFormData, setEditFoundCategory, "findingEdit");
+
+  // ---- Перенос данных пользователя в форму --------------------------------
+  const fillFormFromRegistration = (
+    registration: EventRegistration,
+    options: { silent?: boolean; resetWeight?: boolean } = {},
+  ) => {
+    const user = registration.user;
+    if (!user) return;
+    const { silent = false, resetWeight = false } = options;
+
+    const nameParts = (user.name || "").trim().split(/\s+/);
+    setFormData((prev) => ({
+      ...prev,
+      lastName: nameParts[0] || "",
+      firstName: nameParts[1] || "",
+      middleName: nameParts.slice(2).join(" ") || "",
+      dateOfBirth: user.dateOfBirth ? new Date(user.dateOfBirth) : undefined,
+      organization: user.organization || "",
+      gender: user.gender || "",
+      weight: resetWeight ? "" : prev.weight,
+    }));
+
+    if (!silent) notify.success("Данные пользователя перенесены в форму");
+  };
+
+  const handleSelectRegisteredUser = (registration: EventRegistration) => {
+    if (!registration.user) return;
+    if (setupLocked) {
+      notify.error("Сетки уже сформированы. Изменить взвешивание нельзя.");
+      return;
+    }
+    if (weighingConfirmed) {
+      notify.error(
+        "Взвешивание подтверждено. Сначала отмените подтверждение.",
+      );
+      return;
+    }
+    if (idDocStatus[registration.user.id] === false) {
+      setBlockedByDoc(registration);
+      return;
+    }
+    if (isCompact) {
+      openWeighSheet(registration);
+    } else {
+      fillFormFromRegistration(registration);
+    }
+  };
+
+  /** Открыть шит взвешивания с уже заполненными данными спортсмена. */
+  const openWeighSheet = (registration: EventRegistration) => {
+    if (!registration.user) return;
+    fillFormFromRegistration(registration, {
+      silent: true,
+      resetWeight: true,
+    });
+    setValidationErrors({});
+    setFoundCategory(null);
+    setCreateSheet({ mode: "pending", pendingId: registration.id });
+  };
+
+  // ---- Открытие/закрытие мобильного шита взвешивания ----------------------
+  const openManualCreate = () => {
+    if (setupLocked || weighingConfirmed) {
+      notify.error(
+        weighingConfirmed
+          ? "Взвешивание подтверждено. Сначала отмените подтверждение."
+          : "Сетки уже сформированы — добавлять нельзя",
+      );
+      return;
+    }
+    setValidationErrors({});
+    setFoundCategory(null);
+    setFormData((prev) => ({
+      ...emptyAthleteForm,
+      gender: prev.gender,
+      disciplineName: prev.disciplineName,
+    }));
+    setCreateSheet({ mode: "manual" });
+  };
+
+  const closeCreateSheet = () => {
+    if (createSheet) {
+      setFormData((prev) => ({
+        ...emptyAthleteForm,
+        gender: prev.gender,
+        disciplineName: prev.disciplineName,
+      }));
+    }
+    setCreateSheet(null);
+    setValidationErrors({});
+    setFoundCategory(null);
+  };
+
+  /** После регистрации текущего — подставить следующего невзвешенного из очереди. */
+  const advanceToNextPending = (currentPendingId: string): boolean => {
+    const index = filteredAllRegistrations.findIndex(
+      (registration) => registration.id === currentPendingId,
+    );
+    // Спортсмена уже нет в очереди (например, его взвесили параллельно) —
+    // не перескакиваем на начало списка, а просто закрываем шит.
+    if (index === -1) return false;
+    for (let i = index + 1; i < filteredAllRegistrations.length; i++) {
+      const candidate = filteredAllRegistrations[i];
+      // Спортсмена без документа пропускаем — он и так подсвечен в списке.
+      if (idDocStatus[candidate.user.id] === false) continue;
+      fillFormFromRegistration(candidate, { silent: true, resetWeight: true });
+      setCreateSheet({ mode: "pending", pendingId: candidate.id });
+      return true;
+    }
+    return false;
+  };
+
+  /** Продолжить взвешивание без документа: открыть шит с данными спортсмена. */
+  const handleProceedWithoutDoc = () => {
+    if (!blockedByDoc) return;
+    if (isCompact) {
+      openWeighSheet(blockedByDoc);
+    } else {
+      fillFormFromRegistration(blockedByDoc);
+    }
+    setBlockedByDoc(null);
+  };
 
   // ---- Регистрация (создание) --------------------------------------------
   const handleSubmit = async () => {
@@ -259,12 +405,28 @@ export function useWeighingBoard() {
 
       const savedGender = formData.gender;
       const savedDisciplineName = formData.disciplineName;
-      setFormData({
-        ...emptyAthleteForm,
-        gender: savedGender,
-        disciplineName: savedDisciplineName,
-      });
+      setValidationErrors({});
       setFoundCategory(null);
+
+      if (createSheet?.mode === "pending") {
+        // Потоковый режим: сразу подставляем следующего из очереди.
+        const advanced = advanceToNextPending(createSheet.pendingId);
+        if (!advanced) {
+          setCreateSheet(null);
+          setFormData({
+            ...emptyAthleteForm,
+            gender: savedGender,
+            disciplineName: savedDisciplineName,
+          });
+        }
+      } else {
+        setCreateSheet(null);
+        setFormData({
+          ...emptyAthleteForm,
+          gender: savedGender,
+          disciplineName: savedDisciplineName,
+        });
+      }
 
       await registrationsRefetch();
     } catch (error: unknown) {
@@ -278,6 +440,21 @@ export function useWeighingBoard() {
   const isEditDirty =
     editInitialSnapshot !== null &&
     serializeAthleteForm(editFormData, editFoundCategory?.id ?? null) !== editInitialSnapshot;
+
+  /**
+   * Изменились ли входные данные поиска категории (вес, дисциплина или что-то,
+   * влияющее на категорию: пол, дата рождения). Без этой проверки кнопка
+   * «Определить весовую категорию» недоступна после смены пола/даты.
+   */
+  const isEditCategoryInputDirty =
+    editInitialSnapshot !== null &&
+    (
+      editFormData.weight !== editingRegistration?.participant.weight?.toString() ||
+      editFormData.disciplineName !== formDisciplineName(editingRegistration.weightCategory.discipline.name) ||
+      editFormData.gender !== editingRegistration.participant.gender ||
+      editFormData.dateOfBirth?.toISOString() !==
+        new Date(editingRegistration.participant.dateOfBirth).toISOString()
+    );
 
   const handleEdit = (registration: CompetitionRegistration) => {
     if (setupLocked || weighingConfirmed) {
@@ -378,42 +555,128 @@ export function useWeighingBoard() {
     }
   };
 
-  // ---- Перенос данных пользователя в форму --------------------------------
-  const fillFormFromRegistration = (registration: EventRegistration) => {
-    const user = registration.user;
-    if (!user) return;
+  // ---- Быстрое перевзвешивание (мобильный шит) -----------------------------
+  const [quickEditRegistration, setQuickEditRegistration] =
+    useState<CompetitionRegistration | null>(null);
+  const [quickEditWeight, setQuickEditWeight] = useState("");
+  const [quickEditWeightError, setQuickEditWeightError] = useState<
+    string | undefined
+  >(undefined);
+  const [quickEditDisciplineName, setQuickEditDisciplineName] = useState("");
+  const [quickEditCategory, setQuickEditCategory] =
+    useState<WeightCategory | null>(null);
 
-    const nameParts = (user.name || "").trim().split(/\s+/);
-    setFormData((prev) => ({
-      ...prev,
-      lastName: nameParts[0] || "",
-      firstName: nameParts[1] || "",
-      middleName: nameParts.slice(2).join(" ") || "",
-      dateOfBirth: user.dateOfBirth ? new Date(user.dateOfBirth) : undefined,
-      organization: user.organization || "",
-      gender: user.gender || "",
-    }));
-
-    notify.success("Данные пользователя перенесены в форму");
-  };
-
-  const handleSelectRegisteredUser = (registration: EventRegistration) => {
-    if (!registration.user) return;
-    if (setupLocked) {
-      notify.error("Сетки уже сформированы. Изменить взвешивание нельзя.");
-      return;
-    }
-    if (weighingConfirmed) {
+  const handleQuickEdit = (registration: CompetitionRegistration) => {
+    if (setupLocked || weighingConfirmed) {
       notify.error(
-        "Взвешивание подтверждено. Сначала отмените подтверждение.",
+        weighingConfirmed
+          ? "Взвешивание подтверждено. Сначала отмените подтверждение."
+          : "Сетки уже сформированы. Изменить взвешивание нельзя.",
       );
       return;
     }
-    if (idDocStatus[registration.user.id] === false) {
-      setBlockedByDoc(registration);
+    const participant = registration.participant;
+    setQuickEditRegistration(registration);
+    setQuickEditWeight(participant.weight.toString());
+    setQuickEditWeightError(undefined);
+    setQuickEditDisciplineName(
+      formDisciplineName(registration.weightCategory.discipline.name),
+    );
+    setQuickEditCategory(registration.weightCategory);
+  };
+
+  const updateQuickEditWeight = (value: string) => {
+    setQuickEditWeight(value);
+    setQuickEditWeightError(undefined);
+    setQuickEditCategory(null);
+  };
+
+  const updateQuickEditDiscipline = (value: string) => {
+    setQuickEditDisciplineName(value);
+    setQuickEditCategory(null);
+  };
+
+  const closeQuickEdit = () => {
+    setQuickEditRegistration(null);
+    setQuickEditWeight("");
+    setQuickEditWeightError(undefined);
+    setQuickEditDisciplineName("");
+    setQuickEditCategory(null);
+  };
+
+  const isQuickEditWeightDirty = quickEditRegistration
+    ? quickEditWeight !== quickEditRegistration.participant.weight.toString() ||
+      quickEditDisciplineName !== formDisciplineName(quickEditRegistration.weightCategory.discipline.name)
+    : false;
+
+  const handleQuickFindCategory = async () => {
+    if (!quickEditRegistration) return;
+    if (!quickEditDisciplineName) {
+      notify.error("Выберите дисциплину");
       return;
     }
-    fillFormFromRegistration(registration);
+    const weight = parseFloat(quickEditWeight);
+    if (!quickEditWeight || Number.isNaN(weight) || weight <= 0) {
+      setQuickEditWeightError("Вес должен быть положительным числом");
+      return;
+    }
+    setQuickEditWeightError(undefined);
+
+    setPendingFlag("quickFind", true);
+    try {
+      const category = await findWeightCategory({
+        age: calculateAge(new Date(quickEditRegistration.participant.dateOfBirth)),
+        weight,
+        gender: quickEditRegistration.participant.gender,
+        disciplineName: quickEditDisciplineName,
+      });
+      setQuickEditCategory(category);
+      notify.success(
+        category
+          ? "Весовая категория найдена"
+          : "Подходящая весовая категория не найдена",
+      );
+    } catch (error: unknown) {
+      notify.error("Ошибка при поиске категории: " + getErrorMessage(error));
+    } finally {
+      setPendingFlag("quickFind", false);
+    }
+  };
+
+  const handleQuickSave = async () => {
+    if (!quickEditRegistration || !quickEditCategory) {
+      notify.error("Сначала найдите весовую категорию");
+      return;
+    }
+    const weight = parseFloat(quickEditWeight);
+    if (Number.isNaN(weight) || weight <= 0) {
+      setQuickEditWeightError("Вес должен быть положительным числом");
+      return;
+    }
+
+    setPendingFlag("quickSaving", true);
+    try {
+      await updateParticipant(quickEditRegistration.participant.id, {
+        weight,
+      });
+      if (quickEditCategory.id !== quickEditRegistration.weightCategory.id) {
+        await updateCompetitionRegistration(quickEditRegistration.id, {
+          weightCategoryId: quickEditCategory.id,
+        });
+      }
+      notify.success("Вес спортсмена обновлён");
+      closeQuickEdit();
+      await registrationsRefetch();
+    } catch (error: unknown) {
+      notify.error("Ошибка при обновлении: " + getErrorMessage(error));
+    } finally {
+      setPendingFlag("quickSaving", false);
+    }
+  };
+
+  const handleFullEditFromQuick = () => {
+    if (quickEditRegistration) handleEdit(quickEditRegistration);
+    closeQuickEdit();
   };
 
   // ---- Сохранение дисциплины и пола между сессиями ------------------------
@@ -470,6 +733,21 @@ export function useWeighingBoard() {
 
   const totalEventRegistrations = eventRegistrations?.length || 0;
   const totalWeighed = registrations?.length || 0;
+  /**
+   * Спортсмены, добавленные прямо на взвешивании («с места»): их нет среди
+   * регистраций на событие, они существуют только как записи взвешивания.
+   */
+  const onsiteWeighed = useMemo(
+    () =>
+      (registrations ?? []).filter(
+        (compReg) =>
+          !(eventRegistrations ?? []).some((eventReg) =>
+            isSamePersonAsCompetitionReg(eventReg, compReg),
+          ),
+      ),
+    [eventRegistrations, registrations],
+  );
+  const totalOnsite = onsiteWeighed.length;
   /** Сколько регистраций на событие ещё без записи взвешивания. */
   const pendingWeighCount = useMemo(
     () =>
@@ -480,8 +758,15 @@ export function useWeighingBoard() {
       ).length,
     [eventRegistrations, registrations],
   );
+  /**
+   * Взвешены все, если не осталось никого из зарегистрированных на событие;
+   * «сместные» спортсмены ни на что не влияют — их взвешивание добровольное.
+   */
   const allWeighed =
     totalEventRegistrations > 0 && pendingWeighCount === 0;
+
+  /** Общий итог по спортсменам в сетках: учётные + добавленные с места. */
+  const totalAthletes = totalWeighed + pendingWeighCount;
   /** Форма заблокирована после подтверждения или когда сетки уже есть. */
   const formLocked = setupLocked || weighingConfirmed;
 
@@ -496,7 +781,9 @@ export function useWeighingBoard() {
     allWeighed,
     totalWeighed,
     totalEventRegistrations,
+    totalOnsite,
     pendingWeighCount,
+    totalAthletes,
     // основная форма
     formData,
     validationErrors,
@@ -525,12 +812,35 @@ export function useWeighingBoard() {
     blockedByDoc,
     setBlockedByDoc,
     fillFormFromRegistration,
+    // мобильный шит взвешивания
+    isCompact,
+    createSheet,
+    openManualCreate,
+    closeCreateSheet,
+    handleProceedWithoutDoc,
+    // быстрое перевзвешивание
+    quickEditRegistration,
+    quickEditWeight,
+    quickEditWeightError,
+    quickEditDisciplineName,
+    quickEditCategory,
+    handleQuickEdit,
+    updateQuickEditWeight,
+    updateQuickEditDiscipline,
+    handleQuickFindCategory,
+    handleQuickSave,
+    closeQuickEdit,
+    handleFullEditFromQuick,
+    findingQuickCategory: pending.quickFind,
+    savingQuickEdit: pending.quickSaving,
+    isQuickEditWeightDirty,
     // редактирование
     editingRegistration,
     editFormData,
     editErrors,
     editFoundCategory,
     isEditDirty,
+    isEditCategoryInputDirty,
     showDeleteConfirm,
     setShowDeleteConfirm,
     updateEditForm,

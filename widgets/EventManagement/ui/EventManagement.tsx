@@ -506,7 +506,6 @@ export default function ManagementPage() {
           ) : null
         }
         confirmLabel="Удалить"
-        confirmPendingLabel="Удаление..."
         pending={deletingMat}
         variant="destructive"
         onConfirm={() => void handleDeleteMat()}

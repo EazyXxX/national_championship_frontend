@@ -25,7 +25,7 @@ import {
   type BracketDto,
 } from "@/entities/bracket";
 import { startEvent, useEvent, useEventRegistrations } from "@/entities/event";
-import { useCompetitionRegistrations } from "@/entities/participant";
+import { useCompetitionRegistrations, isSamePersonAsCompetitionReg } from "@/entities/participant";
 import { isPlatformAdmin, useMe } from "@/entities/user";
 import { ApiError } from "@/shared/api/http";
 import { cn } from "@/shared/lib/utils";
@@ -186,12 +186,25 @@ export default function BracketsBoard() {
   const totalRegistrations = eventRegistrations?.length || 0;
   const weighedCount = competitionRegistrations?.length || 0;
 
+  /** Регистраций на событие ещё без записи взвешивания. */
+  const pendingWeighCount = useMemo(
+    () =>
+      (eventRegistrations ?? []).filter(
+        (eventReg) =>
+          !(competitionRegistrations ?? []).some((compReg) =>
+            isSamePersonAsCompetitionReg(eventReg, compReg),
+          ),
+      ).length,
+    [eventRegistrations, competitionRegistrations],
+  );
+
   const checkItems = bracketCheckItems({
     event: eventData || null,
     mats: mats || [],
     eventJudges: [],
     registrations: totalRegistrations,
     weighed: weighedCount,
+    pendingWeigh: pendingWeighCount,
     brackets: list,
     fights: [],
     weighingConfirmed: eventData?.weighingConfirmed ?? false,

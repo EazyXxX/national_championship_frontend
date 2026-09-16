@@ -1,6 +1,13 @@
 ﻿"use client";
 
-import { BadgeCheck, FileWarning, Lock, Trash2, Undo2 } from "lucide-react";
+import {
+  BadgeCheck,
+  FileWarning,
+  Lock,
+  Trash2,
+  Undo2,
+  UserPlus,
+} from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { SearchInput } from "@/shared/ui/search-input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
@@ -12,8 +19,15 @@ import { BackToStagesLink } from "@/features/back-to-stages";
 import { StatsLink } from "@/features/stats-link";
 import { AthleteFormFields } from "./athlete-form-fields";
 import { FoundCategoryCard } from "./found-category-card";
+import { QuickReweighFields } from "./quick-reweigh-fields";
 import { AllRegistrationsTable, WeighedTable } from "./registrations-tables";
 import { useWeighingBoard } from "../model/use-weighing-board";
+
+/** Единая высота мобильных шитов взвешивания — чтобы не прыгала при смене режима. */
+const SHEET_HEIGHT_CLASS = "max-sm:!h-[90svh] max-sm:!max-h-[90svh]";
+/** Плавный выезд шита снизу на телефоне поверх базового fade. */
+const SHEET_OPEN_ANIMATION_CLASS =
+  "max-sm:data-[state=open]:slide-in-from-bottom-8";
 
 /** Экран взвешивания спортсменов. Только презентация — логика в модели. */
 export default function WeighingBoard() {
@@ -25,11 +39,15 @@ export default function WeighingBoard() {
 
   return (
     <div className="w-full">
-      <h1 className="text-2xl font-bold sm:text-3xl">Взвешивание спортсменов</h1>
+      <h1 className="text-2xl font-bold sm:text-3xl">
+        Взвешивание спортсменов
+      </h1>
       <BackToStagesLink eventId={m.eventId} />
       <p className="mt-2 max-w-5xl text-sm text-muted-foreground">
-        Нажмите на спортсмена в списке «Зарегистрированные», заполните вес и
-        определите категорию. Пока сетки не сформированы, данные можно менять.
+        Нажмите на спортсмена в списке «Ожидают взвешивания», заполните вес и
+        определите категорию. Спортсмена, не зарегистрированного заранее,
+        можно добавить вручную. Пока сетки не сформированы, данные можно
+        менять.
       </p>
       <StatsLink eventId={m.eventId} className="mb-6" />
 
@@ -54,10 +72,10 @@ export default function WeighingBoard() {
       <div className="mb-6 flex max-w-5xl flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <p className="text-sm text-muted-foreground">
           {m.allWeighed ? (
-            m.totalWeighed > m.totalEventRegistrations ? (
+            m.totalOnsite > 0 ? (
               <>
-                Все зарегистрированные на событие взвешены · всего взвешено{" "}
-                {m.totalWeighed} (на событии {m.totalEventRegistrations})
+                Все зарегистрированные на событие взвешены · всего спортсменов{" "}
+                {m.totalAthletes} (из них добавлено на месте: {m.totalOnsite})
               </>
             ) : (
               <>
@@ -67,7 +85,8 @@ export default function WeighingBoard() {
             )
           ) : (
             <>
-              Взвешено {m.totalWeighed} из {m.totalEventRegistrations}
+              Взвешено {m.totalWeighed} из {m.totalAthletes}
+              {m.totalOnsite > 0 ? ` (добавлено на месте: ${m.totalOnsite})` : ""}
               {m.weighingConfirmed ? " · подтверждено вручную" : ""}
             </>
           )}
@@ -105,50 +124,74 @@ export default function WeighingBoard() {
         )}
       </div>
 
-      <Card className="w-full max-w-5xl">
-        <CardHeader>
-          <CardTitle>Данные спортсмена</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <AthleteFormFields
-            idPrefix=""
-            data={m.formData}
-            errors={m.validationErrors}
-            onChange={m.updateForm}
-            disabled={m.formLocked}
-          />
+      <div className="hidden sm:block">
+        <Card className="w-full max-w-5xl">
+          <CardHeader>
+            <CardTitle>Данные спортсмена</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <AthleteFormFields
+              idPrefix=""
+              data={m.formData}
+              errors={m.validationErrors}
+              onChange={m.updateForm}
+              disabled={m.formLocked}
+            />
 
-          <Button
-            onClick={m.handleFindCategory}
-            disabled={m.findingCategory || m.formLocked}
-            className="w-full"
-          >
-            {m.findingCategory ? "Поиск категории..." : "Определить весовую категорию"}
-          </Button>
+            <Button
+              onClick={m.handleFindCategory}
+              disabled={m.findingCategory || m.formLocked || !m.formData.weight}
+              className="w-full bg-[var(--main-blue)] text-white hover:bg-[var(--secondary-blue)] dark:text-white"
+            >
+              {m.findingCategory
+                ? "Поиск категории..."
+                : "Определить весовую категорию"}
+            </Button>
 
-          {m.foundCategory && <FoundCategoryCard category={m.foundCategory} />}
+            {m.foundCategory && (
+              <FoundCategoryCard category={m.foundCategory} />
+            )}
 
-          <Button
-            onClick={m.handleSubmit}
-            disabled={!m.foundCategory || m.creatingParticipant || m.formLocked}
-            className="w-full mt-4"
-            variant="default"
-          >
-            {m.creatingParticipant ? "Регистрация..." : "Зарегистрировать спортсмена"}
-          </Button>
-        </CardContent>
-      </Card>
+            <Button
+              onClick={m.handleSubmit}
+              disabled={
+                !m.foundCategory || m.creatingParticipant || m.formLocked
+              }
+              className="w-full mt-4"
+              variant="default"
+            >
+              {m.creatingParticipant
+                ? "Регистрация..."
+                : "Зарегистрировать спортсмена"}
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
 
       <Card className="mt-8 w-full max-w-5xl">
         <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle className="text-lg sm:text-xl">
-              Зарегистрированные спортсмены
-            </CardTitle>
-            {m.displayedAllRegistrations.length > 0 && (
-              <span className="text-sm text-gray-500">
-                {m.filteredAllRegistrationsCount} из {m.totalEventRegistrations}
-              </span>
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <CardTitle className="text-lg sm:text-xl">
+                Ожидают взвешивания
+              </CardTitle>
+              {m.displayedAllRegistrations.length > 0 && (
+                <span className="text-sm text-gray-500 min-w-[3rem]">
+                  {m.filteredAllRegistrationsCount}
+                </span>
+              )}
+            </div>
+            {!m.formLocked && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="w-full sm:hidden"
+                onClick={m.openManualCreate}
+              >
+                <UserPlus className="h-4 w-4" />
+                Добавить вручную
+              </Button>
             )}
           </div>
         </CardHeader>
@@ -157,13 +200,16 @@ export default function WeighingBoard() {
             <div className="flex justify-center py-4">
               <Loader size="md" label="Загрузка..." />
             </div>
-          ) : m.displayedAllRegistrations.length > 0 || m.filteredAllRegistrationsCount > 0 ? (
+          ) : m.displayedAllRegistrations.length > 0 ||
+            m.filteredAllRegistrationsCount > 0 ? (
             <>
               <SearchInput
                 wrapperClassName="mb-4"
                 placeholder="Поиск по имени, email..."
                 value={m.allRegistrationsSearchQuery}
-                onChange={(e) => m.setAllRegistrationsSearchQuery(e.target.value)}
+                onChange={(e) =>
+                  m.setAllRegistrationsSearchQuery(e.target.value)
+                }
               />
 
               <AllRegistrationsTable
@@ -176,7 +222,9 @@ export default function WeighingBoard() {
             </>
           ) : (
             <p className="text-center text-gray-500 py-4">
-              Все зарегистрированные, не прошедшие взвешивание спортсмены будут отображаться здесь.
+              Все зарегистрированные на событие спортсмены взвешены.
+              Спортсмена, не зарегистрированного заранее, можно добавить
+              вручную.
             </p>
           )}
         </CardContent>
@@ -213,72 +261,206 @@ export default function WeighingBoard() {
                 registrations={m.displayedRegistrations}
                 scrollRef={m.weighedListScrollRef}
                 onEdit={m.handleEdit}
+                onQuickEdit={m.handleQuickEdit}
                 editDisabled={m.formLocked}
                 searchQuery={m.searchQuery}
               />
             </>
           ) : (
-            <p className="text-center text-gray-500 py-4">Пока нет взвешенных спортсменов</p>
+            <p className="text-center text-gray-500 py-4">
+              Пока нет взвешенных спортсменов
+            </p>
           )}
         </CardContent>
       </Card>
 
       <Modal
-        open={!!m.editingRegistration}
+        open={!!m.quickEditRegistration || !!m.editingRegistration}
         onOpenChange={(open) => {
-          if (!open) m.resetEditState();
+          if (!open) {
+            m.resetEditState();
+            m.closeQuickEdit();
+          }
         }}
         title={
           <span className="text-2xl font-semibold tracking-tight">
-            Редактирование данных спортсмена
+            {m.editingRegistration
+              ? "Редактирование данных спортсмена"
+              : "Быстрое перевзвешивание"}
           </span>
         }
-        description="Измените данные спортсмена и переопределите весовую категорию при необходимости"
-        contentClassName="max-w-[calc(100%-2rem)] sm:max-w-5xl sm:max-h-none!"
+        description={
+          m.editingRegistration
+            ? "Измените данные спортсмена и переопределите весовую категорию при необходимости"
+            : "Измените вес или дисциплину — категория переопределится"
+        }
+        contentClassName={`max-w-[calc(100%-2rem)] sm:max-w-5xl sm:max-h-none! ${SHEET_OPEN_ANIMATION_CLASS}`}
+        sheetHeightClassName={SHEET_HEIGHT_CLASS}
+        footer={
+          m.editingRegistration ? (
+            <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button
+                variant="destructive"
+                onClick={() => m.setShowDeleteConfirm(true)}
+                disabled={m.formLocked || m.deletingRegistration}
+                className="w-full sm:w-auto"
+              >
+                <Trash2 className="h-4 w-4" />
+                {m.deletingRegistration ? "Удаление..." : "Удалить"}
+              </Button>
+              <Button
+                onClick={m.handleFindEditCategory}
+                disabled={m.formLocked || m.findingEditCategory || !m.isEditCategoryInputDirty}
+                className="w-full sm:w-auto bg-[var(--main-blue)] text-white hover:bg-[var(--secondary-blue)] dark:text-white"
+              >
+                {m.findingEditCategory
+                  ? "Поиск категории..."
+                  : "Определить весовую категорию"}
+              </Button>
+              <Button
+                onClick={m.handleSaveEdit}
+                disabled={
+                  m.formLocked ||
+                  !m.editFoundCategory ||
+                  !m.isEditDirty
+                }
+                className="w-full sm:w-auto"
+              >
+                Сохранить
+              </Button>
+            </div>
+          ) : (
+            <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button
+                variant="ghost"
+                onClick={m.handleFullEditFromQuick}
+                disabled={m.formLocked}
+                className="w-full sm:w-auto"
+              >
+                Все данные
+              </Button>
+              <Button
+                onClick={m.handleQuickFindCategory}
+                disabled={m.findingQuickCategory || m.formLocked || !m.isQuickEditWeightDirty}
+                className="w-full sm:w-auto bg-[var(--main-blue)] text-white hover:bg-[var(--secondary-blue)] dark:text-white"
+              >
+                {m.findingQuickCategory
+                  ? "Поиск категории..."
+                  : "Определить весовую категорию"}
+              </Button>
+              <Button
+                onClick={m.handleQuickSave}
+                disabled={
+                  m.formLocked ||
+                  !m.quickEditCategory ||
+                  !m.isQuickEditWeightDirty
+                }
+                className="w-full sm:w-auto"
+              >
+                Сохранить
+              </Button>
+            </div>
+          )
+        }
+      >
+        {m.editingRegistration ? (
+          <div className="space-y-4 py-4">
+            <AthleteFormFields
+              idPrefix="edit"
+              data={m.editFormData}
+              errors={m.editErrors}
+              onChange={m.updateEditForm}
+              disabled={m.formLocked}
+            />
+
+            {m.editFoundCategory && (
+              <FoundCategoryCard category={m.editFoundCategory} />
+            )}
+          </div>
+        ) : (
+          <div className="space-y-4 py-4">
+            <QuickReweighFields
+              weight={m.quickEditWeight}
+              weightError={m.quickEditWeightError}
+              disciplineName={m.quickEditDisciplineName}
+              disabled={m.formLocked}
+              onWeightChange={m.updateQuickEditWeight}
+              onDisciplineChange={m.updateQuickEditDiscipline}
+            />
+
+            {m.quickEditCategory && (
+              <FoundCategoryCard category={m.quickEditCategory} />
+            )}
+          </div>
+        )}
+      </Modal>
+
+      <Modal
+        open={m.createSheet !== null}
+        onOpenChange={(open) => {
+          if (!open) m.closeCreateSheet();
+        }}
+        title={
+          <span className="text-2xl font-semibold tracking-tight">
+            {m.createSheet?.mode === "manual"
+              ? "Добавление спортсмена"
+              : "Взвешивание спортсмена"}
+          </span>
+        }
+        description={
+          m.createSheet?.mode === "manual"
+            ? "Заполните данные спортсмена и определите весовую категорию"
+            : "Проверьте данные, укажите вес и определите весовую категорию"
+        }
+        contentClassName={`sm:max-w-2xl ${SHEET_OPEN_ANIMATION_CLASS}`}
+        sheetHeightClassName={SHEET_HEIGHT_CLASS}
         footer={
           <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button
-              variant="destructive"
-              onClick={() => m.setShowDeleteConfirm(true)}
-              disabled={m.formLocked || m.deletingRegistration}
-              className="w-full sm:w-auto"
+              onClick={m.handleFindCategory}
+              disabled={m.findingCategory || m.formLocked || !m.formData.weight}
+              className="w-full sm:w-auto bg-[var(--main-blue)] text-white hover:bg-[var(--secondary-blue)] dark:text-white"
             >
-              <Trash2 className="h-4 w-4" />
-              {m.deletingRegistration ? "Удаление..." : "Удалить"}
+              {m.findingCategory
+                ? "Поиск категории..."
+                : "Определить весовую категорию"}
             </Button>
             <Button
-              onClick={m.handleSaveEdit}
+              onClick={m.handleSubmit}
               disabled={
-                m.formLocked ||
-                !m.editFoundCategory ||
-                !m.isEditDirty ||
-                m.updatingParticipant
+                !m.foundCategory || m.creatingParticipant || m.formLocked
               }
               className="w-full sm:w-auto"
             >
-              {m.updatingParticipant ? "Сохранение..." : "Сохранить"}
+              {m.creatingParticipant
+                ? "Регистрация..."
+                : "Зарегистрировать спортсмена"}
             </Button>
           </div>
         }
       >
         <div className="space-y-4 py-4">
           <AthleteFormFields
-            idPrefix="edit"
-            data={m.editFormData}
-            errors={m.editErrors}
-            onChange={m.updateEditForm}
+            key={
+              m.createSheet?.mode === "pending"
+                ? m.createSheet.pendingId
+                : "manual"
+            }
+            idPrefix="sheet"
+            data={m.formData}
+            errors={m.validationErrors}
+            onChange={m.updateForm}
             disabled={m.formLocked}
           />
 
-          <Button
-            onClick={m.handleFindEditCategory}
-            disabled={m.formLocked || m.findingEditCategory || !m.isEditDirty}
-            className="w-full"
-          >
-            {m.findingEditCategory ? "Поиск категории..." : "Определить весовую категорию"}
-          </Button>
+          {m.foundCategory && <FoundCategoryCard category={m.foundCategory} />}
 
-          {m.editFoundCategory && <FoundCategoryCard category={m.editFoundCategory} />}
+          {m.createSheet?.mode === "pending" && (
+            <p className="text-xs text-muted-foreground">
+              После регистрации автоматически откроется следующий спортсмен из
+              очереди.
+            </p>
+          )}
         </div>
       </Modal>
 
@@ -287,7 +469,6 @@ export default function WeighingBoard() {
         onOpenChange={m.setShowDeleteConfirm}
         title="Подтверждение удаления"
         confirmLabel="Удалить"
-        confirmPendingLabel="Удаление..."
         pending={m.deletingRegistration}
         variant="destructive"
         onConfirm={() => void m.handleDeleteRegistration()}
@@ -318,20 +499,23 @@ export default function WeighingBoard() {
         title="Документ не загружен"
         cancelLabel="Отмена"
         confirmLabel="Продолжить"
-        onConfirm={() => {
-          if (m.blockedByDoc) m.fillFormFromRegistration(m.blockedByDoc);
-          m.setBlockedByDoc(null);
-        }}
+        onConfirm={m.handleProceedWithoutDoc}
         onCancel={() => m.setBlockedByDoc(null)}
       >
-        <div className="flex items-start gap-2 text-sm leading-relaxed">
-          <FileWarning className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
-          <p>
-            У спортсмена{" "}
-            <span className="font-bold text-foreground">
-              {m.blockedByDoc?.user.name || "Без имени"}
-            </span>{" "}
-            не загружен документ. Попросите загрузить его в личном кабинете.
+        <div className="flex flex-col items-start gap-2 text-sm leading-relaxed">
+          <div className="flex items-start gap-2">
+            <FileWarning className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+            <p>
+              У спортсмена{" "}
+              <span className="font-bold text-foreground">
+                {m.blockedByDoc?.user.name || "Без имени"}
+              </span>{" "}
+              не загружен документ. Попросите загрузить его в личном кабинете.
+            </p>
+          </div>
+          <p className="text-muted-foreground">
+            Если продолжить, откроется форма с данными спортсмена, и вы сможете
+            провести взвешивание.
           </p>
         </div>
       </ConfirmModal>
@@ -346,10 +530,10 @@ export default function WeighingBoard() {
         <p className="text-sm text-muted-foreground">
           В сетки попадут только взвешенные спортсмены (
           <strong className="font-semibold text-foreground">
-            {m.totalWeighed} из {m.totalEventRegistrations}
+            {m.totalWeighed} из {m.totalAthletes}
           </strong>
-          ). Подтверждение можно отменить здесь же на странице взвешивания,
-          пока сетки не сформированы.
+          ). Подтверждение можно отменить здесь же на странице взвешивания, пока
+          сетки не сформированы.
         </p>
       </ConfirmModal>
 

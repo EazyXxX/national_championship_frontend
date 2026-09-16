@@ -7,7 +7,11 @@ import {
   useEvent,
   useEventRegistrations,
 } from "@/entities/event";
-import { useCompetitionRegistrations } from "@/entities/participant";
+import {
+  isSamePersonAsCompetitionReg,
+  updateCompetitionRegistration,
+  useCompetitionRegistrations,
+} from "@/entities/participant";
 import { canAccessEventAdmin, useMe } from "@/entities/user";
 import { ApiError } from "@/shared/api/http";
 import { cn } from "@/shared/lib/utils";
@@ -34,6 +38,19 @@ import {
   TableRow,
 } from "@/shared/ui/table";
 
+type ParticipantRow = {
+  key: string;
+  /** "event" — зарегистрировался через сайт; "onsite" — добавлен на взвешивании. */
+  kind: "event" | "onsite";
+  name: string;
+  email: string | null;
+  organization: string | null;
+  isPaid: boolean;
+  weighed: boolean;
+  /** Id записи, в которой хранится оплата: событийная регистрация или запись взвешивания. */
+  paidId: string;
+};
+
 export default function EventParticipants() {
   const params = useParams();
   const router = useRouter();
@@ -57,31 +74,66 @@ export default function EventParticipants() {
   const { data: weighIns, loading: weighLoading } =
     useCompetitionRegistrations(eventId);
 
-  const weighedEmails = useMemo(() => {
-    const emails = new Set<string>();
-    for (const row of weighIns ?? []) {
-      const email = row.participant.email?.trim().toLowerCase();
-      if (email) emails.add(email);
-    }
-    return emails;
-  }, [weighIns]);
-
-  const rows = useMemo(() => {
-    return [...(registrations ?? [])].sort((a, b) =>
-      (a.user.name || a.user.email).localeCompare(
-        b.user.name || b.user.email,
-        "ru",
+  /**
+   * Спортсмены, добавленные прямо на взвешивании («на месте»): событийной
+   * регистрации у них нет, поэтому их нельзя найти в общем списке. Оплата
+   * таких спортсменов хранится в записи взвешивания.
+   */
+  const onsiteWeighIns = useMemo(
+    () =>
+      (weighIns ?? []).filter(
+        (compReg) =>
+          !(registrations ?? []).some((eventReg) =>
+            isSamePersonAsCompetitionReg(eventReg, compReg),
+          ),
       ),
-    );
-  }, [registrations]);
+    [weighIns, registrations],
+  );
+
+  /** Общие строки таблицы: зарегистрированные через сайт + добавленные на месте. */
+  const rows = useMemo<ParticipantRow[]>(() => {
+    const eventRows: ParticipantRow[] = (registrations ?? [])
+      .map((eventReg) => {
+        const weighed = (weighIns ?? []).some((compReg) =>
+          isSamePersonAsCompetitionReg(eventReg, compReg),
+        );
+        return {
+          key: eventReg.id,
+          kind: "event" as const,
+          name: eventReg.user.name || "Без имени",
+          email: eventReg.user.email || null,
+          organization: eventReg.user.organization || null,
+          isPaid: eventReg.isPaid,
+          weighed,
+          paidId: eventReg.id,
+        };
+      })
+      .sort((a, b) => (a.name || a.email || "").localeCompare(b.name || b.email || "", "ru"));
+
+    const onsiteRows: ParticipantRow[] = onsiteWeighIns.map((compReg) => ({
+      key: `onsite:${compReg.id}`,
+      kind: "onsite" as const,
+      name:
+        [compReg.participant.lastName, compReg.participant.firstName, compReg.participant.middleName]
+          .filter(Boolean)
+          .join(" ") || "Без имени",
+      email: compReg.participant.email || null,
+      organization: compReg.participant.organization || null,
+      isPaid: compReg.isPaid,
+      weighed: true,
+      paidId: compReg.id,
+    }));
+
+    return [...eventRows, ...onsiteRows];
+  }, [registrations, weighIns, onsiteWeighIns]);
 
   const filteredRows = useMemo(() => {
     const query = searchQuery.toLowerCase().trim();
     if (!query) return rows;
     return rows.filter((row) => {
-      const name = (row.user.name || "").toLowerCase();
-      const email = (row.user.email || "").toLowerCase();
-      const organization = (row.user.organization || "").toLowerCase();
+      const name = row.name.toLowerCase();
+      const email = (row.email || "").toLowerCase();
+      const organization = (row.organization || "").toLowerCase();
       return (
         name.includes(query) ||
         email.includes(query) ||
@@ -100,11 +152,17 @@ export default function EventParticipants() {
     event?.startedAt || event?.isOver || event?.cancelledAt,
   );
 
-  const handleSetPaid = async (registrationId: string, nextPaid: boolean) => {
+  const handleSetPaid = async (row: ParticipantRow, nextPaid: boolean) => {
     if (paymentLocked) return;
-    setSavingPaidId(registrationId);
+    setSavingPaidId(row.paidId);
     try {
-      await updateEventRegistration(registrationId, { isPaid: nextPaid }, eventId);
+      if (row.kind === "event") {
+        await updateEventRegistration(row.paidId, { isPaid: nextPaid }, eventId);
+      } else {
+        // У «сместных» спортсменов оплаты нет в событийной регистрации —
+        // сохраняем её в записи взвешивания.
+        await updateCompetitionRegistration(row.paidId, { isPaid: nextPaid });
+      }
       notify.success(nextPaid ? "Оплата отмечена" : "Отметка об оплате снята");
       await refetch();
     } catch (error) {
@@ -125,7 +183,8 @@ export default function EventParticipants() {
         <BackToStagesLink eventId={eventId} />
         <p className="mt-2 text-sm text-muted-foreground">
           Оплату можно изменить в столбце «Оплата». Взвешивание отмечается на
-          этапе взвешивания.
+          этапе взвешивания. Спортсмены, добавленные на месте, помечены
+          соответствующей меткой.
         </p>
         {paymentLocked ? (
           <p className="mt-2 flex items-start gap-1.5 text-sm text-amber-700 dark:text-amber-300">
@@ -164,13 +223,10 @@ export default function EventParticipants() {
                   помещается (4 колонки), и она информативнее карточек. */}
               <ul className="grid gap-2.5 md:hidden">
                 {filteredRows.map((row) => {
-                  const weighed = weighedEmails.has(
-                    row.user.email.trim().toLowerCase(),
-                  );
-                  const saving = savingPaidId === row.id;
+                  const saving = savingPaidId === row.paidId;
                   return (
                     <li
-                      key={row.id}
+                      key={row.key}
                       // На планшете имя слева, оплата справа: селект не
                       // растягивается на все ~700px карточки. На телефоне —
                       // колонкой, а взвешивание переехало в шапку к имени:
@@ -180,7 +236,7 @@ export default function EventParticipants() {
                       <div className="min-w-0 md:flex-1">
                         <div className="flex items-baseline justify-between gap-2">
                           <p className="min-w-0 truncate font-medium">
-                            {row.user.name || "Без имени"}
+                            {row.name}
                           </p>
                           {/* Взвешивание — у имени, а не под селектом: на
                               телефоне подпись справа от имени читается,
@@ -188,20 +244,22 @@ export default function EventParticipants() {
                           <span
                             className={cn(
                               "shrink-0 text-xs md:hidden",
-                              weighed
+                              row.weighed
                                 ? "font-medium text-emerald-600 dark:text-emerald-400"
                                 : "text-muted-foreground",
                             )}
                           >
-                            {weighed ? "Взвешен" : "Не взвешен"}
+                            {row.weighed ? "Взвешен" : "Не взвешен"}
                           </span>
                         </div>
-                        <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                          {row.user.email}
-                        </p>
-                        {row.user.organization ? (
+                        {row.email ? (
+                          <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                            {row.email}
+                          </p>
+                        ) : null}
+                        {row.organization ? (
                           <p className="truncate text-xs text-muted-foreground">
-                            {row.user.organization}
+                            {row.organization}
                           </p>
                         ) : null}
                       </div>
@@ -210,7 +268,7 @@ export default function EventParticipants() {
                           value={row.isPaid ? "paid" : "unpaid"}
                           disabled={saving || paymentLocked}
                           onValueChange={(value) =>
-                            void handleSetPaid(row.id, value === "paid")
+                            void handleSetPaid(row, value === "paid")
                           }
                         >
                           <SelectTrigger
@@ -233,12 +291,12 @@ export default function EventParticipants() {
                         <span
                           className={cn(
                             "hidden shrink-0 text-xs md:inline",
-                            weighed
+                            row.weighed
                               ? "font-medium text-emerald-600 dark:text-emerald-400"
                               : "text-muted-foreground",
                           )}
                         >
-                          {weighed ? "Взвешен" : "Не взвешен"}
+                          {row.weighed ? "Взвешен" : "Не взвешен"}
                         </span>
                       </div>
                     </li>
@@ -257,29 +315,33 @@ export default function EventParticipants() {
                   </TableHeader>
                   <TableBody>
                     {filteredRows.map((row) => {
-                      const weighed = weighedEmails.has(
-                        row.user.email.trim().toLowerCase(),
-                      );
-                      const saving = savingPaidId === row.id;
+                      const saving = savingPaidId === row.paidId;
                       return (
-                        <TableRow key={row.id}>
+                        <TableRow key={row.key}>
                           <TableCell>
-                            <div className="font-medium">
-                              {row.user.name || "Без имени"}
+                            <div className="flex items-center gap-2">
+                              <span className="font-medium">{row.name}</span>
+                              {row.kind === "onsite" ? (
+                                <span className="rounded-md bg-sky-500/10 px-1.5 py-0.5 text-xs font-medium whitespace-nowrap text-sky-700 dark:text-sky-300">
+                                  На месте
+                                </span>
+                              ) : null}
                             </div>
-                            <div className="text-xs text-muted-foreground">
-                              {row.user.email}
-                            </div>
+                            {row.email ? (
+                              <div className="text-xs text-muted-foreground">
+                                {row.email}
+                              </div>
+                            ) : null}
                           </TableCell>
                           <TableCell>
-                            {row.user.organization || "—"}
+                            {row.organization || "—"}
                           </TableCell>
                           <TableCell>
                             <Select
                               value={row.isPaid ? "paid" : "unpaid"}
                               disabled={saving || paymentLocked}
                               onValueChange={(value) =>
-                                void handleSetPaid(row.id, value === "paid")
+                                void handleSetPaid(row, value === "paid")
                               }
                             >
                               <SelectTrigger
@@ -303,12 +365,12 @@ export default function EventParticipants() {
                           <TableCell>
                             <span
                               className={
-                                weighed
+                                row.weighed
                                   ? "text-emerald-600 dark:text-emerald-400"
                                   : "text-muted-foreground"
                               }
                             >
-                              {weighed ? "Взвешен" : "Не взвешен"}
+                              {row.weighed ? "Взвешен" : "Не взвешен"}
                             </span>
                           </TableCell>
                         </TableRow>

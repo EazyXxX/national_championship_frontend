@@ -24,7 +24,7 @@ import {
   isActionableFight,
   type BracketDto,
 } from "@/entities/bracket";
-import { useCompetitionRegistrations, genderShort } from "@/entities/participant";
+import { useCompetitionRegistrations, isSamePersonAsCompetitionReg, genderShort } from "@/entities/participant";
 import { canAccessEventAdmin, useMe } from "@/entities/user";
 import { queryKeys } from "@/shared/lib/query";
 import { BackToStagesLink } from "@/features/back-to-stages";
@@ -271,15 +271,31 @@ export function EventStatsBoard() {
     };
   }, [fights]);
 
+  /**
+   * Спортсмены, добавленные на взвешивании «с места»: событийной регистрации
+   * у них нет, но в сетках они участвуют, поэтому учитываем их в «заявленных».
+   */
+  const onsiteCount = useMemo(
+    () =>
+      (competitionRegistrations ?? []).filter(
+        (compReg) =>
+          !(eventRegistrations ?? []).some((eventReg) =>
+            isSamePersonAsCompetitionReg(eventReg, compReg),
+          ),
+      ).length,
+    [competitionRegistrations, eventRegistrations],
+  );
+
   if (meLoading || eventLoading || (!isAuth || !canAccess)) {
     return <AdminBoardSkeleton />;
   }
 
   const totalRegistrations = (eventRegistrations ?? []).length;
   const weighedCount = (competitionRegistrations ?? []).length;
+  const totalDeclared = totalRegistrations + onsiteCount;
   const weighingPercent =
-    totalRegistrations > 0
-      ? Math.round((weighedCount / totalRegistrations) * 100)
+    totalDeclared > 0
+      ? Math.round((weighedCount / totalDeclared) * 100)
       : 0;
 
   return (
@@ -314,7 +330,7 @@ export function EventStatsBoard() {
           {
             label: "Взвешено / заявлено",
             value: weighedCount,
-            of: totalRegistrations,
+            of: totalDeclared,
           },
           { label: "Ср. длительность боя", value: timeStats.avgLabel },
         ]}
@@ -467,7 +483,7 @@ export function EventStatsBoard() {
             <div className="grid grid-cols-2 gap-2">
               <StatCard
                 label="Заявлено"
-                value={totalRegistrations}
+                value={totalDeclared}
                 className="bg-transparent px-0 py-0"
               />
               <StatCard
@@ -495,7 +511,10 @@ export function EventStatsBoard() {
             </div>
             <p className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
               <Scale className="h-3.5 w-3.5 shrink-0" aria-hidden />
-              Взвешено {weighedCount} из {totalRegistrations} заявленных
+              Взвешено {weighedCount} из {totalDeclared} заявленных
+              {onsiteCount > 0
+                ? ` (добавлено на месте: ${onsiteCount})`
+                : ""}
             </p>
           </CardContent>
         </Card>

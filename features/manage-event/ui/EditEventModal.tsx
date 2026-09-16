@@ -260,7 +260,6 @@ export const EditEventModal = ({
       footer={
         <ModalActions
           confirmLabel="Сохранить"
-          confirmPendingLabel="Сохранение..."
           pending={busy}
           disabled={!isDirty}
           confirmType="submit"

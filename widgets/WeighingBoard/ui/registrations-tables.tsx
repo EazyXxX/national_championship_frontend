@@ -1,10 +1,10 @@
 "use client";
 
 import type { RefObject } from "react";
-import { Pencil } from "lucide-react";
+import { ChevronRight, Pencil } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
-import { thinScroll } from "@/shared/ui/thin-scroll";
+import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
 import type { CompetitionRegistrationDto as CompetitionRegistration } from "@/entities/participant";
 import type { EventRegistrationWithUser as EventRegistration } from "@/entities/event";
 import { disciplineLabel } from "../model/athlete";
@@ -29,8 +29,8 @@ export function AllRegistrationsTable({
   return (
     <>
       {registrations.length > 0 ? (
-        <div ref={scrollRef} className={thinScroll("max-h-[600px] overflow-y-auto")}>
-          <ul className="space-y-2 lg:hidden">
+        <div>
+          <ul className="space-y-2 md:hidden">
             {registrations.map((registration) => {
               const isPaid = registration.isPaid;
               const hasDoc = idDocStatus[registration.user.id];
@@ -41,43 +41,49 @@ export function AllRegistrationsTable({
                     className="flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors hover:bg-muted/50"
                     onClick={() => onSelect(registration)}
                   >
-                    <span className="min-w-0 flex-1 truncate font-medium">
-                      {registration.user.name || "Без имени"}
-                    </span>
-                    <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-medium">
-                      <span
-                        className={cn(
-                          "rounded-md px-1.5 py-0.5",
-                          hasDoc === true
-                            ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-medium">
+                        {registration.user.name || "Без имени"}
+                      </p>
+                      <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+                        <span
+                          className={cn(
+                            "rounded-md px-1.5 py-0.5 whitespace-nowrap",
+                            hasDoc === true
+                              ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                              : hasDoc === false
+                                ? "bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                                : "bg-muted text-muted-foreground",
+                          )}
+                        >
+                          {hasDoc === true
+                            ? "Документ загружен"
                             : hasDoc === false
-                              ? "bg-amber-500/10 text-amber-700 dark:text-amber-300"
-                              : "bg-muted text-muted-foreground",
-                        )}
-                      >
-                        {hasDoc === true
-                          ? "Док."
-                          : hasDoc === false
-                            ? "Нет док."
-                            : "Док. —"}
-                      </span>
-                      <span
-                        className={cn(
-                          "rounded-md px-1.5 py-0.5",
-                          isPaid
-                            ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                            : "bg-amber-500/10 text-amber-700 dark:text-amber-300",
-                        )}
-                      >
-                        {isPaid ? "Опл." : "Не опл."}
-                      </span>
-                    </span>
+                              ? "Документ не загружен"
+                              : "Документ не проверен"}
+                        </span>
+                        <span
+                          className={cn(
+                            "rounded-md px-1.5 py-0.5 whitespace-nowrap",
+                            isPaid
+                              ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                              : "bg-amber-500/10 text-amber-700 dark:text-amber-300",
+                          )}
+                        >
+                          {isPaid ? "Оплачено" : "Оплата не выполнена"}
+                        </span>
+                      </p>
+                    </div>
+                    <ChevronRight
+                      className="h-4 w-4 shrink-0 text-muted-foreground"
+                      aria-hidden
+                    />
                   </button>
                 </li>
               );
             })}
           </ul>
-          <div className="hidden lg:block">
+          <div className="hidden md:block">
             <Table>
               <TableHeader className="sticky top-0 z-10 bg-background">
                 <TableRow>
@@ -102,14 +108,16 @@ export function AllRegistrationsTable({
                       <TableCell>
                         {hasDoc === true ? (
                           <span className="text-emerald-600 dark:text-emerald-400">
-                            Загружен
+                            Документ загружен
                           </span>
                         ) : hasDoc === false ? (
                           <span className="text-amber-600 dark:text-amber-400">
-                            Не загружен
+                            Документ не загружен
                           </span>
                         ) : (
-                          <span className="text-muted-foreground">—</span>
+                          <span className="text-muted-foreground">
+                            Документ не проверен
+                          </span>
                         )}
                       </TableCell>
                       <TableCell>
@@ -119,7 +127,7 @@ export function AllRegistrationsTable({
                           </span>
                         ) : (
                           <span className="text-amber-600 dark:text-amber-400">
-                            Не оплачено
+                            Оплата не выполнена
                           </span>
                         )}
                       </TableCell>
@@ -129,6 +137,7 @@ export function AllRegistrationsTable({
               </TableBody>
             </Table>
           </div>
+          <div ref={scrollRef} />
         </div>
       ) : (
         <p className="py-4 text-center text-gray-500">
@@ -143,6 +152,7 @@ type WeighedTableProps = {
   registrations: CompetitionRegistration[];
   scrollRef: RefObject<HTMLDivElement | null>;
   onEdit: (registration: CompetitionRegistration) => void;
+  onQuickEdit: (registration: CompetitionRegistration) => void;
   editDisabled?: boolean;
   searchQuery: string;
 };
@@ -152,22 +162,24 @@ export function WeighedTable({
   registrations,
   scrollRef,
   onEdit,
+  onQuickEdit,
   editDisabled,
   searchQuery,
 }: WeighedTableProps) {
+  // Быстрое перевзвешивание — только на телефонах (шит). На планшетах и
+  // десктопе карандаш открывает полное редактирование, как и раньше.
+  const isPhone = useMediaQuery("(max-width: 639px)");
   return (
     <>
       {registrations.length > 0 ? (
-        <div
-          ref={scrollRef}
-          className={thinScroll("max-h-[600px] overflow-y-auto")}
-        >
-          <ul className="space-y-2 lg:hidden">
+        <div>
+          <ul className="space-y-2 md:hidden">
             {registrations.map((registration) => {
               const p = registration.participant;
               const categoryShort = [
                 `${registration.weightCategory.label} кг`,
                 registration.weightCategory.ageGroup.name || null,
+                disciplineLabel(registration.weightCategory.discipline.displayName),
               ]
                 .filter(Boolean)
                 .join(" · ");
@@ -181,18 +193,19 @@ export function WeighedTable({
                       {p.lastName} {p.firstName}
                       {p.middleName ? ` ${p.middleName}` : ""}
                     </p>
-                    <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                      <span className="font-medium tabular-nums text-foreground">
-                        {p.weight} кг
-                      </span>
-                      {categoryShort ? ` · ${categoryShort}` : ""}
-                    </p>
+                    {categoryShort ? (
+                      <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                        {categoryShort}
+                      </p>
+                    ) : null}
                   </div>
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 shrink-0"
-                    onClick={() => onEdit(registration)}
+                    className="h-10 w-10 shrink-0"
+                    onClick={() =>
+                      (isPhone ? onQuickEdit : onEdit)(registration)
+                    }
                     disabled={editDisabled}
                     aria-label="Изменить"
                     title="Изменить"
@@ -203,7 +216,7 @@ export function WeighedTable({
               );
             })}
           </ul>
-          <div className="hidden lg:block">
+          <div className="hidden md:block">
             <Table>
               <TableHeader className="sticky top-0 z-10 bg-background">
                 <TableRow>
@@ -251,6 +264,7 @@ export function WeighedTable({
               </TableBody>
             </Table>
           </div>
+          <div ref={scrollRef} />
         </div>
       ) : (
         <p className="py-4 text-center text-gray-500">

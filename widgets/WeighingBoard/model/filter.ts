@@ -2,7 +2,8 @@ import type {
   CompetitionRegistrationDto as CompetitionRegistration,
 } from "@/entities/participant";
 import type { EventRegistrationWithUser as EventRegistration } from "@/entities/event";
-import { disciplineLabel, isSamePersonAsCompetitionReg } from "./athlete";
+import { disciplineLabel } from "./athlete";
+import { isSamePersonAsCompetitionReg } from "@/entities/participant";
 
 /** Фильтрует уже взвешенных спортсменов по поисковому запросу. */
 export function filterWeighedRegistrations(
