@@ -4,6 +4,8 @@ import type { FightsGroupBy } from "./display-prefs";
 export type FightGroupNode = {
   key: string;
   title: string;
+  /** Уточнение группы (дисциплина и возраст категории) — вторая, тихая строка. */
+  subtitle?: string;
   fights: FightDto[];
   children?: FightGroupNode[];
 };
@@ -13,27 +15,48 @@ function genderLabel(gender?: string): string {
   return gender === "FEMALE" ? "Женщины" : "Мужчины";
 }
 
-/** Человекочитаемый возраст: имя группы + диапазон, если есть. */
+/**
+ * Человекочитаемый возраст: имя группы и диапазон лет — но диапазон только если
+ * его нет в самом имени. Бэкенд отдаёт имя вроде «Adults (18+)», и дописанный
+ * следом «(18–40)» превращал подпись в «Adults (18+) (18–40)».
+ */
 function ageLabel(
   wc?: NonNullable<FightDto["bracket"]>["weightCategory"],
 ): string {
   const age = wc?.ageGroup;
   if (!age?.name) return "";
-  if (age.minAge != null && age.maxAge != null) {
-    return `${age.name} (${age.minAge}–${age.maxAge})`;
-  }
-  return age.name;
+  const hasRange = age.minAge != null && age.maxAge != null && !/\d/.test(age.name);
+  return hasRange ? `${age.name} (${age.minAge}–${age.maxAge})` : age.name;
 }
 
-export function categoryLabel(fight: FightDto): string {
+/**
+ * Вес и пол — то, чем категории отличаются друг от друга на одном экране. Идёт
+ * первым: подпись категории на телефоне обрезается, и хвост строки теряется.
+ * `label` — само значение веса («65-70»), единицу измерения дописывает UI.
+ */
+export function categoryHeadline(fight: FightDto): string {
   const wc = fight.bracket?.weightCategory;
   if (!wc) return "—";
+  const weight = wc.label ? `${wc.label} кг` : "";
+  return [weight, genderLabel(wc.gender)].filter(Boolean).join(" · ") || "—";
+}
+
+/**
+ * Дисциплина и возраст категории — уточнение, одинаковое у большинства групп
+ * этапа. На мобильных уходит во вторую, тихую строку заголовка группы.
+ */
+export function categorySubline(fight: FightDto): string {
+  const wc = fight.bracket?.weightCategory;
+  if (!wc) return "";
   const discipline = wc.discipline?.displayName || wc.discipline?.name || "";
-  return (
-    [discipline, ageLabel(wc), genderLabel(wc.gender), wc.label]
-      .filter(Boolean)
-      .join(" · ") || "—"
-  );
+  return [discipline, ageLabel(wc)].filter(Boolean).join(" · ");
+}
+
+/** Подпись категории одной строкой: колонка таблицы и ключ группировки. */
+export function categoryLabel(fight: FightDto): string {
+  return [categoryHeadline(fight), categorySubline(fight)]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 export function matKey(fight: FightDto): string {
@@ -76,6 +99,7 @@ function groupByKey(
   fights: FightDto[],
   getKey: (f: FightDto) => string,
   getTitle: (f: FightDto) => string,
+  getSubtitle?: (f: FightDto) => string,
 ): FightGroupNode[] {
   const groups = new Map<string, FightGroupNode>();
   for (const fight of fights) {
@@ -83,6 +107,7 @@ function groupByKey(
     const group = groups.get(key) ?? {
       key,
       title: getTitle(fight),
+      subtitle: getSubtitle?.(fight) || undefined,
       fights: [],
     };
     group.fights.push(fight);
@@ -102,7 +127,12 @@ function nestSecondary(
     const children =
       secondary === "mat"
         ? groupByKey(group.fights, matKey, matTitle).sort(sortMatGroups)
-        : groupByKey(group.fights, categoryLabel, categoryLabel);
+        : groupByKey(
+            group.fights,
+            categoryLabel,
+            categoryHeadline,
+            categorySubline,
+          );
     return { ...group, children };
   });
 }
@@ -115,7 +145,14 @@ export function buildFightGroups(
   if (groupBy === "none") return [];
 
   if (groupBy === "category") {
-    const primary = groupByKey(fights, categoryLabel, categoryLabel);
+    // Заголовок группы — короткая часть подписи (вес и пол), дисциплина и возраст
+    // уходят во вторую строку: целиком подпись обрезалась на телефоне.
+    const primary = groupByKey(
+      fights,
+      categoryLabel,
+      categoryHeadline,
+      categorySubline,
+    );
     return nestSecondary(primary, "mat");
   }
 

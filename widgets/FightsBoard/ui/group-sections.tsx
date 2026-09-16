@@ -35,9 +35,12 @@ export function GroupSection({
           <TableCell colSpan={colSpan} className="px-4 py-1.5">
             <span
               className="block truncate text-xs font-medium text-muted-foreground"
-              title={group.title}
+              title={[group.title, group.subtitle].filter(Boolean).join(" · ")}
             >
               {group.title}
+              {group.subtitle ? (
+                <span className="font-normal"> · {group.subtitle}</span>
+              ) : null}
             </span>
           </TableCell>
         </TableRow>
@@ -75,7 +78,17 @@ export function GroupSection({
             >
               <path d="m6 9 6 6 6-6" />
             </svg>
-            <span className="flex-1 truncate text-sm font-semibold">{group.title}</span>
+            <span className="flex min-w-0 flex-1 items-baseline gap-2">
+              <span className="truncate text-sm font-semibold">{group.title}</span>
+              {group.subtitle ? (
+                <span
+                  className="truncate text-xs font-normal text-muted-foreground"
+                  title={group.subtitle}
+                >
+                  {group.subtitle}
+                </span>
+              ) : null}
+            </span>
             {liveCount > 0 && (
               <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
                 идёт: {liveCount}
@@ -154,8 +167,21 @@ export function GroupMobileSection({
         >
           <path d="m6 9 6 6 6-6" />
         </svg>
-        <span className="min-w-0 flex-1 truncate text-sm font-semibold">
-          {group.title}
+        {/* Категория в две строки: вес и пол сверху, дисциплина и возраст — тихой
+            второй строкой. Одной строкой подпись обрезалась, и оставалось
+            непонятное «Traditional Pankration · Adults (18+) (18…». */}
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold">
+            {group.title}
+          </span>
+          {group.subtitle ? (
+            <span
+              className="block truncate text-xs text-muted-foreground"
+              title={group.subtitle}
+            >
+              {group.subtitle}
+            </span>
+          ) : null}
         </span>
         {liveCount > 0 ? (
           <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
@@ -174,11 +200,18 @@ export function GroupMobileSection({
                 {/* Подзаголовок — одна строка без капса: название категории в
                     капсе занимало две строки и выглядело как «каша». Целиком
                     текст — во всплывающей подсказке. */}
-                <p
-                  className="truncate px-1 text-xs font-medium text-muted-foreground"
-                  title={child.title}
-                >
-                  {child.title}
+                <p className="px-1 text-xs font-medium text-muted-foreground">
+                  <span className="block truncate" title={child.title}>
+                    {child.title}
+                  </span>
+                  {child.subtitle ? (
+                    <span
+                      className="block truncate font-normal"
+                      title={child.subtitle}
+                    >
+                      {child.subtitle}
+                    </span>
+                  ) : null}
                 </p>
                 {child.fights.map((fight) => (
                   <FightMobileCard

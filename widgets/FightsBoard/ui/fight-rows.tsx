@@ -14,7 +14,12 @@ import { Button } from "@/shared/ui/button";
 import { Card, CardContent } from "@/shared/ui/card";
 import { TableCell, TableRow } from "@/shared/ui/table";
 import { openFightDesk } from "@/features/open-fight";
-import { categoryLabel, matShortLabel } from "../model/group-fights";
+import {
+  categoryHeadline,
+  categoryLabel,
+  categorySubline,
+  matShortLabel,
+} from "../model/group-fights";
 import type { FightsColumnVisibility } from "../model/display-prefs";
 import { hasStarted } from "../model/use-fights-board";
 
@@ -43,6 +48,10 @@ const ACTION_BTN = "h-10 w-[5rem] shrink-0 px-2 text-xs font-medium";
  * раунд, исход. Ковёр и категория — в заголовках групп (когда группировка
  * включена). Шеврона нет: действие — обычная кнопка «Открыть»/«Просмотр», как на
  * экране ковров.
+ *
+ * Шапка — две строки: факты боя (раунд, ковёр, вес и пол), ниже дисциплина и
+ * возраст. Статус — точка с подписью, а не залитая плашка: плашка в каждой
+ * карточке перетягивала внимание с имён и счёта.
  */
 export function FightMobileCard({
   fight,
@@ -78,12 +87,18 @@ export function FightMobileCard({
             : "text-foreground"),
     );
 
-  // Верхняя серая строка: раунд, а в режиме «Список» ещё ковёр и категория —
-  // при группировке они и так в заголовках групп.
-  const meta: string[] = [];
-  if (columns.round) meta.push(fight.isFinal ? "Финал" : `Р${fight.round}`);
-  if (columns.mat) meta.push(matShortLabel(fight));
-  if (columns.category) meta.push(categoryLabel(fight));
+  // Шапка карточки — две строки разного назначения:
+  // 1) раунд, ковёр, вес и пол — то, чем бои и категории отличаются друг от друга;
+  // 2) дисциплина и возраст — общий для группы хвост категории.
+  // Одной строкой всё это обрезалось, и от категории оставалось «… · Adults (18…».
+  const metaFacts: string[] = [];
+  if (columns.round) metaFacts.push(fight.isFinal ? "Финал" : `Р${fight.round}`);
+  if (columns.mat) metaFacts.push(matShortLabel(fight));
+  if (columns.category) {
+    const headline = categoryHeadline(fight);
+    if (headline !== "—") metaFacts.push(headline);
+  }
+  const metaSubline = columns.category ? categorySubline(fight) || null : null;
 
   // Счёт показываем у каждого бойца, а не одной парой «10:4» сбоку: рядом с двумя
   // строками имён непонятно, чей счёт первый.
@@ -92,7 +107,8 @@ export function FightMobileCard({
 
   const outcomeLine =
     isCompleted && columns.outcome && outcome?.method ? outcome.method : null;
-  const hasHeader = meta.length > 0 || columns.status || outcomeLine;
+  const hasHeader =
+    metaFacts.length > 0 || metaSubline !== null || columns.status;
 
   return (
     <Card
@@ -108,56 +124,81 @@ export function FightMobileCard({
     >
       <CardContent className="px-3 py-2">
         {hasHeader ? (
-          <div className="flex items-center gap-2">
-            {meta.length > 0 ? (
-              <p
-                className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground"
-                title={meta.join(" · ")}
-              >
-                {meta.join(" · ")}
-              </p>
-            ) : (
-              <span className="min-w-0 flex-1" />
-            )}
+          <div className="flex items-start gap-2">
+            <div className="min-w-0 flex-1">
+              {metaFacts.length > 0 ? (
+                <p
+                  className="truncate text-[11px] leading-snug text-muted-foreground"
+                  title={metaFacts.join(" · ")}
+                >
+                  {metaFacts.join(" · ")}
+                </p>
+              ) : null}
+              {metaSubline ? (
+                // Дисциплина и возраст переносятся, а не обрезаются: на 390px это
+                // ещё одна строка, зато хвост категории читается целиком.
+                <p
+                  className="line-clamp-2 text-[11px] leading-snug text-muted-foreground"
+                  title={metaSubline}
+                >
+                  {metaSubline}
+                </p>
+              ) : null}
+            </div>
             {columns.status ? (
-              <span
-                className={cn(
-                  "inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium text-white",
-                  getFightStatusColor(fight.status),
-                )}
-              >
+              /* Точка и подпись вместо плашки: залитый цветом бейдж в каждой
+                 карточке перетягивал внимание с имён и счёта. Канон точки —
+                 как в мобильной сетке (entities/bracket/ui/MobileBracket). */
+              <span className="mt-0.5 flex shrink-0 items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+                <span
+                  aria-hidden
+                  className={cn(
+                    "h-1.5 w-1.5 shrink-0 rounded-full",
+                    getFightStatusColor(fight.status),
+                  )}
+                />
                 {getFightStatusLabel(fight.status)}
               </span>
             ) : null}
           </div>
         ) : null}
 
-        <div>
+        {/* Имена и счёт — как в десктопной таблице: имена слева, счёт —
+            узкой колонкой на фиксированном расстоянии от левого края (2.5rem
+            отступа от имён). Раньше имя растягивалось через flex-1 и счёт
+            уезжал на другой конец блока — на планшете он «висел в воздухе»
+            посередине карточки. */}
+        <div
+          className={cn(
+            "grid items-baseline gap-x-3",
+            showScores ? "grid-cols-[minmax(0,1fr)_2.5rem]" : "grid-cols-1",
+          )}
+        >
           <p
-            className={cn("flex items-baseline gap-2", nameClass(fight.participant1))}
+            className={cn("min-w-0 truncate", nameClass(fight.participant1))}
             title={fighterName(fight.participant1)}
           >
-            <span className="min-w-0 flex-1 truncate">
-              {fighterShortName(fight.participant1)}
-            </span>
-            {showScores ? (
-              <span className={scoreClass}>{fight.participant1Score ?? 0}</span>
-            ) : null}
+            {fighterShortName(fight.participant1)}
           </p>
+          {showScores ? (
+            <span className={scoreClass}>{fight.participant1Score ?? 0}</span>
+          ) : null}
           {isBye ? (
-            <p className="text-xs italic text-muted-foreground">Автопроход</p>
+            <p className="col-span-full text-xs italic text-muted-foreground">
+              Автопроход
+            </p>
           ) : (
-            <p
-              className={cn("flex items-baseline gap-2", nameClass(fight.participant2))}
-              title={fighterName(fight.participant2)}
-            >
-              <span className="min-w-0 flex-1 truncate">
+            <>
+              <p
+                className={cn("min-w-0 truncate", nameClass(fight.participant2))}
+                title={fighterName(fight.participant2)}
+              >
                 {fighterShortName(fight.participant2)}
-              </span>
+              </p>
               {showScores ? (
                 <span className={scoreClass}>{fight.participant2Score ?? 0}</span>
               ) : null}
-            </p>
+            </>
           )}
         </div>
 
@@ -168,7 +209,10 @@ export function FightMobileCard({
           // подписи исхода, а отступ возвращал карточке лишние 4 px.
           <div className="flex items-center gap-2">
             {outcomeLine ? (
-              <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+              <p
+                className="min-w-0 flex-1 truncate text-xs text-muted-foreground"
+                title={outcome?.reason || outcomeLine}
+              >
                 {outcomeLine}
               </p>
             ) : (
@@ -177,9 +221,15 @@ export function FightMobileCard({
             {canFight ? (
               <Button
                 type="button"
-                variant={isCompleted ? "ghost" : "outline"}
+                // Рамка и у завершённого боя: «Просмотр» здесь — единственное
+                // действие карточки (а завершены большинство), и призрачная
+                // кнопка читалась как подпись, а не как орган управления.
+                variant="outline"
                 size="sm"
-                className={cn(ACTION_BTN, isCompleted && "text-muted-foreground")}
+                className={cn(
+                  ACTION_BTN,
+                  isCompleted && "text-muted-foreground",
+                )}
                 title={`${isCompleted ? "Просмотр" : "Открыть"}: ${fighterName(fight.participant1)} — ${fighterName(fight.participant2)}`}
                 // Бой открывается сразу оверлеем во весь экран: раскладка
                 // помечается полноэкранной ещё до перерисовки, а нативный
