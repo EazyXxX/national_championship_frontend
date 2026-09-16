@@ -13,6 +13,7 @@ import {
   type RankedAthlete,
 } from '@/entities/bracket';
 import { formatDate } from '@/shared/lib/date/formatDate';
+import { cn } from '@/shared/lib/utils';
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import { AdminBoardSkeleton } from '@/shared/ui/admin-board-skeleton';
 import { BoardError } from '@/shared/ui/board-error';
@@ -301,22 +302,32 @@ export default function AwardsPage() {
                           return (
                             <li
                               key={row.participant.id}
-                              className="flex items-center gap-2 rounded-lg border px-3 py-2.5"
+                              className="flex items-center gap-3 rounded-lg border px-3 py-2.5"
                             >
+                              {/* Место — отдельный бейдж слева, на своей подложке:
+                                  инлайн с именем («1 место Смирнов А.») на узкой
+                                  карточке читался как сплошная строка. */}
+                              <span
+                                className={cn(
+                                  "inline-flex h-7 w-11 shrink-0 items-center justify-center rounded-md bg-muted text-xs text-center",
+                                  placeTone(row.place),
+                                )}
+                                title={formatPlaceLabel(
+                                  row.place,
+                                  tied.get(row.place) ?? 1,
+                                )}
+                              >
+                                {formatPlaceLabel(
+                                  row.place,
+                                  tied.get(row.place) ?? 1,
+                                )}
+                              </span>
                               <div className="min-w-0 flex-1">
-                                <p
-                                  className={`text-sm ${placeTone(row.place)}`}
-                                >
-                                  {formatPlaceLabel(
-                                    row.place,
-                                    tied.get(row.place) ?? 1,
-                                  )}
-                                  <span className="ml-2 font-medium text-foreground">
-                                    {athleteDisplayName(row.participant)}
-                                  </span>
+                                <p className="font-medium text-foreground whitespace-normal break-words">
+                                  {athleteDisplayName(row.participant)}
                                 </p>
                                 {row.participant.organization ? (
-                                  <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                                  <p className="mt-0.5 text-xs text-muted-foreground whitespace-normal break-words">
                                     {row.participant.organization}
                                   </p>
                                 ) : null}

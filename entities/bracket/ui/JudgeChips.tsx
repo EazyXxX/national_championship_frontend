@@ -74,7 +74,7 @@ export function JudgeSelectChips<T extends { id: string }>({
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col gap-2 sm:gap-3">
-      <section className="shrink-0">
+      <section className="shrink-0 hidden sm:block">
         <div className="mb-1.5 flex min-h-4 items-center justify-between gap-2 sm:mb-2">
           <p className="min-w-0 truncate text-xs font-medium text-muted-foreground">
             {selectedLabel}
@@ -93,11 +93,14 @@ export function JudgeSelectChips<T extends { id: string }>({
         </div>
         <div
           className={thinScroll(
-            "h-16 overflow-y-auto rounded-md border border-dashed border-border/80 px-2 py-1.5 sm:h-[5.5rem] sm:px-2.5 sm:py-2",
+            // Одна высота на всех ширинах (5.5rem = 88px): прежде на телефоне
+            // контейнер был 64px и 2–3 строки мелких чипов в него не
+            // помещались — прокрутка обрезала выбранных судей.
+            "h-[5.5rem] overflow-y-auto rounded-md border border-dashed border-border/80 px-2.5 py-2",
           )}
         >
           {selected.length === 0 ? (
-            <p className="flex h-full items-center text-xs text-muted-foreground sm:text-sm">
+            <p className="flex h-full items-center text-xs text-muted-foreground">
               Пока никого нет — отметьте в списке ниже
             </p>
           ) : (
@@ -107,7 +110,9 @@ export function JudgeSelectChips<T extends { id: string }>({
                   key={judge.id}
                   type="button"
                   onClick={() => onToggle(judge.id)}
-                  className="inline-flex max-w-full items-center gap-1 rounded-full bg-[var(--main-blue)] py-0.5 pl-2.5 pr-1.5 text-xs text-white hover:opacity-90 sm:py-1 sm:pl-3 sm:pr-2 sm:text-sm"
+                  // Единые размеры чипа на всех ширинах: на телефоне
+                  // text-xs + py-0.5 были слишком мелкими для тапа.
+                  className="inline-flex h-7 max-w-full items-center gap-1 rounded-full bg-[var(--main-blue)] pl-3 pr-2 text-xs font-medium text-white hover:opacity-90"
                   aria-label={`Убрать ${nameOf(judge)}`}
                 >
                   <span className="truncate">{nameOf(judge)}</span>

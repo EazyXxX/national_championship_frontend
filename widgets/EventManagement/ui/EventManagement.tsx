@@ -229,13 +229,50 @@ export default function ManagementPage() {
               Судьи не назначены на это соревнование
             </p>
           ) : (
-            <div className="flex flex-wrap gap-2">
-              {eventJudges.map((judge) => (
-                <JudgeNameBadge key={judge.id}>
-                  {judgeFio(judge)}
-                </JudgeNameBadge>
-              ))}
-            </div>
+            <>
+              {/* На телефоне — список карточек, на планшете+ — чипы */}
+              <ul className="space-y-2 md:hidden">
+                {eventJudges.map((judge) => (
+                  <li
+                    key={judge.id}
+                    className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5"
+                  >
+                    <p className="min-w-0 font-medium truncate">{judgeFio(judge)}</p>
+                    <div className="flex shrink-0 gap-1">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className="size-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        disabled={setupLocked}
+                        title="Убрать судью"
+                        aria-label="Убрать судью"
+                        onClick={async () => {
+                          if (!setupLocked) {
+                            try {
+                              await removeJudgeFromEvent(eventId, judge.id);
+                              notify.success("Судья убран");
+                              await refetchEventJudges();
+                            } catch (error: unknown) {
+                              notify.error(getErrorMessage(error) || "Не удалось убрать судью");
+                            }
+                          }
+                        }}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <div className="hidden md:flex flex-wrap gap-3">
+                {eventJudges.map((judge) => (
+                  <JudgeNameBadge key={judge.id}>
+                    {judgeFio(judge)}
+                  </JudgeNameBadge>
+                ))}
+              </div>
+            </>
           )}
         </CardContent>
       </Card>
