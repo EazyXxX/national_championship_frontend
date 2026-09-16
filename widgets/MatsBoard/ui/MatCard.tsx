@@ -6,6 +6,7 @@ import { Button } from "@/shared/ui/button";
 import { Card, CardContent } from "@/shared/ui/card";
 import { thinScroll } from "@/shared/ui/thin-scroll";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
+import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
 import { cn } from "@/shared/lib/utils";
 import { ChevronDown, Users } from "lucide-react";
 import {
@@ -22,9 +23,13 @@ const ACTION_BTN = "h-10 w-[5rem] shrink-0 px-2 text-xs font-medium";
 
 function MatJudges({ judges }: { judges: MatView["judges"] }) {
   const [expanded, setExpanded] = useState(false);
+  // На телефоне показываем меньше имён в свёрнутом виде: строка судей
+  // не должна вытеснять бои из первого экрана карточки.
+  const isPhone = useMediaQuery("(max-width: 639px)");
+  const collapsedCount = isPhone ? 3 : 5;
   const list = judges ?? [];
   const count = list.length;
-  const canCollapse = count > 5;
+  const canCollapse = count > collapsedCount;
 
   const entries = list.map((assignment) => ({
     id: assignment.judge.id,
@@ -32,7 +37,7 @@ function MatJudges({ judges }: { judges: MatView["judges"] }) {
   }));
 
   const showAll = !canCollapse || expanded;
-  const visible = showAll ? entries : entries.slice(0, 5);
+  const visible = showAll ? entries : entries.slice(0, collapsedCount);
   const hiddenCount = showAll ? 0 : count - visible.length;
 
   return (
