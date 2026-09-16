@@ -132,7 +132,9 @@ function MatchupLine({ fight }: { fight: FightDto }) {
 
   const nameClass = (participant: FightDto["participant1"]) =>
     cn(
-      "font-medium text-foreground",
+      // Каждый боец — на своей строке: как в карточках боёв. «А vs Б» в одну
+      // строку на узких карточках обрезало вторую фамилию в середину.
+      "block min-w-0 truncate text-sm font-medium text-foreground",
       completed &&
         (winnerId === participant?.id
           ? "font-semibold text-emerald-600 dark:text-emerald-400"
@@ -144,7 +146,7 @@ function MatchupLine({ fight }: { fight: FightDto }) {
   if (bye) {
     const winner = fight.participant1 ?? fight.participant2;
     return (
-      <span className="min-w-0 truncate text-sm" title={matchupTitle(fight)}>
+      <span className="block min-w-0 truncate text-sm" title={matchupTitle(fight)}>
         <span className="font-semibold text-emerald-600 dark:text-emerald-400">
           {winner ? fighterCompact(winner) : "—"}
         </span>
@@ -154,11 +156,10 @@ function MatchupLine({ fight }: { fight: FightDto }) {
   }
 
   return (
-    <span className="min-w-0 text-sm sm:truncate" title={matchupTitle(fight)}>
+    <span className="block min-w-0" title={matchupTitle(fight)}>
       <span className={nameClass(fight.participant1)}>
         {fighterCompact(fight.participant1)}
       </span>
-      <span className="mx-1 text-sm font-medium text-muted-foreground">vs</span>
       <span className={nameClass(fight.participant2)}>
         {fighterCompact(fight.participant2)}
       </span>
@@ -189,49 +190,59 @@ function FightRow({
 }) {
   const bye = isByeFight(fight);
 
+  // Счёт и кнопка живут в сетке: имена — широкая колонка слева, счёт —
+  // узкая колонка сразу правее имён (прежде sm:ml-auto уносил его на другой
+  // конец строки — на планшете он «висел» в середине), кнопка — справа.
+  const showScore = mode === "finished" && !bye;
+
   return (
     <div
       className={cn(
-        "flex flex-col gap-2 px-2.5 py-2 sm:flex-row sm:items-center sm:gap-2",
+        // Две строки бойцов + счёт одной парой в узкой колонке:
+        // выравнивание по центру, т.к. у MatchupLine теперь два этажа.
+        "grid items-center gap-x-3 gap-y-2 px-2.5 py-2",
+        showScore
+          ? "grid-cols-[minmax(0,1fr)_2.75rem_auto]"
+          : "grid-cols-[minmax(0,1fr)_auto]",
         locked && mode === "upcoming" && "opacity-80",
       )}
     >
       <MatchupLine fight={fight} />
-      <div className="flex shrink-0 items-center gap-1.5 sm:ml-auto">
-        {mode === "finished" && !bye ? <CompactScore fight={fight} /> : null}
-        {!bye && mode === "finished" ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className={cn(ACTION_BTN, "text-muted-foreground")}
-            title={matchupTitle(fight)}
-            onClick={() => onOpen(fight.id)}
-          >
-            Просмотр
-          </Button>
-        ) : null}
-        {!bye && mode === "upcoming" && locked ? (
-          <span
-            className="inline-flex h-10 w-[5rem] shrink-0 items-center justify-center text-sm font-medium text-muted-foreground"
-            title="Сначала завершите текущий бой на ковре"
-          >
-            Ожидает
-          </span>
-        ) : null}
-        {!bye && mode === "upcoming" && !locked ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className={ACTION_BTN}
-            title={matchupTitle(fight)}
-            onClick={() => onOpen(fight.id)}
-          >
-            Открыть
-          </Button>
-        ) : null}
-      </div>
+      {showScore ? <CompactScore fight={fight} /> : null}
+      {!bye && mode === "finished" ? (
+        <Button
+          type="button"
+          // Рамка и у «Просмотр»: в списке завершённых боёв это единственное
+          // действие строки, призрачная кнопка читалась как подпись.
+          variant="outline"
+          size="sm"
+          className={cn(ACTION_BTN, "text-muted-foreground")}
+          title={matchupTitle(fight)}
+          onClick={() => onOpen(fight.id)}
+        >
+          Просмотр
+        </Button>
+      ) : null}
+      {!bye && mode === "upcoming" && locked ? (
+        <span
+          className="inline-flex h-10 w-[5rem] shrink-0 items-center justify-center text-sm font-medium text-muted-foreground"
+          title="Сначала завершите текущий бой на ковре"
+        >
+          Ожидает
+        </span>
+      ) : null}
+      {!bye && mode === "upcoming" && !locked ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className={ACTION_BTN}
+          title={matchupTitle(fight)}
+          onClick={() => onOpen(fight.id)}
+        >
+          Открыть
+        </Button>
+      ) : null}
     </div>
   );
 }
@@ -345,7 +356,9 @@ export function MatCard({
   return (
     <Card className="flex h-full flex-col gap-0 py-0">
       <div className="space-y-2 border-b px-3 py-2.5">
-        <div className="flex items-center justify-between gap-2">
+        {/* flex-wrap: в двух колонках на планшете карточка бывает узкой —
+            кнопка переносится под название, а не расплющивает его. */}
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
           <h2
             className="min-w-0 truncate text-lg font-bold tracking-tight text-foreground"
             title={mat.name}
@@ -379,7 +392,10 @@ export function MatCard({
               {nextFight ? (
                 <div
                   className={cn(
-                    "flex items-start gap-2 rounded-md border-l-[3px] bg-muted/20 py-2 pl-2.5 pr-1.5",
+                    // На планшете карточка сужается до ~340px (2 колонки),
+                    // на всю ширину — только на телефоне: меру строки пары
+                    // ограничиваем, чтобы статус/пара/кнопка не разъезжались.
+                    "flex items-start gap-2 rounded-md border-l-[3px] bg-muted/20 py-2 pl-2.5 pr-1.5 max-md:max-w-md",
                     isInProgress && "border-l-sky-500 bg-sky-500/5",
                     isPaused && "border-l-amber-500 bg-amber-500/5",
                     !isLiveNext && "border-l-border",

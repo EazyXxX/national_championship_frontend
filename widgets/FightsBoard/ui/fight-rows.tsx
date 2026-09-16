@@ -205,9 +205,9 @@ export function FightMobileCard({
         {/* Подвал карточки: исход слева, действие справа — как в карточках
             ковров, где кнопка стоит под именами, а не сбоку от счёта. */}
         {outcomeLine || canFight ? (
-          // Без верхнего отступа: строка 32 px и сама даёт воздух вокруг
-          // подписи исхода, а отступ возвращал карточке лишние 4 px.
-          <div className="flex items-center gap-2">
+          // Небольшой отступ сверху: имена и футер не должны сливаться в
+          // единый блок, но и лишней высоты карточке добавлять не хотим.
+          <div className="mt-1 flex items-center gap-2">
             {outcomeLine ? (
               <p
                 className="min-w-0 flex-1 truncate text-xs text-muted-foreground"
@@ -405,7 +405,9 @@ export function FightRow({
             <Button
               asChild
               size="sm"
-              variant="ghost"
+              // Рамка и у «Просмотр»: завершённых боёв большинство, призрачная
+              // кнопка читалась как подпись, а не как орган управления.
+              variant="outline"
               className="relative text-muted-foreground"
             >
               <Link href={`/admin/${eventId}/fights/${fight.id}`}>

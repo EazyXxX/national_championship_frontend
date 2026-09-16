@@ -64,7 +64,9 @@ export default function MatsBoard() {
         <div
           className={
             board.canManage || board.matsWithFights.length > 1
-              ? 'grid gap-3 lg:grid-cols-2'
+              ? // 2 колонки уже с планшета: на 768–1023px одна карточка
+                // растягивалась на всю ширину ~700px и список выглядел пусто.
+                'grid gap-3 md:grid-cols-2'
               : 'grid w-full max-w-3xl gap-3'
           }
         >
