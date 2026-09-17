@@ -11,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { notify } from "@/shared/ui/notify";
 import { Plus, Users, Settings, Lock, Pencil, Trash2 } from "lucide-react";
 import { AdminBoardSkeleton } from "@/shared/ui/admin-board-skeleton";
+import { BoardError } from "@/shared/ui/board-error";
 import { Modal, ModalActions } from "@/shared/ui/modal";
 import { ConfirmModal } from "@/shared/ui/confirm-modal";
 import { BackToStagesLink } from "@/features/back-to-stages";
@@ -43,16 +44,22 @@ export default function ManagementPage() {
   const eventId = params?.id as string;
 
   const { me, loading: meLoading } = useMe();
-  const { data: eventData, loading: eventLoading } = useEvent(eventId);
+  const { data: eventData, loading: eventLoading, error: eventError } = useEvent(eventId);
   const {
     data: matsData,
     loading: matsLoading,
+    error: matsError,
     refetch: refetchMats,
   } = useMatsByEvent(eventId);
-  const { data: judgesData, loading: judgesLoading } = useAllJudges({
+  const { data: judgesData, loading: judgesLoading, error: judgesError } = useAllJudges({
     enabled: Boolean(eventId),
   });
-  const { data: eventJudgesData, loading: eventJudgesLoading, refetch: refetchEventJudges } = useEventJudges(eventId);
+  const {
+    data: eventJudgesData,
+    loading: eventJudgesLoading,
+    error: eventJudgesError,
+    refetch: refetchEventJudges,
+  } = useEventJudges(eventId);
 
   const [matDialogOpen, setMatDialogOpen] = useState(false);
   const [editingMat, setEditingMat] = useState<Mat | null>(null);
@@ -159,8 +166,34 @@ export default function ManagementPage() {
     }
   };
 
-  if (meLoading || eventLoading || matsLoading || judgesLoading || eventJudgesLoading) {
+  if (meLoading) {
     return <AdminBoardSkeleton />;
+  }
+
+  const managementError = eventError ?? matsError ?? judgesError ?? eventJudgesError ?? null;
+
+  if (!eventData) {
+    return <AdminBoardSkeleton />;
+  }
+
+  if (!canAccessEventAdmin(me, eventData)) {
+    return null;
+  }
+
+  if (matsLoading || judgesLoading || eventJudgesLoading) {
+    return <AdminBoardSkeleton />;
+  }
+
+  if (managementError) {
+    return (
+      <BoardError
+        error={managementError}
+        fallback="Не удалось загрузить управление соревнованием."
+        onRetry={async () => {
+          await Promise.all([refetchMats(), refetchEventJudges()]);
+        }}
+      />
+    );
   }
 
   const mats: Mat[] = matsData || [];

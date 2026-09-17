@@ -14,6 +14,7 @@ import { SearchInput } from "@/shared/ui/search-input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Loader } from "@/shared/ui/loader";
 import { AdminBoardSkeleton } from "@/shared/ui/admin-board-skeleton";
+import { BoardError } from "@/shared/ui/board-error";
 import { ConfirmModal } from "@/shared/ui/confirm-modal";
 import { Modal } from "@/shared/ui/modal";
 import { BackToStagesLink } from "@/features/back-to-stages";
@@ -34,8 +35,22 @@ const SHEET_OPEN_ANIMATION_CLASS =
 export default function WeighingBoard() {
   const m = useWeighingBoard();
 
-  if (m.meLoading || !m.canAccess) {
+  if (m.meLoading) {
     return <AdminBoardSkeleton />;
+  }
+
+  if (!m.canAccess) {
+    return null;
+  }
+
+  if (m.error) {
+    return (
+      <BoardError
+        error={m.error}
+        fallback="Не удалось загрузить данные взвешивания."
+        onRetry={m.refetch}
+      />
+    );
   }
 
   return (

@@ -26,6 +26,7 @@ import { isPlatformAdmin, useMe } from '@/entities/user';
 import { notifyApiError } from '@/shared/api/notifyError';
 import { getQueryClient, queryKeys } from '@/shared/lib/query';
 import { Loader } from '@/shared/ui/loader';
+import { BoardError } from '@/shared/ui/board-error';
 import { buildStages } from '../lib/stages';
 import {
   StageChecklist,
@@ -53,17 +54,17 @@ export default function EventAdminOverview() {
     }
   }, [meLoading, canAccess, me?.isJudge, eventId, router]);
 
-  const { data: eventData, refetch: refetchEvent } = useEvent(eventId);
-  const { data: eventRegistrations } = useEventRegistrations(eventId);
-  const { data: competitionRegistrations } = useCompetitionRegistrations(eventId);
-  const { data: mats } = useMatsByEvent(eventId);
-  const { data: eventJudges } = useEventJudges(eventId, {
+  const { data: eventData, refetch: refetchEvent, error: eventError } = useEvent(eventId);
+  const { data: eventRegistrations, error: eventRegistrationsError } = useEventRegistrations(eventId);
+  const { data: competitionRegistrations, error: competitionRegistrationsError } = useCompetitionRegistrations(eventId);
+  const { data: mats, refetch: refetchMats, error: matsError } = useMatsByEvent(eventId);
+  const { data: eventJudges, error: eventJudgesError } = useEventJudges(eventId, {
     enabled: Boolean(eventId) && canAccess,
   });
-  const { data: fights } = useEventFights(eventId, undefined, {
+  const { data: fights, error: fightsError } = useEventFights(eventId, undefined, {
     enabled: Boolean(eventId) && canAccess,
   });
-  const { data: brackets } = useBracketsByEvent(eventId, {
+  const { data: brackets, error: bracketsError } = useBracketsByEvent(eventId, {
     enabled: Boolean(eventId) && canAccess,
   });
 
@@ -93,11 +94,34 @@ export default function EventAdminOverview() {
     [eventRegistrations, competitionRegistrations],
   );
 
-  if (meLoading || !canAccess) {
+  const overviewError = eventError ?? eventRegistrationsError ?? competitionRegistrationsError ?? matsError ?? eventJudgesError ?? fightsError ?? bracketsError ?? null;
+
+  const refetchOverview = async () => {
+    await Promise.all([
+      refetchEvent(),
+      refetchMats(),
+    ]);
+  };
+
+  if (meLoading) {
     return (
       <div className="flex min-h-[40vh] items-center justify-center">
         <Loader size="lg" label="Загрузка..." />
       </div>
+    );
+  }
+
+  if (!canAccess) {
+    return null;
+  }
+
+  if (overviewError) {
+    return (
+      <BoardError
+        error={overviewError}
+        fallback="Не удалось загрузить этапы соревнования."
+        onRetry={refetchOverview}
+      />
     );
   }
 

@@ -87,6 +87,7 @@ export function useWeighingBoard() {
   const {
     data: registrations,
     loading: registrationsLoading,
+    error: registrationsError,
     refetch: registrationsRefetch,
   } = useCompetitionRegistrations(eventId, {
     // Поллинг: пока админ взвешивает, новые регистрации на соревнование
@@ -97,6 +98,7 @@ export function useWeighingBoard() {
   const {
     data: eventRegistrations,
     loading: eventRegistrationsLoading,
+    error: eventRegistrationsError,
     refetch: eventRegistrationsRefetch,
   } = useEventRegistrations(eventId, {
     refetchInterval: 30_000,
@@ -814,6 +816,13 @@ export function useWeighingBoard() {
     blockedByDoc,
     setBlockedByDoc,
     fillFormFromRegistration,
+    error: registrationsError ?? eventRegistrationsError ?? null,
+    refetch: async () => {
+      await Promise.all([
+        registrationsRefetch(),
+        eventRegistrationsRefetch(),
+      ]);
+    },
     // мобильный шит взвешивания
     isCompact,
     createSheet,
