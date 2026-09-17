@@ -62,6 +62,10 @@ export default function EventParticipants() {
   const lock = eventStageLock(event);
   const [savingPaidId, setSavingPaidId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  /** Фильтр по оплате: "all" — все, "unpaid" — только неоплаченные. */
+  const [paymentFilter, setPaymentFilter] = useState<"all" | "unpaid" | "paid">(
+    "all",
+  );
 
   const canAccess = canAccessEventAdmin(me, event);
 
@@ -72,8 +76,11 @@ export default function EventParticipants() {
     }
   }, [meLoading, eventLoading, me, canAccess, router]);
 
-  const { data: registrations, loading: regsLoading, refetch } =
-    useEventRegistrations(eventId);
+  const {
+    data: registrations,
+    loading: regsLoading,
+    refetch,
+  } = useEventRegistrations(eventId);
   const { data: weighIns, loading: weighLoading } =
     useCompetitionRegistrations(eventId);
 
@@ -111,13 +118,19 @@ export default function EventParticipants() {
           paidId: eventReg.id,
         };
       })
-      .sort((a, b) => (a.name || a.email || "").localeCompare(b.name || b.email || "", "ru"));
+      .sort((a, b) =>
+        (a.name || a.email || "").localeCompare(b.name || b.email || "", "ru"),
+      );
 
     const onsiteRows: ParticipantRow[] = onsiteWeighIns.map((compReg) => ({
       key: `onsite:${compReg.id}`,
       kind: "onsite" as const,
       name:
-        [compReg.participant.lastName, compReg.participant.firstName, compReg.participant.middleName]
+        [
+          compReg.participant.lastName,
+          compReg.participant.firstName,
+          compReg.participant.middleName,
+        ]
           .filter(Boolean)
           .join(" ") || "Без имени",
       email: compReg.participant.email || null,
@@ -132,8 +145,10 @@ export default function EventParticipants() {
 
   const filteredRows = useMemo(() => {
     const query = searchQuery.toLowerCase().trim();
-    if (!query) return rows;
     return rows.filter((row) => {
+      if (paymentFilter === "unpaid" && row.isPaid) return false;
+      if (paymentFilter === "paid" && !row.isPaid) return false;
+      if (!query) return true;
       const name = row.name.toLowerCase();
       const email = (row.email || "").toLowerCase();
       const organization = (row.organization || "").toLowerCase();
@@ -143,7 +158,7 @@ export default function EventParticipants() {
         organization.includes(query)
       );
     });
-  }, [rows, searchQuery]);
+  }, [rows, searchQuery, paymentFilter]);
 
   if (meLoading || eventLoading || regsLoading || weighLoading) {
     return <AdminBoardSkeleton />;
@@ -158,7 +173,11 @@ export default function EventParticipants() {
     setSavingPaidId(row.paidId);
     try {
       if (row.kind === "event") {
-        await updateEventRegistration(row.paidId, { isPaid: nextPaid }, eventId);
+        await updateEventRegistration(
+          row.paidId,
+          { isPaid: nextPaid },
+          eventId,
+        );
       } else {
         // У «сместных» спортсменов оплаты нет в событийной регистрации —
         // сохраняем её в записи взвешивания.
@@ -205,50 +224,80 @@ export default function EventParticipants() {
         </Card>
       ) : (
         <>
-          <SearchInput
-            placeholder="Поиск по имени, email, организации..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            wrapperClassName="mb-4"
-          />
+          <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+            <SearchInput
+              placeholder="Поиск по имени, email, организации..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              wrapperClassName="min-w-0 flex-1"
+            />
+            <div
+              role="tablist"
+              aria-label="Фильтр по оплате"
+              className="grid w-full grid-cols-3 gap-1.5 sm:inline-flex sm:w-auto"
+            >
+              {(
+                [
+                  { value: "all", label: "Все" },
+                  { value: "unpaid", label: "Не оплачено" },
+                  { value: "paid", label: "Оплаченo" },
+                ] as const
+              ).map((item) => {
+                const active = paymentFilter === item.value;
+                return (
+                  <button
+                    key={item.value}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setPaymentFilter(item.value)}
+                    className={cn(
+                      "h-8 rounded-md border text-sm font-medium whitespace-nowrap transition-colors sm:min-w-[7rem]",
+                      active
+                        ? "border-transparent bg-primary text-primary-foreground"
+                        : "border-input bg-transparent text-foreground hover:bg-muted",
+                    )}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
           {filteredRows.length === 0 ? (
             <p className="py-8 text-center text-muted-foreground">
-              Не найдено участников по запросу «{searchQuery}»
+              {searchQuery.trim()
+                ? `Не найдено участников по запросу «${searchQuery}»`
+                : paymentFilter === "unpaid"
+                  ? "Нет неоплаченных участников."
+                  : paymentFilter === "paid"
+                    ? "Нет оплаченных участников."
+                    : "Никого не найдено."}
             </p>
           ) : (
             <>
-              {/* Карточки — только на телефоне: с планшета таблица
-                  помещается (4 колонки), и она информативнее карточек. */}
+              {/* Карточки — только на телефоне: с планшета уже помещается
+                  таблица (4 колонки), и она информативнее карточек. На
+                  телефоне статус оплаты и взвешивания вынесены вниз
+                  карточки с подписями, чтобы селект не ломал шапку. */}
               <ul className="grid gap-2.5 md:hidden">
                 {filteredRows.map((row) => {
                   const saving = savingPaidId === row.paidId;
                   return (
                     <li
                       key={row.key}
-                      // На планшете имя слева, оплата справа: селект не
-                      // растягивается на все ~700px карточки. На телефоне —
-                      // колонкой, а взвешивание переехало в шапку к имени:
-                      // внизу оно терялось после широкого селекта.
-                      className="flex flex-col gap-2.5 rounded-lg border px-3 py-2.5 md:flex-row md:items-center md:gap-3"
+                      className="flex flex-col gap-2 rounded-lg border px-3 py-2.5"
                     >
-                      <div className="min-w-0 md:flex-1">
-                        <div className="flex items-baseline justify-between gap-2">
-                          <p className="min-w-0 truncate font-medium">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <p className="min-w-0 flex-1 truncate font-medium">
                             {row.name}
                           </p>
-                          {/* Взвешивание — у имени, а не под селектом: на
-                              телефоне подпись справа от имени читается,
-                              а внизу карточки — нет. */}
-                          <span
-                            className={cn(
-                              "shrink-0 text-xs md:hidden",
-                              row.weighed
-                                ? "font-medium text-emerald-600 dark:text-emerald-400"
-                                : "text-muted-foreground",
-                            )}
-                          >
-                            {row.weighed ? "Взвешен" : "Не взвешен"}
-                          </span>
+                          {row.kind === "onsite" ? (
+                            <span className="rounded-md bg-sky-500/10 px-1.5 py-0.5 text-xs font-medium whitespace-nowrap text-sky-700 dark:text-sky-300">
+                              На месте
+                            </span>
+                          ) : null}
                         </div>
                         {row.email ? (
                           <p className="mt-0.5 truncate text-xs text-muted-foreground">
@@ -261,41 +310,54 @@ export default function EventParticipants() {
                           </p>
                         ) : null}
                       </div>
-                      <div className="flex items-center gap-2 md:w-52 md:shrink-0">
-                        <Select
-                          value={row.isPaid ? "paid" : "unpaid"}
-                          disabled={saving || paymentLocked}
-                          onValueChange={(value) =>
-                            void handleSetPaid(row, value === "paid")
-                          }
-                        >
-                          <SelectTrigger
-                            size="sm"
-                            className={
-                              row.isPaid
-                                ? "min-w-0 flex-1 border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
-                                : "min-w-0 flex-1 border-amber-500/30 text-amber-700 dark:text-amber-300"
-                            }
+
+                      <div className="flex flex-col gap-2 border-t pt-2">
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-xs font-medium text-muted-foreground">
+                              Оплата
+                            </p>
+                            <Select
+                              value={row.isPaid ? "paid" : "unpaid"}
+                              disabled={saving || paymentLocked}
+                              onValueChange={(value) =>
+                                void handleSetPaid(row, value === "paid")
+                              }
+                            >
+                              <SelectTrigger
+                                size="sm"
+                                className={
+                                  row.isPaid
+                                    ? "w-[8.5rem] border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
+                                    : "w-[8.5rem] border-amber-500/30 text-amber-700 dark:text-amber-300"
+                                }
+                              >
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="unpaid">
+                                  Не оплачено
+                                </SelectItem>
+                                <SelectItem value="paid">Оплаченo</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-medium text-muted-foreground">
+                            Взвешивание
+                          </span>
+                          <span
+                            className={cn(
+                              "text-sm",
+                              row.weighed
+                                ? "font-medium text-emerald-600 dark:text-emerald-400"
+                                : "text-muted-foreground",
+                            )}
                           >
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="unpaid">Не оплачено</SelectItem>
-                            <SelectItem value="paid">Оплачено</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        {/* На планшете подпись возвращается к селекту: справа
-                            от имени место занимает широкая колонка карточек. */}
-                        <span
-                          className={cn(
-                            "hidden shrink-0 text-xs md:inline",
-                            row.weighed
-                              ? "font-medium text-emerald-600 dark:text-emerald-400"
-                              : "text-muted-foreground",
-                          )}
-                        >
-                          {row.weighed ? "Взвешен" : "Не взвешен"}
-                        </span>
+                            {row.weighed ? "Взвешен" : "Не взвешен"}
+                          </span>
+                        </div>
                       </div>
                     </li>
                   );
@@ -331,34 +393,49 @@ export default function EventParticipants() {
                               </div>
                             ) : null}
                           </TableCell>
+                          <TableCell>{row.organization || "—"}</TableCell>
                           <TableCell>
-                            {row.organization || "—"}
-                          </TableCell>
-                          <TableCell>
-                            <Select
-                              value={row.isPaid ? "paid" : "unpaid"}
-                              disabled={saving || paymentLocked}
-                              onValueChange={(value) =>
-                                void handleSetPaid(row, value === "paid")
-                              }
-                            >
-                              <SelectTrigger
-                                size="sm"
-                                className={
-                                  row.isPaid
-                                    ? "min-w-[9.5rem] border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
-                                    : "min-w-[9.5rem] border-amber-500/30 text-amber-700 dark:text-amber-300"
+                            <div className="flex flex-col gap-1.5">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-medium text-muted-foreground">
+                                  Оплата
+                                </span>
+                                <span
+                                  className={cn(
+                                    "text-sm",
+                                    row.isPaid
+                                      ? "font-medium text-emerald-600 dark:text-emerald-400"
+                                      : "text-muted-foreground",
+                                  )}
+                                >
+                                  {row.isPaid ? "Оплаченo" : "Не оплачено"}
+                                </span>
+                              </div>
+                              <Select
+                                value={row.isPaid ? "paid" : "unpaid"}
+                                disabled={saving || paymentLocked}
+                                onValueChange={(value) =>
+                                  void handleSetPaid(row, value === "paid")
                                 }
                               >
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="unpaid">
-                                  Не оплачено
-                                </SelectItem>
-                                <SelectItem value="paid">Оплачено</SelectItem>
-                              </SelectContent>
-                            </Select>
+                                <SelectTrigger
+                                  size="sm"
+                                  className={
+                                    row.isPaid
+                                      ? "min-w-[9.5rem] border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
+                                      : "min-w-[9.5rem] border-amber-500/30 text-amber-700 dark:text-amber-300"
+                                  }
+                                >
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="unpaid">
+                                    Не оплачено
+                                  </SelectItem>
+                                  <SelectItem value="paid">Оплаченo</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
                           </TableCell>
                           <TableCell>
                             <span

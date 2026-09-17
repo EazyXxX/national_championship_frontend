@@ -98,7 +98,7 @@ export function FightResultView({
       </p>
       <p
         className={cn(
-          'truncate font-fight text-lg font-bold leading-tight sm:text-3xl',
+          'font-fight text-lg font-bold leading-tight sm:text-3xl wrap-[break-word]',
           completed && fight.winner && !corner.isWinner ? 'opacity-55' : '',
         )}
         title={fullName(corner.participant)}
@@ -142,7 +142,7 @@ export function FightResultView({
               Победитель
             </p>
             <p
-              className="truncate font-fight text-2xl font-extrabold leading-tight sm:text-4xl"
+              className="font-fight text-2xl font-extrabold leading-tight sm:text-4xl wrap-[break-word]"
               title={winnerName}
             >
               {winnerName}
@@ -165,12 +165,12 @@ export function FightResultView({
         </p>
       ) : null}
 
-      {note ? (
-        <p className="flex max-w-full items-center gap-1.5 text-center text-xs text-muted-foreground sm:text-sm">
+      {/* {note ? (
+        <p className="flex max-w-full items-start gap-1.5 text-center text-xs text-muted-foreground sm:text-sm">
           <Lock className="h-3.5 w-3.5 shrink-0" />
           {note}
         </p>
-      ) : null}
+      ) : null} */}
     </div>
   );
 }
