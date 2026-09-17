@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from "react";
 import { JudgeSelectChips, JUDGE_SELECT_MODAL_CLASS } from '@/entities/bracket';
 import { eventLockHeadline } from '@/entities/event';
 import { Lock } from 'lucide-react';
@@ -14,6 +15,9 @@ import { MatCard } from './MatCard';
 
 export default function MatsBoard() {
   const board = useMatsBoard();
+  const [judgesExpanded, setJudgesExpanded] = useState(false);
+
+  const toggleJudgesExpanded = () => setJudgesExpanded((v) => !v);
 
   if (board.loading) {
     return <AdminBoardSkeleton />;
@@ -57,6 +61,17 @@ export default function MatsBoard() {
             </span>
           </p>
         ) : null}
+        {board.lock.resultsLocked ? (
+          <p className="mt-2 flex items-start gap-1.5 text-sm text-amber-700 dark:text-amber-300">
+            <Lock className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{eventLockHeadline(board.lock)} — бои только для просмотра.</span>
+          </p>
+        ) : !board.lock.started ? (
+          <p className="mt-2 flex items-start gap-1.5 text-sm text-amber-700 dark:text-amber-300">
+            <Lock className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>Соревнование ещё не начато — вести бои нельзя.</span>
+          </p>
+        ) : null}
         <StatsLink eventId={board.eventId} />
       </div>
 
@@ -74,10 +89,8 @@ export default function MatsBoard() {
         <div
           className={
             board.seesAllMats || board.matsWithFights.length > 1
-              ? // 2 колонки уже с планшета: на 768–1023px одна карточка
-                // растягивалась на всю ширину ~700px и список выглядел пусто.
-                'grid gap-3 md:grid-cols-2'
-              : 'grid w-full max-w-3xl gap-3'
+              ? 'grid items-stretch gap-3 px-3 max-w-[1600px] mx-auto grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))]'
+              : 'grid w-full max-w-3xl gap-3 grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))]'
           }
         >
           {board.matsWithFights.map((mat) => (
@@ -87,6 +100,8 @@ export default function MatsBoard() {
               canManage={board.canManage}
               onAssignJudges={board.openMatJudgesDialog}
               onOpenFight={board.openFight}
+              judgesExpanded={judgesExpanded}
+              onToggleJudgesExpanded={toggleJudgesExpanded}
             />
           ))}
         </div>

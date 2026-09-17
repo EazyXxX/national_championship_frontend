@@ -117,9 +117,6 @@ export function FightMobileCard({
         // Живой бой помечаем полосой слева — тот же язык, что в карточках ковров.
         isLive &&
           "border-emerald-500/40 border-l-[3px] border-l-emerald-500 bg-emerald-50/60 dark:bg-emerald-900/10",
-        fight.isFinal &&
-          !isLive &&
-          "border-amber-500/30 bg-amber-50/40 dark:bg-amber-900/5",
       )}
     >
       <CardContent className="px-3 py-2">
@@ -285,7 +282,6 @@ export function FightRow({
       className={cn(
         "group",
         isLive && "bg-emerald-50/60 dark:bg-emerald-900/10",
-        fight.isFinal && "bg-amber-50/50 dark:bg-amber-900/5",
       )}
     >
       {columns.round && (

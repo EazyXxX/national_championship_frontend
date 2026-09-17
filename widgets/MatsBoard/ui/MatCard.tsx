@@ -21,12 +21,17 @@ import { isByeFight } from "@/entities/bracket";
 
 const ACTION_BTN = "h-10 w-[5rem] shrink-0 px-2 text-xs font-medium";
 
-function MatJudges({ judges }: { judges: MatView["judges"] }) {
-  const [expanded, setExpanded] = useState(false);
-  // На телефоне показываем меньше имён в свёрнутом виде: строка судей
-  // не должна вытеснять бои из первого экрана карточки.
-  const isPhone = useMediaQuery("(max-width: 639px)");
-  const collapsedCount = isPhone ? 3 : 5;
+function MatJudges({
+  judges,
+  expanded,
+  onToggle,
+}: {
+  judges: MatView["judges"];
+  expanded: boolean;
+  onToggle: () => void;
+}) {
+  const isTablet = useMediaQuery("(min-width: 768px)");
+  const collapsedCount = isTablet ? 4 : 3;
   const list = judges ?? [];
   const count = list.length;
   const canCollapse = count > collapsedCount;
@@ -41,8 +46,8 @@ function MatJudges({ judges }: { judges: MatView["judges"] }) {
   const hiddenCount = showAll ? 0 : count - visible.length;
 
   return (
-    <div className="min-w-0">
-      <div className="flex min-h-4 items-center gap-1">
+    <div className="min-w-0 h-[4.5rem] flex flex-col">
+      <div className="flex min-h-4 items-center gap-1 shrink-0">
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
           Судьи
         </p>
@@ -51,7 +56,7 @@ function MatJudges({ judges }: { judges: MatView["judges"] }) {
             type="button"
             className="inline-flex items-center gap-0.5 text-xs font-medium text-muted-foreground hover:text-foreground"
             aria-expanded={expanded}
-            onClick={() => setExpanded((value) => !value)}
+            onClick={onToggle}
           >
             <span>· {count}</span>
             <ChevronDown
@@ -64,7 +69,7 @@ function MatJudges({ judges }: { judges: MatView["judges"] }) {
         ) : null}
       </div>
 
-      <div className="mt-0.5 min-h-5">
+      <div className="mt-0.5 flex-1 min-h-0 overflow-hidden">
         {count === 0 ? (
           <span className="text-sm font-medium text-amber-700 dark:text-amber-300">
             не назначены
@@ -73,12 +78,7 @@ function MatJudges({ judges }: { judges: MatView["judges"] }) {
           <Tooltip>
             <TooltipTrigger asChild>
               <div
-                className={thinScroll(
-                  cn(
-                    "cursor-default text-sm font-medium leading-relaxed text-foreground",
-                    expanded && canCollapse && "max-h-20 overflow-y-auto",
-                  ),
-                )}
+                className={thinScroll("cursor-default text-sm font-medium leading-relaxed text-foreground")}
               >
                 {visible.map((entry, index) => (
                   <span key={entry.id}>
@@ -96,7 +96,7 @@ function MatJudges({ judges }: { judges: MatView["judges"] }) {
                     type="button"
                     className="font-semibold text-muted-foreground hover:text-foreground"
                     aria-expanded={false}
-                    onClick={() => setExpanded(true)}
+                    onClick={onToggle}
                   >
                     +{hiddenCount}
                   </button>
@@ -331,11 +331,15 @@ export function MatCard({
   canManage,
   onAssignJudges,
   onOpenFight,
+  judgesExpanded,
+  onToggleJudgesExpanded,
 }: {
   mat: MatView;
   canManage: boolean;
   onAssignJudges: (matId: string) => void;
   onOpenFight: (fightId: string) => void;
+  judgesExpanded: boolean;
+  onToggleJudgesExpanded: () => void;
 }) {
   const liveFight = mat.fights.find(isLiveFight);
   const nextFight = liveFight ?? mat.fights.find(isActionableFight);
@@ -360,7 +364,7 @@ export function MatCard({
 
   return (
     <Card className="flex h-full flex-col gap-0 py-0">
-      <div className="space-y-2 border-b px-3 py-2.5">
+      <div className="min-h-[4rem] space-y-2 border-b px-3 py-2.5">
         {/* flex-wrap: в двух колонках на планшете карточка бывает узкой —
             кнопка переносится под название, а не расплющивает его. */}
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
@@ -385,10 +389,14 @@ export function MatCard({
           ) : null}
         </div>
 
-        <MatJudges judges={mat.judges} />
+        <MatJudges
+          judges={mat.judges}
+          expanded={judgesExpanded}
+          onToggle={onToggleJudgesExpanded}
+        />
       </div>
 
-      <CardContent className="flex flex-1 flex-col px-3 py-2.5">
+      <CardContent className="flex flex-1 flex-col items-stretch px-3 py-2.5">
         {mat.fights.length === 0 ? (
           <p className="py-1 text-sm text-muted-foreground">Нет боёв</p>
         ) : (
@@ -400,7 +408,7 @@ export function MatCard({
                     // На планшете карточка сужается до ~340px (2 колонки),
                     // на всю ширину — только на телефоне: меру строки пары
                     // ограничиваем, чтобы статус/пара/кнопка не разъезжались.
-                    "flex items-start gap-2 rounded-md border-l-[3px] bg-muted/20 py-2 pl-2.5 pr-1.5 max-md:max-w-md",
+                    "flex items-start gap-2 rounded-md border-l-[3px] bg-muted/20 py-2 pl-2.5 pr-1.5 max-md:max-w-full",
                     isInProgress && "border-l-sky-500 bg-sky-500/5",
                     isPaused && "border-l-amber-500 bg-amber-500/5",
                     !isLiveNext && "border-l-border",
@@ -409,6 +417,10 @@ export function MatCard({
                   <div className="min-w-0 flex-1">
                     {isLiveNext ? (
                       <MatStatus status={liveStatus} />
+                    ) : nextFight?.isFinal ? (
+                      <span className="inline-flex h-5 items-center text-sm font-semibold text-amber-600 dark:text-amber-400">
+                        Финал
+                      </span>
                     ) : (
                       <span className="inline-flex h-5 items-center text-sm font-semibold text-foreground/70">
                         Следующий

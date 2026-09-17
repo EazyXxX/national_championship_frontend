@@ -390,7 +390,7 @@ function FightControls({
                 type="button"
                 aria-label="Отменить результат"
                 title="Отменить результат"
-                className={cn(actionBtn, 'bg-orange-600 hover:bg-orange-700')}
+              className={cn(actionBtn, 'bg-amber-600 hover:bg-amber-700')}
                 disabled={updatingScores}
                 onClick={onReopen}
               >
@@ -417,7 +417,7 @@ function FightControls({
               type="button"
               aria-label="Отмена последнего действия"
               title="Отмена последнего действия"
-              className={cn(actionBtn, 'bg-amber-600 hover:bg-amber-700')}
+                className={cn(actionBtn, 'bg-amber-600 hover:bg-amber-700')}
               disabled={!canUndo}
               onClick={onUndo}
             >
@@ -440,7 +440,7 @@ function FightControls({
                 type="button"
                 aria-label="Возобновить"
                 title="Возобновить"
-                className={cn(actionBtn, 'bg-green-600 hover:bg-green-700')}
+                className={cn(actionBtn, 'bg-green-600 hover:bg-green-700 max-sm:w-auto max-sm:px-3')}
                 onClick={onResume}
               >
                 <PlayCircle className="h-5 w-5 shrink-0" />
@@ -1387,8 +1387,8 @@ export default function JudgeFightPage({
                   aria-hidden={!canUndo}
                   className={
                     isFullscreen
-                      ? `h-10 shrink-0 gap-1 bg-amber-600 px-2.5 text-sm font-semibold text-white hover:bg-amber-700 ${canUndo ? '' : 'pointer-events-none invisible'}`
-                      : `h-9 shrink-0 gap-1 bg-amber-600 px-2 text-xs font-semibold text-white hover:bg-amber-700 ${canUndo ? '' : 'pointer-events-none invisible'}`
+                      ? `h-10 shrink-0 gap-1 bg-amber-600 px-2.5 text-sm font-semibold text-white hover:bg-amber-700 w-[6.5rem] ${canUndo ? '' : 'pointer-events-none invisible'}`
+                      : `h-9 shrink-0 gap-1 bg-amber-600 px-2 text-xs font-semibold text-white hover:bg-amber-700 w-[6.5rem] ${canUndo ? '' : 'pointer-events-none invisible'}`
                   }
                 >
                   <Undo2 className="h-3.5 w-3.5 shrink-0" />
@@ -1411,8 +1411,8 @@ export default function JudgeFightPage({
                       disabled={updatingScores}
                       className={
                         isFullscreen
-                          ? 'h-10 gap-1.5 bg-orange-600 px-3 text-sm font-semibold text-white hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50'
-                          : 'h-9 gap-1.5 bg-orange-600 px-2.5 text-xs font-semibold text-white hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm'
+                          ? 'h-10 gap-1.5 bg-amber-600 px-3 text-sm font-semibold text-white hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-50'
+                          : 'h-9 gap-1.5 bg-amber-600 px-2.5 text-xs font-semibold text-white hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm'
                       }
                     >
                       <RotateCcw className="h-3.5 w-3.5 shrink-0" />
@@ -1451,8 +1451,8 @@ export default function JudgeFightPage({
                         onClick={handleResumeFight}
                         className={
                           isFullscreen
-                            ? 'h-10 gap-1 bg-green-600 px-2 text-sm font-semibold whitespace-nowrap text-white hover:bg-green-700'
-                            : 'h-9 gap-1 bg-green-600 px-1.5 text-xs font-semibold whitespace-nowrap text-white hover:bg-green-700'
+                            ? 'h-10 gap-1 bg-green-600 px-2 text-sm font-semibold whitespace-nowrap text-white hover:bg-green-700 max-sm:w-auto max-sm:px-3'
+                            : 'h-9 gap-1 bg-green-600 px-1.5 text-xs font-semibold whitespace-nowrap text-white hover:bg-green-700 max-sm:w-auto max-sm:px-3'
                         }
                       >
                         <PlayCircle className="h-3.5 w-3.5 shrink-0" />
