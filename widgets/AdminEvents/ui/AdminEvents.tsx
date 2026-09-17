@@ -23,7 +23,7 @@ type AdminEvent = {
 function EventRow({ event }: { event: AdminEvent }) {
   return (
     <Link
-      href={`/admin/${event.id}/mats`}
+      href={`/admin/${event.id}`}
       className={cn(
         "flex w-full items-center gap-3 rounded-lg border border-border bg-card px-4 py-3.5",
         "transition-colors hover:border-foreground/20 hover:bg-foreground/[0.04]",
