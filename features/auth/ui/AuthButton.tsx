@@ -62,7 +62,7 @@ const AuthButton = ({ collapseAuthorizedNav = false }: AuthButtonProps) => {
       size={showUsersButton || showJudgeButton ? "sm" : "icon"}
       asChild
       className={cn(
-        showUsersButton || showJudgeButton ? "" : "sm:w-auto sm:size-auto sm:px-3 sm:py-2 sm:bg-[var(--common-white)] sm:hover:bg-[var(--common-white-80)] sm:text-black",
+        showUsersButton || showJudgeButton ? "" : "sm:w-auto sm:size-auto sm:px-3 sm:py-2 sm:text-white sm:hover:bg-white/10",
       )}
     >
       <Link href="/account">

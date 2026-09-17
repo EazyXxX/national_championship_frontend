@@ -64,6 +64,14 @@ const Header = () => {
         </div>
       </div>
       <div className="col-start-3 z-10 flex shrink-0 items-center justify-end gap-1 justify-self-end sm:order-2 sm:col-auto sm:gap-2 sm:justify-self-auto">
+        {isAdmin && (
+          <Link
+            href="/admin/events"
+            className="hidden xl:inline-flex h-8 items-center gap-1.5 rounded-md bg-[var(--main-blue)] px-3 text-sm font-medium text-white hover:bg-[var(--secondary-blue)]"
+          >
+            Администрирование
+          </Link>
+        )}
         <MainNavigation items={navItems} />
         <AuthButton collapseAuthorizedNav={collapseAuthorizedNav} />
       </div>

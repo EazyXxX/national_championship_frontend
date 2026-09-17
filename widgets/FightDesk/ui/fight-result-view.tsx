@@ -24,6 +24,21 @@ function fullName(p: FightDto['participant1']) {
   return [p.lastName, p.firstName, p.middleName].filter(Boolean).join(' ');
 }
 
+function FighterName({ participant }: { participant: FightDto['participant1'] }) {
+  const parts = [participant?.lastName, participant?.firstName, participant?.middleName].filter(Boolean);
+  if (parts.length === 0) return <span>—</span>;
+  return (
+    <>
+      {parts.map((part, i) => (
+        <span key={i} className="block sm:inline">
+          {part}
+          {i < parts.length - 1 ? ' ' : null}
+        </span>
+      ))}
+    </>
+  );
+}
+
 /**
  * Экран просмотра на заблокированном пульте (соревнование завершено):
  * итоговый счёт, победитель и причина решения — крупно, без единого
@@ -95,12 +110,10 @@ export function FightResultView({
         {corner.isRed ? 'Красный' : 'Синий'}
       </p>
       <p
-        className={cn(
-          'font-fight fs-name text-base font-bold leading-tight max-w-full break-words sm:text-3xl',
-        )}
+        className="font-fight fs-name text-base font-bold leading-tight max-w-full break-words sm:text-3xl"
         title={fullName(corner.participant)}
       >
-        {fullName(corner.participant)}
+        <FighterName participant={corner.participant} />
       </p>
       {corner.participant?.organization ? (
         <p className="fs-org truncate text-[10px] text-muted-foreground sm:text-sm">

@@ -9,6 +9,7 @@ import {
   Check,
   ChevronDown,
   LayoutGrid,
+  LogOut,
   Scale,
   Settings,
   Swords,
@@ -26,6 +27,7 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
 import { isPlatformAdmin, useMe } from "@/entities/user";
+import { useAuthStore } from "@/shared/lib/auth";
 import TournamentBracketIcon from "@/shared/ui/tournament-bracket-icon";
 
 export type AdminNavItem = {
@@ -161,6 +163,7 @@ export function AdminSidebarHeader() {
 export function AdminMobileNav() {
   const pathname = usePathname();
   const router = useRouter();
+  const { isAuthorized, logout } = useAuthStore();
   const items = useAdminNav();
 
   // Триггер Radix (react-dropdown-menu 2.1.6) открывает меню уже на pointerdown.
@@ -239,6 +242,21 @@ export function AdminMobileNav() {
                 </Fragment>
               );
             })}
+            {isAuthorized && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  className="gap-2 text-red-600 focus:bg-red-50 focus:text-red-700"
+                  onSelect={() => {
+                    logout();
+                    router.push("/");
+                  }}
+                >
+                  <LogOut className="h-4 w-4" />
+                  <span>Выйти</span>
+                </DropdownMenuItem>
+              </>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
