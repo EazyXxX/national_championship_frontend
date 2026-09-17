@@ -437,7 +437,7 @@ export default function ManagementPage() {
         contentClassName="sm:max-w-lg sm:gap-3"
         bodyClassName="!flex-none"
         bodyInnerClassName="!pr-0"
-        divided={false}
+        divided
         footer={
           <ModalActions
             confirmLabel={editingMat ? "Сохранить" : "Добавить"}

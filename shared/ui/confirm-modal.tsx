@@ -56,10 +56,11 @@ export function ConfirmModal({
       onOpenChange={onOpenChange}
       title={title}
       description={hasChildren ? description : undefined}
-      contentClassName={cn("sm:max-w-lg", contentClassName)}
+      headerClassName="max-sm:pb-2 max-sm:[&_[data-slot=dialog-title]]:text-base"
+      contentClassName={cn("sm:max-w-lg max-sm:pt-1", contentClassName)}
       bodyClassName="!flex-none"
       bodyInnerClassName="!pr-0"
-      divided={false}
+      divided
       footer={
         <ModalActions
           cancelLabel={cancelLabel}

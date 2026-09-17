@@ -226,9 +226,10 @@ export default function EventAdminOverview() {
         <div className="mt-8 flex justify-center border-t border-border pt-4 sm:justify-end">
           <Button
             type="button"
+            variant="outline"
             size="sm"
             onClick={() => setIsCancelDialogOpen(true)}
-            className="h-9 w-full gap-1.5 bg-red-600 border-red-600 text-white hover:bg-red-700 hover:border-red-700 sm:w-auto"
+            className="h-9 w-full gap-1.5 border-[var(--muted-red)] text-[var(--muted-red)] hover:bg-red-50 hover:text-red-800 sm:w-auto dark:text-red-300 dark:hover:bg-red-950/30"
           >
             <Ban className="h-3.5 w-3.5" />
             Отменить соревнование

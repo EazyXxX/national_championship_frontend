@@ -184,20 +184,20 @@ export const Modal = ({
             {description && <DialogDescription>{description}</DialogDescription>}
           </DialogHeader>
           {hasBody && (
-            <div
-              data-sheet-scroll={!pinEnd ? "" : undefined}
-              className={cn(
-                pinEnd
-                  ? "flex min-h-0 flex-1 flex-col overflow-hidden"
-                  : cn("min-h-0 flex-1", BODY_SCROLL_CLASS),
-                bodyClassName,
-              )}
-            >
+             <div
+               data-sheet-scroll={!pinEnd ? "" : undefined}
+               className={cn(
+                 pinEnd
+                   ? "flex min-h-0 flex-1 flex-col overflow-hidden"
+                   : cn("min-h-0 flex-1", BODY_SCROLL_CLASS),
+                 bodyClassName,
+               )}
+             >
               <div
                 className={cn(
                   "w-full min-w-0",
-                  pinEnd ? "flex h-full min-h-0 flex-1 flex-col" : "pr-5",
-                  bodyInnerClassName,
+                  pinEnd ? "flex h-full min-h-0 flex-col overflow-hidden" : "px-5",
+                  bodyClassName,
                 )}
               >
                 {children}
