@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { LogOut } from "lucide-react";
+import { useAuthStore } from "@/shared/lib/auth";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Menu, X } from "lucide-react";
 import { useDrawerDragDismiss } from "@/shared/hooks/useDrawerDragDismiss";
@@ -66,6 +68,8 @@ const MobileMenu = ({
   label = "Меню",
 }: MobileMenuProps) => {
   const pathname = usePathname();
+  const router = useRouter();
+  const { isAuthorized, logout } = useAuthStore();
   const [open, setOpen] = useState(false);
   const drag = useDrawerDragDismiss({
     enabled: open,
@@ -170,6 +174,21 @@ const MobileMenu = ({
               />
             ))}
           </nav>
+          {isAuthorized ? (
+            <DialogClose asChild>
+              <Button
+                variant="outline"
+                className="mx-4 mb-4 mt-2 h-10 w-auto gap-2 border-white/50 bg-white/10 text-white hover:bg-white/20 shrink-0"
+                onClick={() => {
+                  logout();
+                  router.push("/");
+                }}
+              >
+                <LogOut className="h-4 w-4" />
+                Выйти
+              </Button>
+            </DialogClose>
+          ) : null}
         </DialogPrimitive.Content>
       </DialogPortal>
     </Dialog>

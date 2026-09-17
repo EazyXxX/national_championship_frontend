@@ -2,7 +2,9 @@
 
 import { useAuthStore } from "@/shared/lib/auth";
 import { useAuthReady, usePermissionsStore } from "@/entities/user";
+import { User } from "lucide-react";
 import { Button } from "@/shared/ui/button";
+import { cn } from "@/shared/lib/utils";
 import Link from "next/link";
 import { AuthModal } from "./AuthModal";
 import { useAuthModalStore } from "../model/authModal.store";
@@ -55,12 +57,28 @@ const AuthButton = ({ collapseAuthorizedNav = false }: AuthButtonProps) => {
                   </Link>
                 </Button>
               ) : null}
-              <Button variant="headerButton" size="sm" asChild>
-                <Link href="/account">
-                  <span className="sm:hidden">Кабинет</span>
-                  <span className="hidden sm:inline">Личный кабинет</span>
-                </Link>
-              </Button>
+    <Button
+      variant={showUsersButton || showJudgeButton ? "headerButton" : "sameOutline"}
+      size={showUsersButton || showJudgeButton ? "sm" : "icon"}
+      asChild
+      className={cn(
+        showUsersButton || showJudgeButton ? "" : "sm:w-auto sm:size-auto sm:px-3 sm:py-2 sm:bg-[var(--common-white)] sm:hover:bg-[var(--common-white-80)] sm:text-black",
+      )}
+    >
+      <Link href="/account">
+        {showUsersButton || showJudgeButton ? (
+          <>
+            <span className="sm:hidden">Кабинет</span>
+            <span className="hidden sm:inline">Личный кабинет</span>
+          </>
+        ) : (
+          <>
+            <User className="h-4 w-4 text-white sm:text-black" />
+            <span className="hidden sm:inline">Личный кабинет</span>
+          </>
+        )}
+      </Link>
+    </Button>
             </>
           ) : (
             <Button variant="headerButton" size="sm" onClick={() => openAuth()}>

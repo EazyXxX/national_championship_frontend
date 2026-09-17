@@ -4,6 +4,7 @@ import { Fragment, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useParams, useRouter } from "next/navigation";
 import {
+  BarChart3,
   Calendar,
   Check,
   ChevronDown,
@@ -13,7 +14,6 @@ import {
   Swords,
   Trophy,
   Users,
-  BarChart3,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
@@ -182,64 +182,66 @@ export function AdminMobileNav() {
   return (
     <div className="sticky top-0 z-20 -mx-3 mb-4 border-b border-border/60 bg-gray-50/95 px-3 py-3 backdrop-blur supports-[backdrop-filter]:bg-gray-50/80 dark:bg-zinc-900/95 dark:supports-[backdrop-filter]:bg-zinc-900/80 sm:-mx-5 sm:px-5 lg:hidden">
       <p className="mb-1 text-xs text-muted-foreground">Раздел соревнования</p>
-      <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
-        <DropdownMenuTrigger
-          asChild
-          onPointerDown={(event) => {
-            if (event.pointerType === "mouse") return;
-            event.preventDefault();
-            tapRef.current = { x: event.clientX, y: event.clientY, menuWasOpen: menuOpen };
-          }}
-          onPointerUp={(event) => {
-            if (event.pointerType === "mouse") return;
-            const tap = tapRef.current;
-            tapRef.current = null;
-            if (!tap) return;
-            if (Math.hypot(event.clientX - tap.x, event.clientY - tap.y) >= 10) return;
-            setMenuOpen(!tap.menuWasOpen);
-          }}
-          onPointerCancel={() => {
-            tapRef.current = null;
-          }}
-        >
-          <Button
-            type="button"
-            variant="outline"
-            className="h-10 w-full justify-between gap-2"
+      <div className="flex items-center gap-2">
+        <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+          <DropdownMenuTrigger
+            asChild
+            onPointerDown={(event) => {
+              if (event.pointerType === "mouse") return;
+              event.preventDefault();
+              tapRef.current = { x: event.clientX, y: event.clientY, menuWasOpen: menuOpen };
+            }}
+            onPointerUp={(event) => {
+              if (event.pointerType === "mouse") return;
+              const tap = tapRef.current;
+              tapRef.current = null;
+              if (!tap) return;
+              if (Math.hypot(event.clientX - tap.x, event.clientY - tap.y) >= 10) return;
+              setMenuOpen(!tap.menuWasOpen);
+            }}
+            onPointerCancel={() => {
+              tapRef.current = null;
+            }}
           >
-            <span className="flex min-w-0 items-center gap-2">
-              <CurrentIcon className="h-4 w-4 shrink-0" />
-              <span className="truncate">{current.name}</span>
-            </span>
-            <ChevronDown className="h-4 w-4 shrink-0 opacity-60" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align="start"
-          className="w-[var(--radix-dropdown-menu-trigger-width)]"
-        >
-          {items.map((item, index) => {
-            const Icon = item.icon;
-            const isActive = isNavItemActive(pathname, item);
-            return (
-              <Fragment key={item.href}>
-                {index > 0 ? <DropdownMenuSeparator /> : null}
-                <DropdownMenuItem
-                  onSelect={() => {
-                    if (isActive) return;
-                    router.push(item.href);
-                  }}
-                  className="gap-2"
-                >
-                  <Icon className="h-4 w-4" />
-                  <span className="flex-1">{item.name}</span>
-                  {isActive ? <Check className="h-4 w-4" /> : null}
-                </DropdownMenuItem>
-              </Fragment>
-            );
-          })}
-        </DropdownMenuContent>
-      </DropdownMenu>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-10 flex-1 justify-between gap-2"
+            >
+              <span className="flex min-w-0 items-center gap-2">
+                <CurrentIcon className="h-4 w-4 shrink-0" />
+                <span className="truncate">{current.name}</span>
+              </span>
+              <ChevronDown className="h-4 w-4 shrink-0 opacity-60" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="start"
+            className="w-[var(--radix-dropdown-menu-trigger-width)]"
+          >
+            {items.map((item, index) => {
+              const Icon = item.icon;
+              const isActive = isNavItemActive(pathname, item);
+              return (
+                <Fragment key={item.href}>
+                  {index > 0 ? <DropdownMenuSeparator /> : null}
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      if (isActive) return;
+                      router.push(item.href);
+                    }}
+                    className="gap-2"
+                  >
+                    <Icon className="h-4 w-4" />
+                    <span className="flex-1">{item.name}</span>
+                    {isActive ? <Check className="h-4 w-4" /> : null}
+                  </DropdownMenuItem>
+                </Fragment>
+              );
+            })}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
     </div>
   );
 }
