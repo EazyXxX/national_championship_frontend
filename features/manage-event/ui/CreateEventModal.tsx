@@ -17,7 +17,7 @@ import {
 } from "@/shared/ui/form";
 import { notify } from "@/shared/ui/notify";
 import { DateTimePicker } from "@/shared/ui/date-time-picker";
-import { ApiError } from "@/shared/api/http";
+import { toUserErrorMessage } from "@/shared/api/http";
 import { startOfTomorrow } from "date-fns";
 import { createEvent, updateEvent, uploadEventImage } from "@/entities/event";
 import { EventImagePicker } from "./EventImagePicker";
@@ -115,11 +115,8 @@ export const CreateEventModal = ({
       onSuccess?.();
       notify.success("Событие создано!");
     } catch (error) {
-      const message =
-        error instanceof ApiError
-          ? error.message
-          : "Ошибка при создании события";
-      setSubmitError(message);
+      // Ошибка показывается в самой форме (а не тостом): человек ещё в модалке.
+      setSubmitError(toUserErrorMessage(error, "Не удалось создать событие"));
       console.error("Error creating event:", error);
     } finally {
       setIsSubmitting(false);

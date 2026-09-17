@@ -9,7 +9,7 @@ import { notify } from "@/shared/ui/notify";
 import { DateTimePicker } from "@/shared/ui/date-time-picker";
 import { toBrowserMediaUrl } from "@/shared/config/api";
 import { DEFAULT_IMAGE } from "@/shared/lib/media/imageUrl";
-import { ApiError } from "@/shared/api/http";
+import { notifyApiError } from "@/shared/api/notifyError";
 import {
   updateEvent,
   uploadEventImage,
@@ -238,11 +238,7 @@ export const EditEventModal = ({
       await onSuccess?.();
       notify.success("Событие обновлено!");
     } catch (error) {
-      const message =
-        error instanceof ApiError
-          ? error.message
-          : "Ошибка при обновлении события";
-      notify.error(message);
+      notifyApiError(error, "Не удалось обновить событие");
       console.error("Error updating event:", error);
     } finally {
       setIsSubmitting(false);

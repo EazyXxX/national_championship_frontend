@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ConfirmModal } from "@/shared/ui/confirm-modal";
 import { notify } from "@/shared/ui/notify";
-import { ApiError } from "@/shared/api/http";
+import { notifyApiError } from "@/shared/api/notifyError";
 import { unarchiveEvent } from "@/entities/event";
 
 type UnarchiveEventModalProps = {
@@ -31,11 +31,7 @@ export const UnarchiveEventModal = ({
       onClose();
       onSuccess?.();
     } catch (error) {
-      const message =
-        error instanceof ApiError
-          ? error.message
-          : "Ошибка при разархивации события";
-      notify.error(message);
+      notifyApiError(error, "Не удалось вернуть событие в каталог");
       console.error("Error unarchiving event:", error);
     } finally {
       setLoading(false);

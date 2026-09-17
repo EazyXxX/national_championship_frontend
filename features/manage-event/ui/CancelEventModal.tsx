@@ -2,7 +2,7 @@
 
 import { CircleAlert } from "lucide-react";
 import { notify } from "@/shared/ui/notify";
-import { ApiError } from "@/shared/api/http";
+import { notifyApiError } from "@/shared/api/notifyError";
 import { cancelEvent } from "@/entities/event";
 import { ConfirmModal } from "@/shared/ui/confirm-modal";
 
@@ -29,9 +29,7 @@ export const CancelEventModal = ({
       onClose();
       onSuccess?.();
     } catch (error) {
-      const message =
-        error instanceof ApiError ? error.message : "Ошибка при отмене события";
-      notify.error(message);
+      notifyApiError(error, "Не удалось отменить событие");
       console.error("Error cancelling event:", error);
     }
   };

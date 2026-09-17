@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ConfirmModal } from "@/shared/ui/confirm-modal";
 import { notify } from "@/shared/ui/notify";
-import { ApiError } from "@/shared/api/http";
+import { notifyApiError } from "@/shared/api/notifyError";
 import { archiveEvent } from "@/entities/event";
 
 type ArchiveEventModalProps = {
@@ -31,11 +31,7 @@ export const ArchiveEventModal = ({
       onClose();
       onSuccess?.();
     } catch (error) {
-      const message =
-        error instanceof ApiError
-          ? error.message
-          : "Ошибка при архивации события";
-      notify.error(message);
+      notifyApiError(error, "Не удалось архивировать событие");
       console.error("Error archiving event:", error);
     } finally {
       setLoading(false);

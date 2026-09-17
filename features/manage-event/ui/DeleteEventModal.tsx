@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import { ConfirmModal } from "@/shared/ui/confirm-modal";
-import { notify } from "@/shared/ui/notify";
-import { ApiError } from "@/shared/api/http";
+import { notifyApiError } from "@/shared/api/notifyError";
 import { deleteEvent } from "@/entities/event";
 
 type DeleteEventModalProps = {
@@ -30,11 +29,7 @@ export const DeleteEventModal = ({
       onClose();
       onSuccess?.();
     } catch (error) {
-      const message =
-        error instanceof ApiError
-          ? error.message
-          : "Ошибка при удалении события";
-      notify.error(message);
+      notifyApiError(error, "Не удалось удалить событие");
       console.error("Error deleting event:", error);
     } finally {
       setLoading(false);
