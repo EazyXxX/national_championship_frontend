@@ -7,7 +7,7 @@ import {
   useJudgeEventAccess,
   type FightDto,
 } from "@/entities/bracket";
-import { useEvent } from "@/entities/event";
+import { useEventLocked } from "@/entities/event";
 import { isPlatformAdmin } from "@/entities/user";
 import { buildFightGroups, isReadyFight } from "./group-fights";
 import { fightsTableColSpan, resolveVisibleColumns } from "./display-prefs";
@@ -99,9 +99,9 @@ export function useFightsBoard() {
   const router = useRouter();
   const eventId = (params?.id as string) || "";
   const access = useJudgeEventAccess(eventId);
-  const { loading: eventLoading } = useEvent(eventId, {
-    refetchInterval: Boolean(eventId) ? 30_000 : false,
-  });
+  // Одна подписка на событие: гейт загрузки и блокировки (не начато/завершено/
+  // отменено/архив) — те же флаги, что на пульте и доске ковров.
+  const { loading: eventLoading, lock } = useEventLocked(eventId);
   const { prefs, setGroupBy, setColumnVisible, reset } = useFightsDisplay();
 
   // Fights overview is admin-only; judges go to mats.
@@ -171,6 +171,8 @@ export function useFightsBoard() {
     reset,
     canAccess,
     canOpenDesk,
+    /** Состояние события: подписи блокировок и причины закрытия боёв. */
+    lock,
     loading,
     ready,
     error,

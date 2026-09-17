@@ -467,6 +467,7 @@ function FightControls({
                 actionBtn,
                 timeOpen ? 'bg-gray-900 hover:bg-gray-800' : 'bg-gray-600 hover:bg-gray-500',
               )}
+              disabled={!canAdjustTime}
               onClick={() => setTimeOpen((open) => !open)}
             >
               <Clock className="h-5 w-5 shrink-0" />
@@ -915,6 +916,9 @@ export default function JudgeFightPage({
     eventLocked,
     eventLockedLabel,
     eventLockedReason,
+    eventNotStarted,
+    eventNotStartedLabel,
+    eventNotStartedReason,
     isScoreDraw,
     handleStartFight,
     handleStopFight,
@@ -1240,10 +1244,10 @@ export default function JudgeFightPage({
                 {categoryLabel}
                 {fight.isFinal ? ' · Финал' : ''}
               </p>
-              {eventLocked ? (
+              {eventLocked || eventNotStarted ? (
                 <p className="flex items-center justify-center gap-1 text-[11px] font-medium text-amber-700 dark:text-amber-300">
                   <Lock className="h-3 w-3 shrink-0" />
-                  {eventLockedLabel}
+                  {eventLocked ? eventLockedLabel : eventNotStartedLabel}
                 </p>
               ) : (
                 <FightTimer
@@ -1316,10 +1320,10 @@ export default function JudgeFightPage({
               {categoryLabel}
               {fight.isFinal ? ' · Финал' : ''}
             </p>
-            {eventLocked ? (
+            {eventLocked || eventNotStarted ? (
               <p className="flex w-full items-center justify-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-300">
                 <Lock className="h-3.5 w-3.5 shrink-0" />
-                {eventLockedReason}
+                {eventLocked ? eventLockedReason : eventNotStartedReason}
               </p>
             ) : null}
 

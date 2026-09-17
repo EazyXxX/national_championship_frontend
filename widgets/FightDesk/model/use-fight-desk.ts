@@ -60,6 +60,12 @@ export type UseFightDesk = {
   /** Короткая причина блокировки («Соревнование завершено»). */
   eventLockedLabel: string;
   eventLockedReason: string;
+  /** Соревнование ещё не началось — вести бой пока нельзя. */
+  eventNotStarted: boolean;
+  /** Короткая подпись («Соревнование ещё не начато»). */
+  eventNotStartedLabel: string;
+  /** Полная причина для баннера и кнопки «Старт». */
+  eventNotStartedReason: string;
   /** Счёт равный — после Стоп сразу модалка решения судьи. */
   isScoreDraw: boolean;
   handleStartFight: () => Promise<void>;
@@ -243,11 +249,15 @@ export function useFightDesk(
     );
   }, [matFights, fightId, needsMatOccupancyCheck]);
 
+  const eventNotStartedLabel = 'Соревнование ещё не начато';
+  const eventNotStartedReason =
+    'Соревнование ещё не начато — вести бои нельзя.';
+
   const startBlockedReason = lock.resultsLocked
     // Завершение/отмена/архив объясняет баннер — не дублируем причину.
     ? null
     : !lock.started
-      ? 'Соревнование ещё не начато — вести бои нельзя.'
+      ? eventNotStartedReason
       : otherLiveOnMat
         ? 'На этом ковре уже идёт другой бой. Дождитесь его завершения.'
         : null;
@@ -681,6 +691,9 @@ export function useFightDesk(
   // соревнования. Подготовка боя (ковёр, судья) на пульте не ведётся и до
   // старта не блокируется — за неё отвечают доски ковров и событий.
   const fightLocked = lock.fightOpsLocked;
+  // Своя подписка «не начато», пока событие просто не стартовало (не закрыто
+  // завершением/отменой/архивом — для них есть eventLocked-баннер).
+  const eventNotStarted = !lock.started && !eventLocked;
   const canStart =
     fightStatus === 'SCHEDULED' && !otherLiveOnMat && !fightLocked;
   const canStop = (isFightRunning || isFightPaused) && !fightLocked;
@@ -720,6 +733,9 @@ export function useFightDesk(
     eventLocked,
     eventLockedLabel,
     eventLockedReason,
+    eventNotStarted,
+    eventNotStartedLabel,
+    eventNotStartedReason,
     isScoreDraw,
     handleStartFight,
     handleStopFight,

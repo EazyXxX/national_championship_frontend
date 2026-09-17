@@ -5,6 +5,8 @@ import Link from "next/link";
 import { AdminBoardSkeleton } from "@/shared/ui/admin-board-skeleton";
 import { BoardError } from "@/shared/ui/board-error";
 import { cn } from "@/shared/lib/utils";
+import { Lock } from "lucide-react";
+import { eventLockHeadline } from "@/entities/event";
 import { BackToStagesLink } from "@/features/back-to-stages";
 import { StatsLink } from "@/features/stats-link";
 import { Button } from "@/shared/ui/button";
@@ -29,6 +31,8 @@ export default function FightsBoard() {
     setColumnVisible,
     reset,
     canOpenDesk,
+    /** Состояние события: подписи блокировок. */
+    lock,
     loading,
     ready,
     error,
@@ -82,6 +86,17 @@ export default function FightsBoard() {
           </Link>
           .
         </p>
+        {lock.resultsLocked ? (
+          <p className="mt-2 flex items-start gap-1.5 text-sm text-amber-700 dark:text-amber-300">
+            <Lock className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{eventLockHeadline(lock)} — бои только для просмотра.</span>
+          </p>
+        ) : !lock.started ? (
+          <p className="mt-2 flex items-start gap-1.5 text-sm text-amber-700 dark:text-amber-300">
+            <Lock className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>Соревнование ещё не начато — вести бои нельзя.</span>
+          </p>
+        ) : null}
         <StatsLink eventId={eventId} />
       </div>
       {/* Тулбар — две явные строки с планшета и выше: фильтры статусов, под ними
