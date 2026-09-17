@@ -89,32 +89,30 @@ export function FightResultView({
   const renderCorner = (corner: Corner) => (
     <div className={cn('min-w-0', corner.isRed ? 'text-right' : 'text-left')}>
       <p
-        className={cn(
-          'text-[11px] font-semibold uppercase tracking-[0.14em]',
-          corner.isRed ? 'text-[var(--main-red)]' : 'text-[var(--main-blue)]',
-        )}
+        className="fs-label text-[10px] font-semibold uppercase tracking-[0.12em]"
+        style={{ color: corner.isRed ? 'var(--main-red)' : 'var(--main-blue)' }}
       >
         {corner.isRed ? 'Красный' : 'Синий'}
       </p>
       <p
         className={cn(
-          'font-fight text-lg font-bold leading-tight sm:text-3xl wrap-[break-word]',
+          'font-fight fs-name text-base font-bold leading-tight max-w-full break-words sm:text-3xl',
         )}
         title={fullName(corner.participant)}
       >
         {fullName(corner.participant)}
       </p>
       {corner.participant?.organization ? (
-        <p className="truncate text-xs text-muted-foreground sm:text-sm">
+        <p className="fs-org truncate text-[10px] text-muted-foreground sm:text-sm">
           {corner.participant.organization}
         </p>
       ) : null}
       {corner.surrendered ? (
-        <p className="mt-0.5 text-xs font-semibold text-muted-foreground sm:text-sm">
+        <p className="mt-0.5 text-[10px] font-semibold text-muted-foreground sm:text-sm">
           Сдался
         </p>
       ) : corner.penalty > 0 ? (
-        <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+        <p className="mt-0.5 text-[10px] text-muted-foreground sm:text-sm">
           Пенальти: {corner.penalty}
         </p>
       ) : null}
@@ -122,10 +120,10 @@ export function FightResultView({
   );
 
   return (
-    <div className="flex min-h-full w-full flex-col items-center gap-5 p-3 sm:gap-7 sm:p-6">
+    <div className="fs-result flex w-full flex-col items-center gap-3 p-3 max-w-full sm:gap-7 sm:p-6 sm:flex-1 sm:justify-center">
       <div className="grid w-full max-w-3xl grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-6">
         {renderCorner(corners[0])}
-        <div className="flex shrink-0 items-baseline gap-1 font-fight text-5xl font-extrabold leading-none tabular-nums sm:gap-3 sm:text-7xl">
+        <div className="fs-score flex shrink-0 items-baseline gap-1 font-fight text-4xl font-extrabold leading-none tabular-nums max-w-full sm:gap-3 sm:text-7xl">
           <span>{corners[0].score}</span>
           <span className="text-muted-foreground/50">:</span>
           <span>{corners[1].score}</span>
@@ -134,14 +132,14 @@ export function FightResultView({
       </div>
 
       {fight.winner ? (
-        <div className="flex max-w-full items-center gap-3 rounded-2xl bg-emerald-500/10 px-4 py-3 ring-1 ring-emerald-500/30 sm:gap-4 sm:px-7 sm:py-4">
-          <Trophy className="h-8 w-8 shrink-0 text-emerald-600 dark:text-emerald-400 sm:h-10 sm:w-10" />
+        <div className="fs-winner flex max-w-full items-center gap-3 rounded-2xl bg-emerald-500/10 px-4 py-3 ring-1 ring-emerald-500/30 sm:gap-4 sm:px-7 sm:py-4">
+          <Trophy className="fs-winner-icon h-8 w-8 shrink-0 text-emerald-600 dark:text-emerald-400 sm:h-10 sm:w-10" />
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            <p className="fs-label text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
               Победитель
             </p>
             <p
-              className="font-fight text-2xl font-extrabold leading-tight sm:text-4xl wrap-[break-word]"
+              className="font-fight fs-name text-xl font-extrabold leading-tight max-w-full break-words sm:text-4xl"
               title={winnerName}
             >
               {winnerName}
@@ -159,7 +157,7 @@ export function FightResultView({
       )}
 
       {outcome ? (
-        <p className="text-center text-base font-semibold text-muted-foreground sm:text-2xl">
+        <p className="fs-outcome text-center text-base font-semibold text-muted-foreground sm:text-2xl">
           {outcome}
         </p>
       ) : null}
