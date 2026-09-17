@@ -681,14 +681,13 @@ export default function JudgeFightPage({
 
   const toggleFullscreen = useCallback(async () => {
     if (isFullscreen) {
-      // Drop layout immediately — do not wait for router to clear ?fullscreen=1.
-      setAppFullscreen(false);
-      syncFullscreenUrl(false);
       try {
         await exitFullscreen();
       } catch {
         /* ignore */
       }
+      setAppFullscreen(false);
+      syncFullscreenUrl(false);
       return;
     }
 
