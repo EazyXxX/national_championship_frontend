@@ -8,6 +8,7 @@ import {
   Undo2,
   UserPlus,
 } from "lucide-react";
+import { eventLockHeadline } from "@/entities/event";
 import { Button } from "@/shared/ui/button";
 import { SearchInput } from "@/shared/ui/search-input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
@@ -51,28 +52,22 @@ export default function WeighingBoard() {
       </p>
       <StatsLink eventId={m.eventId} className="mb-6" />
 
-      {m.setupLocked ? (
+      {m.formLocked ? (
         <p className="mb-4 flex max-w-5xl items-start gap-1.5 text-sm text-amber-700 dark:text-amber-300">
           <Lock className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>
-            Сетки уже сформированы — добавлять и менять результаты взвешивания
-            нельзя.
-          </span>
-        </p>
-      ) : m.weighingConfirmed ? (
-        <p className="mb-4 flex max-w-5xl items-start gap-1.5 text-sm text-amber-700 dark:text-amber-300">
-          <Lock className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>
-            Взвешивание подтверждено — форма заблокирована. Чтобы добавить или
-            изменить данные, отмените подтверждение.
-          </span>
+          <span>{m.weighingLockedMessage}</span>
         </p>
       ) : null}
 
       <div className="mb-6 flex max-w-5xl flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <p className="text-sm text-muted-foreground">
           {m.allWeighed ? (
-            m.totalOnsite > 0 ? (
+            m.totalEventRegistrations === 0 ? (
+              <>
+                Взвешены все спортсмены — все добавлены на месте:{" "}
+                {m.totalOnsite}
+              </>
+            ) : m.totalOnsite > 0 ? (
               <>
                 Все зарегистрированные на событие взвешены · всего спортсменов{" "}
                 {m.totalAthletes} (из них добавлено на месте: {m.totalOnsite})
@@ -98,6 +93,9 @@ export default function WeighingBoard() {
             size="sm"
             onClick={() => m.setIsRevokeWeighingOpen(true)}
             disabled={m.setupLocked}
+            title={
+              m.setupLocked ? eventLockHeadline(m.stageLock) : undefined
+            }
             className="w-full border-amber-500/40 text-amber-700 hover:bg-amber-500/10 sm:w-auto dark:text-amber-300"
           >
             <Undo2 className="mr-1.5 h-4 w-4" />
@@ -112,7 +110,7 @@ export default function WeighingBoard() {
             className="w-full bg-emerald-600 text-white hover:bg-emerald-700 sm:w-auto"
             title={
               m.setupLocked
-                ? "Сетки уже сформированы"
+                ? eventLockHeadline(m.stageLock)
                 : m.allWeighed
                   ? "Все спортсмены уже взвешены"
                   : undefined

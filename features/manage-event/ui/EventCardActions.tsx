@@ -11,6 +11,7 @@ import {
   Scale,
   Trash2,
 } from "lucide-react";
+import { eventStageLock } from "@/entities/event";
 import { Button } from "@/shared/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { Modal } from "@/shared/ui/modal";
@@ -35,11 +36,14 @@ type ManageableEvent = {
   images?: { id: string; imageUrl: string; eventId: string }[];
   updatedAt?: string;
   isOver?: boolean;
+  startedAt?: string | null;
   archivedAt?: string | null;
   cancelledAt?: string | null;
   canDelete?: boolean;
   canArchive?: boolean;
   canCancel?: boolean;
+  /** Карточку можно править только до старта соревнования. */
+  canEdit?: boolean;
 };
 
 type EventCardActionsProps = {
@@ -80,6 +84,13 @@ export function EventCardActions({
   const canDelete = event.canDelete === true;
   const canArchive = event.canArchive === true;
   const canCancel = event.canCancel === true;
+  /**
+   * Карточка правится только до старта: после него название, дата, место и
+   * галерея — часть зафиксированных итогов, и бэкенд отвечает 409. Флаг
+   * приходит с сервера (`canEdit`), а если ответ его не содержал (кэш),
+   * состояние события считает та же политика, что и на досках.
+   */
+  const canEdit = event.canEdit ?? !eventStageLock(event).metaLocked;
 
   const openEdit = () => {
     setIsMenuOpen(false);
@@ -227,7 +238,7 @@ export function EventCardActions({
           title="Действия с событием"
         >
           <div className="flex flex-col gap-2">
-            {!isArchived ? (
+            {canEdit ? (
               <Button
                 type="button"
                 className={cn(
@@ -249,7 +260,7 @@ export function EventCardActions({
   }
 
   if (variant === "toolbar") {
-    const editButton = !isArchived ? (
+    const editButton = canEdit ? (
       <Button
         type="button"
         className={cn(
@@ -318,7 +329,7 @@ export function EventCardActions({
     );
   }
 
-  const editButton = !isArchived ? (
+  const editButton = canEdit ? (
     <Button
       type="button"
       variant="ghost"
@@ -415,7 +426,7 @@ export function EventCardActions({
             title={event.title}
           >
             <div className="flex flex-col gap-2">
-              {!isArchived ? (
+              {canEdit ? (
                 <Button
                   type="button"
                   className="h-11 w-full !border-0 bg-black/10 text-foreground shadow-none hover:bg-black/16 dark:bg-white/14 dark:text-white dark:hover:bg-white/22"

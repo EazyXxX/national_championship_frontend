@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { useEvent } from '@/entities/event';
+import { eventLockHeadline, useEventLocked } from '@/entities/event';
 import {
   assignJudgeToMat,
   removeJudgeFromMat,
@@ -27,12 +27,18 @@ export function useMatsBoard() {
   const eventId = (params?.id as string) || '';
 
   const access = useJudgeEventAccess(eventId);
-  const { loading: eventLoading } = useEvent(eventId, {
-    refetchInterval: Boolean(eventId) ? 30_000 : false,
-  });
+  // Одна подписка на событие: гейт загрузки и блокировки.
+  const { loading: eventLoading, lock } = useEventLocked(eventId);
 
-  const canManage = access.isAdmin;
-  const seeAllMats = canManage;
+  /**
+   * Права на назначение судей и «вижу все ковры» — разные вещи: после
+   * завершения соревнования назначать нельзя, но админ по-прежнему должен
+   * видеть все ковры. Поэтому доступ к списку (`seesAllMats`) не выводится
+   * из права на правку (`canManage`), иначе на закрытом событии админ видел
+   * бы пустой экран «Мои ковры».
+   */
+  const canManage = access.isAdmin && !lock.resultsLocked;
+  const seesAllMats = access.isAdmin;
   const canAccess = access.canAccessEvent;
   const isAuth = access.isAuth;
 
@@ -59,18 +65,18 @@ export function useMatsBoard() {
     !access.loading &&
     !eventLoading &&
     canAccess;
-  const allMatsQuery = useMatsByEvent(seeAllMats ? eventId : undefined, {
+  const allMatsQuery = useMatsByEvent(seesAllMats ? eventId : undefined, {
     // Поллинг: админ назначил судью/создал ковёр — судья увидит за ≤10 с.
-    refetchInterval: seeAllMats && eventId ? 10_000 : false,
+    refetchInterval: seesAllMats && eventId ? 10_000 : false,
   });
   const myMatsQuery = useMyMatsByEvent(eventId, {
-    enabled: ready && !seeAllMats,
-    refetchInterval: ready && !seeAllMats ? 10_000 : false,
+    enabled: ready && !seesAllMats,
+    refetchInterval: ready && !seesAllMats ? 10_000 : false,
   });
-  const mats = seeAllMats ? allMatsQuery.data : myMatsQuery.data;
-  const matsLoading = seeAllMats ? allMatsQuery.loading : myMatsQuery.loading;
-  const matsError = seeAllMats ? allMatsQuery.error : myMatsQuery.error;
-  const refetchMats = seeAllMats ? allMatsQuery.refetch : myMatsQuery.refetch;
+  const mats = seesAllMats ? allMatsQuery.data : myMatsQuery.data;
+  const matsLoading = seesAllMats ? allMatsQuery.loading : myMatsQuery.loading;
+  const matsError = seesAllMats ? allMatsQuery.error : myMatsQuery.error;
+  const refetchMats = seesAllMats ? allMatsQuery.refetch : myMatsQuery.refetch;
 
   const { data: eventJudges } = useEventJudges(eventId, {
     enabled: Boolean(eventId) && canManage,
@@ -165,6 +171,12 @@ export function useMatsBoard() {
   };
 
   const handleAssignJudgesToMat = async () => {
+    // Составы закрыты — страховка от гонки: диалог мог остаться открытым
+    // с момента завершения или отмены соревнования.
+    if (lock.resultsLocked) {
+      notify.error(`${eventLockHeadline(lock)} — изменять состав судей нельзя`);
+      return;
+    }
     if (!selectedMat || !matJudgesDirty) return;
     setSavingJudges(true);
     try {
@@ -197,6 +209,9 @@ export function useMatsBoard() {
   return {
     eventId,
     canManage,
+    seesAllMats,
+    /** Состояние события: подписи блокировок и причина закрытия. */
+    lock,
     isAuth,
     canAccess,
     loading,

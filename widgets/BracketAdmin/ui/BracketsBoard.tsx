@@ -24,7 +24,13 @@ import {
   competitionStatsFromBrackets,
   type BracketDto,
 } from "@/entities/bracket";
-import { startEvent, useEvent, useEventRegistrations } from "@/entities/event";
+import {
+  eventLockHeadline,
+  eventStageLock,
+  startEvent,
+  useEvent,
+  useEventRegistrations,
+} from "@/entities/event";
 import { useCompetitionRegistrations, isSamePersonAsCompetitionReg } from "@/entities/participant";
 import { isPlatformAdmin, useMe } from "@/entities/user";
 import { ApiError } from "@/shared/api/http";
@@ -180,9 +186,8 @@ export default function BracketsBoard() {
     [list],
   );
 
-  const isEventOver = eventData?.isOver || false;
-  const competitionStarted = Boolean(eventData?.startedAt);
-  const setupLocked = competitionStarted || isEventOver;
+  const lock = eventStageLock(eventData);
+  const setupLocked = lock.bracketsLocked;
   const totalRegistrations = eventRegistrations?.length || 0;
   const weighedCount = competitionRegistrations?.length || 0;
 
@@ -240,7 +245,7 @@ export default function BracketsBoard() {
           Общая сетка
         </Button>
       ) : null}
-      {list.length > 0 && !competitionStarted && !isEventOver ? (
+      {list.length > 0 && !setupLocked ? (
         <Button
           onClick={() => setIsStartDialogOpen(true)}
           disabled={loading || starting}
@@ -254,7 +259,7 @@ export default function BracketsBoard() {
         disabled={loading || generating || bracketsLocked}
         title={
           setupLocked
-            ? "Соревнование начато — сетки менять нельзя"
+            ? `${eventLockHeadline(lock)} — сетки менять нельзя`
             : bracketsBlockedBy.length > 0
               ? `Сначала выполните: ${bracketsBlockedBy.join("; ")}`
               : undefined
@@ -294,7 +299,9 @@ export default function BracketsBoard() {
       {setupLocked ? (
         <p className="mt-2 mb-2 flex items-start gap-1.5 text-sm text-amber-700 dark:text-amber-300">
           <Lock className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>Соревнование уже начато — турнирные сетки менять нельзя.</span>
+          <span>
+            {eventLockHeadline(lock)} — турнирные сетки менять нельзя.
+          </span>
         </p>
       ) : null}
       <StatsLink eventId={eventId} className="mb-6" />

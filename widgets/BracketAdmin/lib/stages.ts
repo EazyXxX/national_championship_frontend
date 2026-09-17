@@ -58,8 +58,9 @@ export type BracketCheckItem = {
 
 /**
  * Взвешены ли все заявленные (зарегистрированные на событие) спортсмены.
- * Спортсмены, добавленные «с места», не учитываются: их взвешивание
- * не может «дозаполнить» счётчик за неявившихся.
+ * Спортсмены, добавленные «с места», не «дозаполняют» счётчик за неявившихся,
+ * но если заявок нет вовсе (все пришли сразу на взвешивание), этап считается
+ * пройденным: иначе подтвердить взвешивание и сформировать сетки нельзя никогда.
  */
 export function isWeighingComplete(input: {
   registrations: number;
@@ -68,7 +69,7 @@ export function isWeighingComplete(input: {
 }): boolean {
   const pendingWeigh =
     input.pendingWeigh ?? Math.max(0, input.registrations - input.weighed);
-  return input.registrations > 0 && pendingWeigh === 0;
+  return pendingWeigh === 0 && (input.registrations > 0 || input.weighed > 0);
 }
 
 /** Visual checklist for the brackets page: both completed and remaining steps. */
@@ -87,7 +88,9 @@ export function isWeighingComplete(input: {
         label:
           input.weighingConfirmed && input.weighed === 0
             ? "Взвешивание подтверждено вручную."
-            : "Завершите взвешивание спортсменов.",
+            : input.registrations === 0
+              ? "Добавьте спортсменов на взвешивании или подтвердите взвешивание вручную."
+              : "Завершите взвешивание спортсменов.",
         done: allWeighed || Boolean(input.weighingConfirmed),
       },
     ];
@@ -186,7 +189,9 @@ export function buildStages(input: AdminStageInput): StageInfo[] {
             ]
           : []
         : input.registrations === 0
-          ? ["Нет зарегистрированных участников."]
+          ? [
+              "Нет зарегистрированных участников — добавьте спортсменов на взвешивании или подтвердите взвешивание вручную.",
+            ]
             : input.weighed === 0
               ? ["Взвешивание не проводилось."]
               : !isWeighingComplete(input)

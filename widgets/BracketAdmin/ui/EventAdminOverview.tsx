@@ -8,7 +8,12 @@ import { Button } from '@/shared/ui/button';
 import { ConfirmModal } from '@/shared/ui/confirm-modal';
 import { CancelEventModal } from '@/features/manage-event';
 import { notify } from '@/shared/ui/notify';
-import { useEvent, endEvent, startEvent } from '@/entities/event';
+import {
+  eventStageLock,
+  useEvent,
+  endEvent,
+  startEvent,
+} from '@/entities/event';
 import {
   useEventFights,
   useMatsByEvent,
@@ -96,8 +101,8 @@ export default function EventAdminOverview() {
     );
   }
 
-  const isEventOver = eventData?.isOver || false;
-  const isEventCancelled = Boolean(eventData?.cancelledAt);
+  // Состояние события читаем через общую политику: те же флаги, что на досках.
+  const lock = eventStageLock(eventData);
   const totalRegistrations = eventRegistrations?.length || 0;
   const weighedCount = competitionRegistrations?.length || 0;
 
@@ -149,7 +154,7 @@ export default function EventAdminOverview() {
     }
   };
 
-  if (isEventCancelled) {
+  if (lock.cancelled) {
     return (
       <div>
         <h1 className="text-2xl font-bold sm:text-3xl">
@@ -175,7 +180,7 @@ export default function EventAdminOverview() {
         Вернуться к событию
       </Link>
 
-      {isEventOver ? (
+      {lock.isOver ? (
         <div className="mt-4">
           <FinishedEventNotice />
         </div>
@@ -191,7 +196,7 @@ export default function EventAdminOverview() {
           }
           if (
             stage.id === "fights" &&
-            !eventData?.startedAt &&
+            !lock.started &&
             (brackets?.length ?? 0) > 0
           ) {
             setIsStartEventDialogOpen(true);
@@ -201,7 +206,7 @@ export default function EventAdminOverview() {
         }}
       />
 
-      {!isEventOver && !isEventCancelled ? (
+      {!lock.isOver && !lock.cancelled ? (
         <div className="mt-8 flex justify-center border-t border-border pt-4 sm:justify-end">
           <Button
             type="button"

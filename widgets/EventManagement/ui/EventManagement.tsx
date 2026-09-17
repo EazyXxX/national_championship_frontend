@@ -16,7 +16,7 @@ import { ConfirmModal } from "@/shared/ui/confirm-modal";
 import { BackToStagesLink } from "@/features/back-to-stages";
 import { StatsLink } from "@/features/stats-link";
 import { canAccessEventAdmin, useMe } from "@/entities/user";
-import { useEvent } from "@/entities/event";
+import { eventLockHeadline, eventStageLock, useEvent } from "@/entities/event";
 import {
   createMat,
   deleteMat,
@@ -173,7 +173,8 @@ export default function ManagementPage() {
   const mats: Mat[] = matsData || [];
   const allJudges: Judge[] = (judgesData || []).filter((j) => j.isActive);
   const eventJudges: Judge[] = eventJudgesData || [];
-  const setupLocked = Boolean(eventData?.hasBrackets || eventData?.isOver);
+  const lock = eventStageLock(eventData);
+  const setupLocked = lock.setupLocked;
 
   const judgeFio = (judge: Judge) =>
     [judge.lastName, judge.firstName, judge.middleName].filter(Boolean).join(" ");
@@ -198,7 +199,7 @@ export default function ManagementPage() {
           <p className="mt-2 flex items-start gap-1.5 text-sm text-amber-700 dark:text-amber-300">
             <Lock className="mt-0.5 h-4 w-4 shrink-0" />
             <span>
-              Сетки уже сформированы — состав судей и ковры менять нельзя.
+              {eventLockHeadline(lock)} — состав судей и ковры менять нельзя.
             </span>
           </p>
         ) : null}

@@ -1,6 +1,8 @@
 'use client';
 
 import { JudgeSelectChips, JUDGE_SELECT_MODAL_CLASS } from '@/entities/bracket';
+import { eventLockHeadline } from '@/entities/event';
+import { Lock } from 'lucide-react';
 import { Card, CardContent } from '@/shared/ui/card';
 import { Modal, ModalActions } from '@/shared/ui/modal';
 import { BackToStagesLink } from '@/features/back-to-stages';
@@ -35,11 +37,11 @@ export default function MatsBoard() {
     <div>
       <div className="mb-6">
         <h1 className="text-2xl font-bold sm:text-3xl">
-          {board.canManage ? 'Ковры' : 'Мои ковры'}
+          {board.seesAllMats ? 'Ковры' : 'Мои ковры'}
         </h1>
         <BackToStagesLink eventId={board.eventId} />
         <p className="mt-2 text-sm text-muted-foreground">
-          {board.canManage
+          {board.seesAllMats
             ? 'Назначение судей на ковры и судейство боёв'
             : 'Ковры, на которые вы назначены судьёй'}
         </p>
@@ -47,6 +49,14 @@ export default function MatsBoard() {
           Если следующий бой нельзя провести — откройте другой из очереди.
           Пока на ковре идёт бой, новый начать нельзя.
         </p>
+        {board.lock.resultsLocked ? (
+          <p className="mt-2 flex items-start gap-1.5 text-sm text-amber-700 dark:text-amber-300">
+            <Lock className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>
+              {eventLockHeadline(board.lock)} — изменять состав судей нельзя.
+            </span>
+          </p>
+        ) : null}
         <StatsLink eventId={board.eventId} />
       </div>
 
@@ -54,7 +64,7 @@ export default function MatsBoard() {
         <Card>
           <CardContent className="pt-6">
             <p className="text-center text-muted-foreground">
-              {board.canManage
+              {board.seesAllMats
                 ? 'Ковры ещё не созданы. Добавьте их в разделе «Управление».'
                 : 'Вы не назначены судьёй ни на один ковёр для этого события.'}
             </p>
@@ -63,7 +73,7 @@ export default function MatsBoard() {
       ) : (
         <div
           className={
-            board.canManage || board.matsWithFights.length > 1
+            board.seesAllMats || board.matsWithFights.length > 1
               ? // 2 колонки уже с планшета: на 768–1023px одна карточка
                 // растягивалась на всю ширину ~700px и список выглядел пусто.
                 'grid gap-3 md:grid-cols-2'

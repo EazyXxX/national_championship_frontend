@@ -3,6 +3,7 @@
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { isPlatformAdmin, useMe } from '@/entities/user';
 import { useJudgeEventAccess, type BracketParticipant } from '@/entities/bracket';
+import { Lock } from 'lucide-react';
 import { useEffect, useLayoutEffect, useState, useRef, useCallback } from 'react';
 import { Button } from '@/shared/ui/button';
 import { cn } from '@/shared/lib/utils';
@@ -36,6 +37,7 @@ import {
   fightDeskHref,
 } from '@/features/open-fight';
 import { FighterCard } from './fighter-card';
+import { FightResultView } from './fight-result-view';
 import { useFightDesk, type SideKey } from '../model/use-fight-desk';
 import {
   JUDGE_DECISION_REASON_OTHER,
@@ -274,6 +276,8 @@ function FightControls({
   canAdjustTime,
   /** Есть следующий бой — кнопка перехода живёт здесь, а не в шапке. */
   canGoNext,
+  eventLocked,
+  eventLockedReason,
   onStart,
   onResume,
   onPause,
@@ -288,6 +292,9 @@ function FightControls({
   isCompleted: boolean;
   canReopen: boolean;
   canGoNext: boolean;
+  /** Соревнование завершено — пульт только для чтения. */
+  eventLocked: boolean;
+  eventLockedReason: string;
   canUndo: boolean;
   canStart: boolean;
   canResume: boolean;
@@ -420,7 +427,7 @@ function FightControls({
             <button
               type="button"
               aria-label="Старт боя"
-              title={startBlockedReason ?? 'Старт боя'}
+              title={eventLocked ? eventLockedReason : startBlockedReason ?? 'Старт боя'}
               className={cn(actionBtn, 'bg-green-600 hover:bg-green-700')}
               disabled={!canStart}
               onClick={onStart}
@@ -905,6 +912,9 @@ export default function JudgeFightPage({
     canEditScores,
     canUndo,
     canReopen,
+    eventLocked,
+    eventLockedLabel,
+    eventLockedReason,
     isScoreDraw,
     handleStartFight,
     handleStopFight,
@@ -989,6 +999,12 @@ export default function JudgeFightPage({
   // пересмотреть и следующего боя нет — пустая полоса только закрывала бы карточку.
   const showControls =
     fight.status !== 'COMPLETED' || canReopen || Boolean(nextFight);
+
+  // Режим просмотра на заблокированном пульте (соревнование завершено):
+  // только итог — счёт, победитель, причина решения. Ни карточек с кнопками,
+  // ни табов углов, ни панели управления. У незавершённого боя показываем
+  // тот же экран с пометкой, что результат не зафиксирован.
+  const showResultView = eventLocked;
 
   /** Карточка угла в натуральном размере — не масштабируется и не ужимается. */
   const renderFighterCard = (side: SideKey) => {
@@ -1224,16 +1240,23 @@ export default function JudgeFightPage({
                 {categoryLabel}
                 {fight.isFinal ? ' · Финал' : ''}
               </p>
-              <FightTimer
-                startTime={fight.actualStartTime}
-                endTime={fight.actualEndTime}
-                isRunning={isFightRunning}
-                isPaused={isFightPaused}
-                pausedAt={fight.pausedAt}
-                totalPausedDuration={fight.totalPausedDuration}
-                variant="caption"
-                isCompleted={fight.status === 'COMPLETED'}
-              />
+              {eventLocked ? (
+                <p className="flex items-center justify-center gap-1 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                  <Lock className="h-3 w-3 shrink-0" />
+                  {eventLockedLabel}
+                </p>
+              ) : (
+                <FightTimer
+                  startTime={fight.actualStartTime}
+                  endTime={fight.actualEndTime}
+                  isRunning={isFightRunning}
+                  isPaused={isFightPaused}
+                  pausedAt={fight.pausedAt}
+                  totalPausedDuration={fight.totalPausedDuration}
+                  variant="caption"
+                  isCompleted={fight.status === 'COMPLETED'}
+                />
+              )}
             </div>
             {/* Кнопки «Свернуть / Полный экран» на тач-устройстве нет. */}
             {!isTouchPrimary ? (
@@ -1293,6 +1316,12 @@ export default function JudgeFightPage({
               {categoryLabel}
               {fight.isFinal ? ' · Финал' : ''}
             </p>
+            {eventLocked ? (
+              <p className="flex w-full items-center justify-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-300">
+                <Lock className="h-3.5 w-3.5 shrink-0" />
+                {eventLockedReason}
+              </p>
+            ) : null}
 
             {/* Кнопка «Свернуть / Полный экран» — только настольный браузер: на
                 телефоне она не нужна (раскладка всегда модалка), а на iPad/
@@ -1345,7 +1374,7 @@ export default function JudgeFightPage({
                 (FightControls): в портрете — полоса снизу, в альбоме — полоса
                 у правого края. */}
             <div className="flex min-w-0 items-start justify-center gap-1.5 sm:justify-end">
-              {fight.status !== 'COMPLETED' ? (
+              {!showResultView && fight.status !== 'COMPLETED' ? (
                 <Button
                   type="button"
                   onClick={() => void handleUndo()}
@@ -1407,7 +1436,7 @@ export default function JudgeFightPage({
                           ? 'h-10 gap-1 bg-green-600 px-2 text-sm font-semibold text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-40'
                           : 'h-9 gap-1 bg-green-600 px-1.5 text-xs font-semibold text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-40'
                       }
-                      title={startBlockedReason ?? undefined}
+                      title={eventLocked ? eventLockedReason : startBlockedReason ?? undefined}
                     >
                       <Play className="h-3.5 w-3.5 shrink-0" />
                       Старт
@@ -1548,7 +1577,11 @@ export default function JudgeFightPage({
             переключается табом со счётом обоих (или свайпом по карточке). В
             альбоме влезают оба: они стоят рядом, листается вся область целиком,
             поэтому ряды кнопок у красного и синего всегда на одной высоте. */}
-        {isCompactDesk ? (
+        {/* Режим просмотра заблокированного пульта: только итог боя,
+            без единого элемента управления. */}
+        {showResultView ? (
+          <FightResultView fight={fight} note={eventLockedReason} />
+        ) : isCompactDesk ? (
           <div className="mx-auto w-full max-w-[90rem]">
             {isPhonePortrait ? (
               <>
@@ -1617,7 +1650,7 @@ export default function JudgeFightPage({
 
       {/* Управление боем — только на телефоне/компактном экране: в портрете
           полоса снизу, в альбоме — пришвартованная полоса справа. */}
-      {isCompactDesk && showControls ? (
+      {isCompactDesk && showControls && !showResultView ? (
         <FightControls
           variant={isPhonePortrait ? 'bar' : 'strip'}
           isCompleted={fight.status === 'COMPLETED'}
@@ -1639,6 +1672,8 @@ export default function JudgeFightPage({
           onReopen={() => setPending({ type: 'reopen' })}
           onAdjustTime={handleAddTime}
           canGoNext={fight.status === 'COMPLETED' && Boolean(nextFight)}
+          eventLocked={eventLocked}
+          eventLockedReason={eventLockedReason}
           onNext={() => {
             if (nextFight) openNextFight(nextFight.id);
           }}

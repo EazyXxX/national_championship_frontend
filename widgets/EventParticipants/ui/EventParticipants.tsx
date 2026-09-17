@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
+  eventLockHeadline,
+  eventStageLock,
   updateEventRegistration,
   useEvent,
   useEventRegistrations,
@@ -57,6 +59,7 @@ export default function EventParticipants() {
   const eventId = (params?.id as string) || "";
   const { me, loading: meLoading } = useMe();
   const { data: event, loading: eventLoading } = useEvent(eventId);
+  const lock = eventStageLock(event);
   const [savingPaidId, setSavingPaidId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -148,9 +151,7 @@ export default function EventParticipants() {
 
   if (!me || !canAccess) return null;
 
-  const paymentLocked = Boolean(
-    event?.startedAt || event?.isOver || event?.cancelledAt,
-  );
+  const paymentLocked = lock.paymentsLocked;
 
   const handleSetPaid = async (row: ParticipantRow, nextPaid: boolean) => {
     if (paymentLocked) return;
@@ -190,7 +191,8 @@ export default function EventParticipants() {
           <p className="mt-2 flex items-start gap-1.5 text-sm text-amber-700 dark:text-amber-300">
             <Lock className="mt-0.5 h-4 w-4 shrink-0" />
             <span>
-              Соревнование уже начато — данные участников менять нельзя.
+              {eventLockHeadline(lock)} — данные участников и оплата менять
+              нельзя.
             </span>
           </p>
         ) : null}

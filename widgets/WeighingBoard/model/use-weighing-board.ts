@@ -19,7 +19,8 @@ import {
 } from "@/entities/participant";
 import {
   useEventRegistrations,
-  useEvent,
+  useEventLocked,
+  eventLockHeadline,
   confirmEventWeighing,
   type EventRegistrationWithUser as EventRegistration,
 } from "@/entities/event";
@@ -70,11 +71,23 @@ export function useWeighingBoard() {
   }, [meLoading, canAccess, me?.isJudge, eventId, router]);
 
   // ---- Данные сервера -----------------------------------------------------
-  const { data: eventData } = useEvent(eventId, {
-    refetchInterval: 30_000,
-  });
-  const weighingConfirmed = eventData?.weighingConfirmed ?? false;
-  const setupLocked = Boolean(eventData?.hasBrackets || eventData?.isOver);
+  // Единая подписка на событие: она же отдаёт рассчитанные блокировки — ту же
+  // политику, что и бэкенд (entities/event/lib/eventStageLock).
+  const { lock } = useEventLocked(eventId);
+  const weighingConfirmed = lock.weighingConfirmed;
+  const setupLocked = lock.setupLocked;
+
+  /**
+   * Одна причина блокировки на все точки входа — тосты, баннер и подсказки.
+   * Порядок важен: отмена и архив старше завершения, завершение — старше
+   * старта, а сформированные сетки закрывают взвешивание независимо от
+   * подтверждения (отменить подтверждение не вернёт формам доступ).
+   */
+  const weighingLockedMessage = lock.paymentsLocked
+    ? `${eventLockHeadline(lock)} — добавлять и менять результаты взвешивания нельзя.`
+    : lock.hasBrackets
+      ? "Сетки уже сформированы — добавлять и менять результаты взвешивания нельзя."
+      : "Взвешивание подтверждено — сначала отмените подтверждение.";
 
   const {
     data: registrations,
@@ -264,14 +277,8 @@ export function useWeighingBoard() {
 
   const handleSelectRegisteredUser = (registration: EventRegistration) => {
     if (!registration.user) return;
-    if (setupLocked) {
-      notify.error("Сетки уже сформированы. Изменить взвешивание нельзя.");
-      return;
-    }
-    if (weighingConfirmed) {
-      notify.error(
-        "Взвешивание подтверждено. Сначала отмените подтверждение.",
-      );
+    if (setupLocked || weighingConfirmed) {
+      notify.error(weighingLockedMessage);
       return;
     }
     if (idDocStatus[registration.user.id] === false) {
@@ -300,11 +307,7 @@ export function useWeighingBoard() {
   // ---- Открытие/закрытие мобильного шита взвешивания ----------------------
   const openManualCreate = () => {
     if (setupLocked || weighingConfirmed) {
-      notify.error(
-        weighingConfirmed
-          ? "Взвешивание подтверждено. Сначала отмените подтверждение."
-          : "Сетки уже сформированы — добавлять нельзя",
-      );
+      notify.error(weighingLockedMessage);
       return;
     }
     setValidationErrors({});
@@ -363,11 +366,7 @@ export function useWeighingBoard() {
   // ---- Регистрация (создание) --------------------------------------------
   const handleSubmit = async () => {
     if (setupLocked || weighingConfirmed) {
-      notify.error(
-        weighingConfirmed
-          ? "Сначала отмените подтверждение взвешивания"
-          : "Сетки уже сформированы — добавлять нельзя",
-      );
+      notify.error(weighingLockedMessage);
       return;
     }
     if (!foundCategory) {
@@ -458,11 +457,7 @@ export function useWeighingBoard() {
 
   const handleEdit = (registration: CompetitionRegistration) => {
     if (setupLocked || weighingConfirmed) {
-      notify.error(
-        weighingConfirmed
-          ? "Взвешивание подтверждено. Сначала отмените подтверждение."
-          : "Сетки уже сформированы. Изменить взвешивание нельзя.",
-      );
+      notify.error(weighingLockedMessage);
       return;
     }
     setEditingRegistration(registration);
@@ -568,11 +563,7 @@ export function useWeighingBoard() {
 
   const handleQuickEdit = (registration: CompetitionRegistration) => {
     if (setupLocked || weighingConfirmed) {
-      notify.error(
-        weighingConfirmed
-          ? "Взвешивание подтверждено. Сначала отмените подтверждение."
-          : "Сетки уже сформированы. Изменить взвешивание нельзя.",
-      );
+      notify.error(weighingLockedMessage);
       return;
     }
     const participant = registration.participant;
@@ -710,6 +701,12 @@ export function useWeighingBoard() {
 
   // ---- Подтверждение взвешивания ------------------------------------------
   const handleConfirmWeighing = async () => {
+    // Страховка от гонки: модалка могла остаться открытой с момента завершения
+    // соревнования (кнопка уже погашена, но подтверждение успело бы уйти).
+    if (setupLocked) {
+      notify.error(weighingLockedMessage);
+      return;
+    }
     try {
       await confirmEventWeighing(eventId, true);
       setIsConfirmWeighingOpen(false);
@@ -722,6 +719,10 @@ export function useWeighingBoard() {
   };
 
   const handleRevokeWeighing = async () => {
+    if (setupLocked) {
+      notify.error(weighingLockedMessage);
+      return;
+    }
     try {
       await confirmEventWeighing(eventId, false);
       setIsRevokeWeighingOpen(false);
@@ -761,9 +762,13 @@ export function useWeighingBoard() {
   /**
    * Взвешены все, если не осталось никого из зарегистрированных на событие;
    * «сместные» спортсмены ни на что не влияют — их взвешивание добровольное.
+   * Но если регистраций на событие нет вообще (все пришли сразу на
+   * взвешивание), завершением считаем и этот случай: иначе подтвердить
+   * взвешивание нельзя было бы никогда, а без него не сформировать сетки.
    */
   const allWeighed =
-    totalEventRegistrations > 0 && pendingWeighCount === 0;
+    pendingWeighCount === 0 &&
+    (totalEventRegistrations > 0 || totalWeighed > 0);
 
   /** Общий итог по спортсменам в сетках: учётные + добавленные с места. */
   const totalAthletes = totalWeighed + pendingWeighCount;
@@ -776,6 +781,10 @@ export function useWeighingBoard() {
     canAccess,
     meLoading,
     weighingConfirmed,
+    /** Полный набор блокировок события — для подсказок кнопок. */
+    stageLock: lock,
+    /** Готовая причина блокировки — для баннера. */
+    weighingLockedMessage,
     setupLocked,
     formLocked,
     allWeighed,

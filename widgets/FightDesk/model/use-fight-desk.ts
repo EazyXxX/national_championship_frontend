@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { notify } from '@/shared/ui/notify';
 import { ApiError } from '@/shared/api/http';
+import { eventLockHeadline, useEventLocked } from '@/entities/event';
 import {
   adjustFightPausedDuration,
   assignFightJudge as assignFightJudgeApi,
@@ -53,6 +54,11 @@ export type UseFightDesk = {
   canUndo: boolean;
   lastUndoLabel: string | null;
   canReopen: boolean;
+  /** Соревнование завершено — пульт боя только для чтения. */
+  eventLocked: boolean;
+  /** Короткая причина блокировки («Соревнование завершено»). */
+  eventLockedLabel: string;
+  eventLockedReason: string;
   /** Счёт равный — после Стоп сразу модалка решения судьи. */
   isScoreDraw: boolean;
   handleStartFight: () => Promise<void>;
@@ -140,6 +146,9 @@ export function useFightDesk(
   const searchParams = useSearchParams();
   const isFullscreen = searchParams?.get('fullscreen') === '1';
   const judgeUserId = options?.judgeUserId ?? null;
+
+  /** Соревнование завершено — пульт только для чтения. */
+  const { lock } = useEventLocked(eventId || undefined);
 
   const [updatingScores, setUpdatingScores] = useState(false);
   const [decisionOpen, setDecisionOpen] = useState(false);
@@ -693,15 +702,21 @@ export function useFightDesk(
 
   const isFightRunning = fightStatus === 'IN_PROGRESS';
   const isFightPaused = fightStatus === 'PAUSED';
-  const canStart = fightStatus === 'SCHEDULED' && !otherLiveOnMat;
-  const canStop = isFightRunning || isFightPaused;
-  const canPause = isFightRunning;
-  const canResume = isFightPaused;
-  const canEditScores = isFightRunning || isFightPaused;
+  // Соревнование завершено/отменено/в архиве: ни старта, ни пауз, ни правок
+  // счёта — пульт превращается в просмотр (та же политика, что на бэкенде).
+  const eventLocked = lock.resultsLocked;
+  const canStart = fightStatus === 'SCHEDULED' && !otherLiveOnMat && !eventLocked;
+  const canStop = (isFightRunning || isFightPaused) && !eventLocked;
+  const canPause = isFightRunning && !eventLocked;
+  const canResume = isFightPaused && !eventLocked;
+  const canEditScores = (isFightRunning || isFightPaused) && !eventLocked;
   const canUndo = canEditScores && undoStack.length > 0 && !updatingScores;
   const lastUndoLabel = undoStack.length > 0 ? undoStack[undoStack.length - 1].label : null;
   const canReopen =
-    isFightCompleted && !fight?.isBye && !reopenBlockedByDownstream;
+    isFightCompleted && !fight?.isBye && !reopenBlockedByDownstream && !eventLocked;
+  /** Короткая подпись блокировки — для тесной шапки телефона. */
+  const eventLockedLabel = eventLockHeadline(lock);
+  const eventLockedReason = `${eventLockedLabel} — результаты боя изменить нельзя`;
 
   return {
     fight,
@@ -725,6 +740,9 @@ export function useFightDesk(
     canUndo,
     lastUndoLabel,
     canReopen,
+    eventLocked,
+    eventLockedLabel,
+    eventLockedReason,
     isScoreDraw,
     handleStartFight,
     handleStopFight,

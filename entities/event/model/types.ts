@@ -43,6 +43,11 @@ export type EventDto = {
   canArchive?: boolean;
   /** True when unfinished event already has participants/brackets. */
   canCancel?: boolean;
+  /**
+   * Карточку события (название, дата, место, галерея) можно править только
+   * до старта: позже она часть зафиксированных итогов и афиш.
+   */
+  canEdit?: boolean;
   /** True when tournament brackets already exist. */
   hasBrackets?: boolean;
   /** Weigh-in manually confirmed by the supervisor (backend-persisted). */
