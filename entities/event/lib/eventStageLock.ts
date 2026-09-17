@@ -40,6 +40,8 @@ export type EventStageLock = {
   paymentsLocked: boolean;
   /** Генерация сеток: закрывается со стартом. */
   bracketsLocked: boolean;
+  /** Ведение боёв (старт, счёт, паузы, решения): доступно только после старта. */
+  fightOpsLocked: boolean;
   /** Результаты боёв и состав судей на коврах: закрываются завершением. */
   resultsLocked: boolean;
 };
@@ -67,6 +69,10 @@ export function eventStageLock(
     setupLocked: closed || isOver || started || hasBrackets,
     paymentsLocked: closed || isOver || started,
     bracketsLocked: closed || isOver || started,
+    // Ведение боя начинается вместе с соревнованием: до старта пульт может
+    // показывать расписание и подготовку, но не вести бой. Подготовка боя
+    // (назначение ковра/судьи) нужна ещё до старта и на этом флаге не висит.
+    fightOpsLocked: closed || isOver || !started,
     resultsLocked: closed || isOver,
   };
 }

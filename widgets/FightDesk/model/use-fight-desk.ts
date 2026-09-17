@@ -243,9 +243,14 @@ export function useFightDesk(
     );
   }, [matFights, fightId, needsMatOccupancyCheck]);
 
-  const startBlockedReason = otherLiveOnMat
-    ? 'На этом ковре уже идёт другой бой. Дождитесь его завершения.'
-    : null;
+  const startBlockedReason = lock.resultsLocked
+    // Завершение/отмена/архив объясняет баннер — не дублируем причину.
+    ? null
+    : !lock.started
+      ? 'Соревнование ещё не начато — вести бои нельзя.'
+      : otherLiveOnMat
+        ? 'На этом ковре уже идёт другой бой. Дождитесь его завершения.'
+        : null;
 
   const categoryLabel = useMemo(() => {
     const wc = fight?.bracket?.weightCategory;
@@ -672,15 +677,20 @@ export function useFightDesk(
   // Соревнование завершено/отменено/в архиве: ни старта, ни пауз, ни правок
   // счёта — пульт превращается в просмотр (та же политика, что на бэкенде).
   const eventLocked = lock.resultsLocked;
-  const canStart = fightStatus === 'SCHEDULED' && !otherLiveOnMat && !eventLocked;
-  const canStop = (isFightRunning || isFightPaused) && !eventLocked;
-  const canPause = isFightRunning && !eventLocked;
-  const canResume = isFightPaused && !eventLocked;
-  const canEditScores = (isFightRunning || isFightPaused) && !eventLocked;
+  // Ведение боя (старт, счёт, паузы, решения) открывается только после старта
+  // соревнования. Подготовка боя (ковёр, судья) на пульте не ведётся и до
+  // старта не блокируется — за неё отвечают доски ковров и событий.
+  const fightLocked = lock.fightOpsLocked;
+  const canStart =
+    fightStatus === 'SCHEDULED' && !otherLiveOnMat && !fightLocked;
+  const canStop = (isFightRunning || isFightPaused) && !fightLocked;
+  const canPause = isFightRunning && !fightLocked;
+  const canResume = isFightPaused && !fightLocked;
+  const canEditScores = (isFightRunning || isFightPaused) && !fightLocked;
   const canUndo = canEditScores && undoStack.length > 0 && !updatingScores;
   const lastUndoLabel = undoStack.length > 0 ? undoStack[undoStack.length - 1].label : null;
   const canReopen =
-    isFightCompleted && !fight?.isBye && !reopenBlockedByDownstream && !eventLocked;
+    isFightCompleted && !fight?.isBye && !reopenBlockedByDownstream && !fightLocked;
   /** Короткая подпись блокировки — для тесной шапки телефона. */
   const eventLockedLabel = eventLockHeadline(lock);
   const eventLockedReason = `${eventLockedLabel} — результаты боя изменить нельзя`;
