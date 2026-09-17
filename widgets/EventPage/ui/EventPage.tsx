@@ -268,9 +268,11 @@ const Event = () => {
     isOver: event.isOver,
     archivedAt: event.archivedAt,
     cancelledAt: event.cancelledAt,
+    startedAt: event.startedAt,
     canDelete: event.canDelete,
     canArchive: event.canArchive,
     canCancel: event.canCancel,
+    canEdit: event.canEdit,
   };
 
   const actionBtnClass =

@@ -88,9 +88,10 @@ export function EventCardActions({
    * Карточка правится только до старта: после него название, дата, место и
    * галерея — часть зафиксированных итогов, и бэкенд отвечает 409. Флаг
    * приходит с сервера (`canEdit`), а если ответ его не содержал (кэш),
-   * состояние события считает та же политика, что и на досках.
+   * решает та же политика, что и на досках (`paymentsLocked` закрывается
+   * стартом, как и карточка).
    */
-  const canEdit = event.canEdit ?? !eventStageLock(event).metaLocked;
+  const canEdit = event.canEdit ?? !eventStageLock(event).paymentsLocked;
 
   const openEdit = () => {
     setIsMenuOpen(false);
