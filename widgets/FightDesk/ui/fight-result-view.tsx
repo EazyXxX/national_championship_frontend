@@ -99,7 +99,6 @@ export function FightResultView({
       <p
         className={cn(
           'font-fight text-lg font-bold leading-tight sm:text-3xl wrap-[break-word]',
-          completed && fight.winner && !corner.isWinner ? 'opacity-55' : '',
         )}
         title={fullName(corner.participant)}
       >
@@ -123,7 +122,7 @@ export function FightResultView({
   );
 
   return (
-    <div className="flex min-h-full w-full flex-col items-center justify-center gap-5 p-3 sm:gap-7 sm:p-6">
+    <div className="flex min-h-full w-full flex-col items-center gap-5 p-3 sm:gap-7 sm:p-6">
       <div className="grid w-full max-w-3xl grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-6">
         {renderCorner(corners[0])}
         <div className="flex shrink-0 items-baseline gap-1 font-fight text-5xl font-extrabold leading-none tabular-nums sm:gap-3 sm:text-7xl">

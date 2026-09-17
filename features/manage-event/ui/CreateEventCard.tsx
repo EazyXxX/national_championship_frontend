@@ -14,7 +14,7 @@ export function CreateEventToolbarButton({
     <div className={`w-full shrink-0 sm:w-auto ${className}`.trim()}>
       <Button
         type="button"
-        className="h-11 w-full bg-[var(--main-red)] text-white hover:bg-[var(--secondary-red)] sm:h-9 sm:w-auto dark:text-white"
+        className="h-11 w-full bg-[var(--main-blue)] text-white hover:bg-[var(--secondary-blue)] dark:text-white"
         onClick={onClick}
       >
         <Plus className="h-4 w-4" />

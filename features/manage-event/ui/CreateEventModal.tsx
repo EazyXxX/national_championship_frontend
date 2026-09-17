@@ -132,7 +132,6 @@ export const CreateEventModal = ({
       footer={
         <ModalActions
           confirmLabel="Создать"
-          confirmPendingLabel="Создание..."
           pending={isSubmitting}
           confirmType="submit"
           confirmForm="create-event-form"

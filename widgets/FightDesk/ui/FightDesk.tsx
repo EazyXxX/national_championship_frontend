@@ -1262,8 +1262,8 @@ export default function JudgeFightPage({
                 />
               )}
             </div>
-            {/* Кнопки «Свернуть / Полный экран» на тач-устройстве нет. */}
-            {!isTouchPrimary ? (
+            {/* Кнопка «Свернуть / Полный экран» — только настольный браузер и только когда есть что управлять */}
+            {!isTouchPrimary && !showResultView && (
               <Button
                 type="button"
                 variant="ghost"
@@ -1282,7 +1282,7 @@ export default function JudgeFightPage({
                   <Maximize2 className="h-4 w-4" />
                 )}
               </Button>
-            ) : null}
+            )}
           </div>
         ) : (
         <div>
@@ -1312,25 +1312,27 @@ export default function JudgeFightPage({
                 >
                   Следующий бой
                   <ArrowRight className="ml-1.5 h-4 w-4" />
-                </Button>
+              </Button>
+            ) : null}
+          </div>
+
+            <div className="min-w-0 flex-1 px-2">
+              <p className="truncate text-center text-xs text-muted-foreground sm:text-sm">
+                {categoryLabel}
+                {fight.isFinal ? ' · Финал' : ''}
+              </p>
+              {eventLocked || eventNotStarted ? (
+                <p className="mt-0.5 flex items-center justify-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-300">
+                  <Lock className="h-3.5 w-3.5 shrink-0" />
+                  {eventLocked ? eventLockedReason : eventNotStartedReason}
+                </p>
               ) : null}
             </div>
-
-            <p className="min-w-0 flex-1 self-center truncate px-2 text-center text-xs text-muted-foreground sm:text-sm">
-              {categoryLabel}
-              {fight.isFinal ? ' · Финал' : ''}
-            </p>
-            {eventLocked || eventNotStarted ? (
-              <p className="flex w-full items-center justify-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-300">
-                <Lock className="h-3.5 w-3.5 shrink-0" />
-                {eventLocked ? eventLockedReason : eventNotStartedReason}
-              </p>
-            ) : null}
 
             {/* Кнопка «Свернуть / Полный экран» — только настольный браузер: на
                 телефоне она не нужна (раскладка всегда модалка), а на iPad/
                 Android в фуллскрин входит сам браузер по тапу. */}
-            {!isTouchPrimary ? (
+            {!isTouchPrimary && !showResultView && (
               <Button
                 type="button"
                 variant="outline"
@@ -1347,9 +1349,10 @@ export default function JudgeFightPage({
                   {isFullscreen ? 'Свернуть' : 'Полный экран'}
                 </span>
               </Button>
-            ) : null}
+            )}
           </div>
 
+          {!showResultView && (
           <div
             className={cn(
               'items-stretch',
@@ -1544,6 +1547,7 @@ export default function JudgeFightPage({
               )}
             </div>
           </div>
+          )}
         </div>
         )}
       </header>
