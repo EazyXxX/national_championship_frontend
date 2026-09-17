@@ -23,7 +23,7 @@ import {
 import { useEventRegistrations } from '@/entities/event';
 import { useCompetitionRegistrations, isSamePersonAsCompetitionReg } from '@/entities/participant';
 import { isPlatformAdmin, useMe } from '@/entities/user';
-import { ApiError } from '@/shared/api/http';
+import { notifyApiError } from '@/shared/api/notifyError';
 import { getQueryClient, queryKeys } from '@/shared/lib/query';
 import { Loader } from '@/shared/ui/loader';
 import { buildStages } from '../lib/stages';
@@ -126,11 +126,7 @@ export default function EventAdminOverview() {
       setIsStartEventDialogOpen(false);
       await refetchEvent();
     } catch (error) {
-      notify.error(
-        error instanceof ApiError
-          ? error.message
-          : 'Ошибка при начале соревнования',
-      );
+      notifyApiError(error, 'Не удалось начать соревнование');
     } finally {
       setStartingEvent(false);
     }
@@ -144,11 +140,7 @@ export default function EventAdminOverview() {
       setIsEndEventDialogOpen(false);
       await refetchEvent();
     } catch (error) {
-      notify.error(
-        error instanceof ApiError
-          ? error.message
-          : 'Ошибка при завершении соревнования',
-      );
+      notifyApiError(error, 'Не удалось завершить соревнование');
     } finally {
       setEndingEvent(false);
     }

@@ -15,7 +15,7 @@ import {
   useCompetitionRegistrations,
 } from "@/entities/participant";
 import { canAccessEventAdmin, useMe } from "@/entities/user";
-import { ApiError } from "@/shared/api/http";
+import { notifyApiError } from "@/shared/api/notifyError";
 import { cn } from "@/shared/lib/utils";
 import { AdminBoardSkeleton } from "@/shared/ui/admin-board-skeleton";
 import { BackToStagesLink } from "@/features/back-to-stages";
@@ -167,11 +167,7 @@ export default function EventParticipants() {
       notify.success(nextPaid ? "Оплата отмечена" : "Отметка об оплате снята");
       await refetch();
     } catch (error) {
-      notify.error(
-        error instanceof ApiError
-          ? error.message
-          : "Не удалось обновить статус оплаты",
-      );
+      notifyApiError(error, "Не удалось обновить статус оплаты");
     } finally {
       setSavingPaidId(null);
     }

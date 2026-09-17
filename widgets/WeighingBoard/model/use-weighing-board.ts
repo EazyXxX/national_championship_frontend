@@ -25,7 +25,7 @@ import {
   type EventRegistrationWithUser as EventRegistration,
 } from "@/entities/event";
 import { isPlatformAdmin, useMe } from "@/entities/user";
-import { ApiError } from "@/shared/api/http";
+import { notifyApiError } from "@/shared/api/notifyError";
 import {
   calculateAge,
   emptyAthleteForm,
@@ -38,11 +38,6 @@ import {
 import { filterPendingRegistrations, filterWeighedRegistrations } from "./filter";
 import { useIdDocStatus } from "./use-id-doc-status";
 import { useInfiniteList } from "./use-infinite-list";
-
-const getErrorMessage = (error: unknown): string =>
-  error instanceof ApiError || error instanceof Error
-    ? error.message
-    : "Неизвестная ошибка";
 
 /** Источник открытия мобильного шита взвешивания. */
 type CreateSheetState =
@@ -239,7 +234,7 @@ export function useWeighingBoard() {
         category ? "Весовая категория найдена" : "Подходящая весовая категория не найдена",
       );
     } catch (error: unknown) {
-      notify.error("Ошибка при поиске категории: " + getErrorMessage(error));
+      notifyApiError(error, "Не удалось найти весовую категорию");
     } finally {
       setPendingFlag(flag, false);
     }
@@ -429,7 +424,7 @@ export function useWeighingBoard() {
 
       await registrationsRefetch();
     } catch (error: unknown) {
-      notify.error("Ошибка при регистрации: " + getErrorMessage(error));
+      notifyApiError(error, "Не удалось зарегистрировать спортсмена");
     } finally {
       setPendingFlag("creating", false);
     }
@@ -524,7 +519,7 @@ export function useWeighingBoard() {
       resetEditState();
       await registrationsRefetch();
     } catch (error: unknown) {
-      notify.error("Ошибка при обновлении: " + getErrorMessage(error));
+      notifyApiError(error, "Не удалось обновить данные спортсмена");
     } finally {
       setPendingFlag("updating", false);
     }
@@ -544,7 +539,7 @@ export function useWeighingBoard() {
       await registrationsRefetch();
       await eventRegistrationsRefetch();
     } catch (error: unknown) {
-      notify.error("Ошибка при удалении: " + getErrorMessage(error));
+      notifyApiError(error, "Не удалось удалить запись о взвешивании");
     } finally {
       setPendingFlag("deleting", false);
     }
@@ -628,7 +623,7 @@ export function useWeighingBoard() {
           : "Подходящая весовая категория не найдена",
       );
     } catch (error: unknown) {
-      notify.error("Ошибка при поиске категории: " + getErrorMessage(error));
+      notifyApiError(error, "Не удалось найти весовую категорию");
     } finally {
       setPendingFlag("quickFind", false);
     }
@@ -659,7 +654,7 @@ export function useWeighingBoard() {
       closeQuickEdit();
       await registrationsRefetch();
     } catch (error: unknown) {
-      notify.error("Ошибка при обновлении: " + getErrorMessage(error));
+      notifyApiError(error, "Не удалось обновить данные спортсмена");
     } finally {
       setPendingFlag("quickSaving", false);
     }
@@ -712,9 +707,7 @@ export function useWeighingBoard() {
       setIsConfirmWeighingOpen(false);
       notify.success("Взвешивание подтверждено — сетки можно формировать");
     } catch (error) {
-      notify.error(
-        error instanceof ApiError ? error.message : "Ошибка подтверждения взвешивания",
-      );
+      notifyApiError(error, "Не удалось подтвердить взвешивание");
     }
   };
 
@@ -728,7 +721,7 @@ export function useWeighingBoard() {
       setIsRevokeWeighingOpen(false);
       notify.success("Подтверждение взвешивания отменено");
     } catch (error) {
-      notify.error(error instanceof ApiError ? error.message : "Ошибка отмены подтверждения");
+      notifyApiError(error, "Не удалось отменить подтверждение взвешивания");
     }
   };
 

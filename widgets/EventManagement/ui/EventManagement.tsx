@@ -32,7 +32,7 @@ import {
   JudgeSelectChips,
   JUDGE_SELECT_MODAL_CLASS,
 } from "@/entities/bracket";
-import { ApiError } from "@/shared/api/http";
+import { notifyApiError } from "@/shared/api/notifyError";
 
 type Mat = MatDto;
 type Judge = JudgeDto;
@@ -53,13 +53,6 @@ export default function ManagementPage() {
     enabled: Boolean(eventId),
   });
   const { data: eventJudgesData, loading: eventJudgesLoading, refetch: refetchEventJudges } = useEventJudges(eventId);
-
-  const getErrorMessage = (error: unknown) =>
-    error instanceof ApiError
-      ? error.message
-      : error instanceof Error
-        ? error.message
-        : "Неизвестная ошибка";
 
   const [matDialogOpen, setMatDialogOpen] = useState(false);
   const [editingMat, setEditingMat] = useState<Mat | null>(null);
@@ -99,7 +92,7 @@ export default function ManagementPage() {
       setMatFormData({ name: "", number: 1 });
       await refetchMats();
     } catch (error: unknown) {
-      notify.error(getErrorMessage(error) || "Ошибка при создании ковра");
+      notifyApiError(error, "Не удалось создать ковёр");
     }
   };
 
@@ -116,7 +109,7 @@ export default function ManagementPage() {
       setMatFormData({ name: "", number: 1 });
       await refetchMats();
     } catch (error: unknown) {
-      notify.error(getErrorMessage(error) || "Ошибка при обновлении ковра");
+      notifyApiError(error, "Не удалось обновить ковёр");
     }
   };
 
@@ -129,7 +122,7 @@ export default function ManagementPage() {
       setMatToDelete(null);
       await refetchMats();
     } catch (error: unknown) {
-      notify.error(getErrorMessage(error) || "Ошибка при удалении ковра");
+      notifyApiError(error, "Не удалось удалить ковёр");
     } finally {
       setDeletingMat(false);
     }
@@ -162,7 +155,7 @@ export default function ManagementPage() {
       await refetchEventJudges();
       await refetchMats();
     } catch (error: unknown) {
-      notify.error(getErrorMessage(error) || "Ошибка при назначении судей");
+      notifyApiError(error, "Не удалось назначить судей на событие");
     }
   };
 
@@ -255,7 +248,7 @@ export default function ManagementPage() {
                               notify.success("Судья убран");
                               await refetchEventJudges();
                             } catch (error: unknown) {
-                              notify.error(getErrorMessage(error) || "Не удалось убрать судью");
+                              notifyApiError(error, "Не удалось убрать судью с события");
                             }
                           }
                         }}

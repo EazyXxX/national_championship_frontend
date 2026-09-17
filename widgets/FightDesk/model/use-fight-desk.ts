@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { notify } from '@/shared/ui/notify';
 import { ApiError } from '@/shared/api/http';
+import { notifyApiError } from '@/shared/api/notifyError';
 import { eventLockHeadline, useEventLocked } from '@/entities/event';
 import {
   adjustFightPausedDuration,
@@ -85,14 +86,6 @@ export type UseFightDesk = {
 
 function sideLabel(side: SideKey) {
   return side === 'P1' ? 'красному' : 'синему';
-}
-
-function getErrorMessage(err: unknown) {
-  return err instanceof ApiError
-    ? err.message
-    : err instanceof Error
-      ? err.message
-      : 'Неизвестная ошибка';
 }
 
 /** Elapsed seconds currently shown on the desk for this fight snapshot. */
@@ -302,7 +295,7 @@ export function useFightDesk(
       setUndoStack([]);
       notify.success('Бой начат');
     } catch (err: unknown) {
-      notify.error('Ошибка при запуске боя', { description: getErrorMessage(err) });
+      notifyApiError(err, 'Не удалось начать бой');
     }
   }, [fightId, otherLiveOnMat, ensureFightJudge]);
 
@@ -330,16 +323,16 @@ export function useFightDesk(
       setUndoStack([]);
       notify.success('Бой завершен');
     } catch (err: unknown) {
-      const message = getErrorMessage(err);
       // Ничью обрабатываем на клиенте до вызова API; этот путь — запасной.
-      if (message.includes('Ничья')) {
+      if (
+        err instanceof ApiError &&
+        err.message.toLowerCase().includes('ничья')
+      ) {
         setDecisionReason('');
         setDecisionOpen(true);
         return;
       }
-      notify.error('Ошибка при завершении боя', {
-        description: message,
-      });
+      notifyApiError(err, 'Не удалось завершить бой');
       throw err;
     }
   }, [fightId, ensureFightJudge, settleCompletedClock]);
@@ -355,9 +348,7 @@ export function useFightDesk(
         const pausedFight = await pauseFightApi(fightId);
         frozenElapsedRef.current = getDisplayedElapsedSeconds(pausedFight);
       } catch (err: unknown) {
-        notify.error('Ошибка при постановке на паузу', {
-          description: getErrorMessage(err),
-        });
+        notifyApiError(err, 'Не удалось поставить бой на паузу');
         return false;
       }
     } else if (fight) {
@@ -375,9 +366,7 @@ export function useFightDesk(
           frozenElapsedRef.current = getDisplayedElapsedSeconds(pausedFight);
         }
       } catch (err: unknown) {
-        notify.error('Не удалось оставить бой на паузе', {
-          description: getErrorMessage(err),
-        });
+        notifyApiError(err, 'Не удалось оставить бой на паузе');
       }
     }
   }, [fight?.status, fightId]);
@@ -407,9 +396,7 @@ export function useFightDesk(
       setUndoStack([]);
       notify.success('Бой завершен: решение судьи');
     } catch (err: unknown) {
-      notify.error('Не удалось вынести решение', {
-        description: getErrorMessage(err),
-      });
+      notifyApiError(err, 'Не удалось вынести решение судьи');
     } finally {
       setSubmittingDecision(false);
     }
@@ -423,9 +410,7 @@ export function useFightDesk(
         abs >= 60 ? `${Math.floor(abs / 60)} мин` : `${abs} с`;
       notify.success(seconds >= 0 ? `Добавлено ${amount}` : `Убрано ${amount}`);
     } catch (err: unknown) {
-      notify.error('Ошибка при изменении времени', {
-        description: getErrorMessage(err),
-      });
+      notifyApiError(err, 'Не удалось изменить время');
     }
   }, [fightId]);
 
@@ -434,9 +419,7 @@ export function useFightDesk(
       await pauseFightApi(fightId);
       notify.success('Бой поставлен на паузу');
     } catch (err: unknown) {
-      notify.error('Ошибка при постановке на паузу', {
-        description: getErrorMessage(err),
-      });
+      notifyApiError(err, 'Не удалось поставить бой на паузу');
     }
   }, [fightId]);
 
@@ -446,9 +429,7 @@ export function useFightDesk(
       frozenElapsedRef.current = null;
       notify.success('Бой возобновлен');
     } catch (err: unknown) {
-      notify.error('Ошибка при возобновлении боя', {
-        description: getErrorMessage(err),
-      });
+      notifyApiError(err, 'Не удалось возобновить бой');
     }
   }, [fightId]);
 
@@ -474,9 +455,7 @@ export function useFightDesk(
       });
     } catch (err: unknown) {
       setUndoStack((prev) => prev.slice(0, -1));
-      notify.error('Ошибка при обновлении очков', {
-        description: getErrorMessage(err),
-      });
+      notifyApiError(err, 'Не удалось обновить счёт');
     } finally {
       setUpdatingScores(false);
     }
@@ -506,9 +485,7 @@ export function useFightDesk(
       setUndoStack([]);
       notify.success('Бой завершен: сдача');
     } catch (err: unknown) {
-      notify.error('Не удалось зафиксировать сдачу', {
-        description: getErrorMessage(err),
-      });
+      notifyApiError(err, 'Не удалось зафиксировать сдачу');
     } finally {
       setUpdatingScores(false);
     }
@@ -537,9 +514,7 @@ export function useFightDesk(
       setUndoStack([]);
       notify.success(successMessage);
     } catch (err: unknown) {
-      notify.error(errorTitle, {
-        description: getErrorMessage(err),
-      });
+      notifyApiError(err, errorTitle);
     } finally {
       setUpdatingScores(false);
     }
@@ -588,9 +563,7 @@ export function useFightDesk(
       });
     } catch (err: unknown) {
       setUndoStack((prev) => prev.slice(0, -1));
-      notify.error('Ошибка при обновлении пенальти', {
-        description: getErrorMessage(err),
-      });
+      notifyApiError(err, 'Не удалось обновить пенальти');
     } finally {
       setUpdatingScores(false);
     }
@@ -612,9 +585,7 @@ export function useFightDesk(
       setUndoStack((prev) => prev.slice(0, -1));
       notify.success(`Отменено: ${snapshot.label}`);
     } catch (err: unknown) {
-      notify.error('Не удалось отменить действие', {
-        description: getErrorMessage(err),
-      });
+      notifyApiError(err, 'Не удалось отменить действие');
     } finally {
       setUpdatingScores(false);
     }
@@ -628,9 +599,7 @@ export function useFightDesk(
         setUndoStack([]);
         notify.success('Результат отменён — можно изменить счёт или исход');
       } catch (err: unknown) {
-        notify.error('Не удалось отменить результат', {
-          description: getErrorMessage(err),
-        });
+        notifyApiError(err, 'Не удалось отменить результат');
         throw err;
       } finally {
         setUpdatingScores(false);
@@ -685,9 +654,7 @@ export function useFightDesk(
 
       notify.success('Результат отменён — можно изменить счёт или исход');
     } catch (err: unknown) {
-      notify.error('Не удалось отменить результат', {
-        description: getErrorMessage(err),
-      });
+      notifyApiError(err, 'Не удалось отменить результат');
       throw err;
     } finally {
       setUpdatingScores(false);

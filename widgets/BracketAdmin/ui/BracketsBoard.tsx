@@ -33,7 +33,7 @@ import {
 } from "@/entities/event";
 import { useCompetitionRegistrations, isSamePersonAsCompetitionReg } from "@/entities/participant";
 import { isPlatformAdmin, useMe } from "@/entities/user";
-import { ApiError } from "@/shared/api/http";
+import { notifyApiError } from "@/shared/api/notifyError";
 import { cn } from "@/shared/lib/utils";
 import { AdminBoardSkeleton } from "@/shared/ui/admin-board-skeleton";
 import { bracketCheckItems } from "../lib/stages";
@@ -111,11 +111,7 @@ export default function BracketsBoard() {
       await refetch();
       await refetchEvent();
     } catch (error) {
-      notify.error(
-        error instanceof ApiError
-          ? error.message
-          : "Ошибка при формировании сеток",
-      );
+      notifyApiError(error, "Не удалось сформировать сетки");
     } finally {
       setGenerating(false);
     }
@@ -129,11 +125,7 @@ export default function BracketsBoard() {
       setIsStartDialogOpen(false);
       await refetchEvent();
     } catch (error) {
-      notify.error(
-        error instanceof ApiError
-          ? error.message
-          : "Ошибка при начале соревнования",
-      );
+      notifyApiError(error, "Не удалось начать соревнование");
     } finally {
       setStarting(false);
     }

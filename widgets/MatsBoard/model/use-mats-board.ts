@@ -14,7 +14,7 @@ import {
   type MatDto,
 } from '@/entities/bracket';
 import { notify } from '@/shared/ui/notify';
-import { ApiError } from '@/shared/api/http';
+import { notifyApiError } from '@/shared/api/notifyError';
 import { openFightDesk } from '@/features/open-fight';
 import { buildMatsWithFights } from './mat-fights';
 
@@ -196,11 +196,7 @@ export function useMatsBoard() {
       setSelectedMat(null);
       await refetchMats();
     } catch (error: unknown) {
-      notify.error(
-        error instanceof ApiError
-          ? error.message
-          : 'Ошибка при назначении судей',
-      );
+      notifyApiError(error, 'Не удалось назначить судей на ковёр');
     } finally {
       setSavingJudges(false);
     }
