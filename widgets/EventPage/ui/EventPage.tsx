@@ -110,7 +110,6 @@ const Event = () => {
 
   const emailUnverified = me?.emailVerified === false;
   const isEventCancelled = Boolean(event?.cancelledAt);
-  const isEventFinished = Boolean(event?.isOver || event?.archivedAt);
 
   const participantsCount = canManageEvent
     ? (managerParticipantsData?.length ?? 0)
@@ -428,23 +427,11 @@ const Event = () => {
                       <Button
                         asChild
                         className="h-8 bg-[var(--main-blue)] text-white hover:bg-[var(--secondary-blue)] dark:text-white"
-                        title={
-                          isEventFinished
-                            ? "Просмотр этапов и награждения завершённого соревнования"
-                            : undefined
-                        }
+                        title="Перейти к администрированию соревнования"
                       >
-                        <Link
-                          href={
-                            isEventFinished
-                              ? `/admin/${id}/awards`
-                              : `/admin/${id}`
-                          }
-                        >
+                        <Link href={`/admin/${id}`}>
                           <Scale className="h-4 w-4" />
-                          {isEventFinished
-                            ? "Награждение и итоги"
-                            : "Администрировать"}
+                          Администрировать
                         </Link>
                       </Button>
                     ) : null}
@@ -457,18 +444,8 @@ const Event = () => {
                 ) : (
                   <EventCardActions
                     variant="sheet"
-                    adminHref={
-                      showAdminButton
-                        ? isEventFinished
-                          ? `/admin/${id}/awards`
-                          : `/admin/${id}`
-                        : undefined
-                    }
-                    adminLabel={
-                      isEventFinished
-                        ? "Награждение и итоги"
-                        : "Администрировать"
-                    }
+                    adminHref={showAdminButton ? `/admin/${id}` : undefined}
+                    adminLabel="Администрировать"
                     event={manageEventProps}
                     onChanged={() => void handleManageChanged()}
                   />

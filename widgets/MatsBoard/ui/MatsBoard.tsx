@@ -64,7 +64,7 @@ export default function MatsBoard() {
         {board.lock.resultsLocked ? (
           <p className="mt-2 flex items-start gap-1.5 text-sm text-amber-700 dark:text-amber-300">
             <Lock className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{eventLockHeadline(board.lock)} — бои только для просмотра.</span>
+            <span>Бои доступны только для просмотра.</span>
           </p>
         ) : !board.lock.started ? (
           <p className="mt-2 flex items-start gap-1.5 text-sm text-amber-700 dark:text-amber-300">
