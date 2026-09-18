@@ -24,7 +24,11 @@ import {
   isActionableFight,
   type BracketDto,
 } from "@/entities/bracket";
-import { useCompetitionRegistrations, isSamePersonAsCompetitionReg, genderShort } from "@/entities/participant";
+import {
+  useCompetitionRegistrations,
+  isSamePersonAsCompetitionReg,
+  genderShort,
+} from "@/entities/participant";
 import { canAccessEventAdmin, useMe } from "@/entities/user";
 import { queryKeys } from "@/shared/lib/query";
 import { BackToStagesLink } from "@/features/back-to-stages";
@@ -32,6 +36,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Loader } from "@/shared/ui/loader";
 import { StatCard, StatGrid } from "@/shared/ui/stat-card";
 import { AdminBoardSkeleton } from "@/shared/ui/admin-board-skeleton";
+import { BoardError } from "@/shared/ui/board-error";
 
 /** Период автообновления дэшборда, мс. */
 const STATS_POLL_MS = 30_000;
@@ -79,20 +84,37 @@ export function EventStatsBoard() {
 
   const { me, loading: meLoading } = useMe();
   const { data: event, loading: eventLoading } = useEvent(eventId);
-  const { data: eventRegistrations } = useEventRegistrations(eventId);
-  const { data: competitionRegistrations } =
-    useCompetitionRegistrations(eventId);
-  const { data: mats } = useMatsByEvent(eventId);
-  const { data: fights } = useEventFights(eventId, undefined, {
+  const {
+    data: eventRegistrations,
+    error: eventRegsError,
+    refetch: refetchEventRegs,
+  } = useEventRegistrations(eventId);
+  const {
+    data: competitionRegistrations,
+    error: compRegsError,
+    refetch: refetchCompRegs,
+  } = useCompetitionRegistrations(eventId);
+  const {
+    data: mats,
+    error: matsError,
+    refetch: refetchMats,
+  } = useMatsByEvent(eventId);
+  const {
+    data: fights,
+    error: fightsError,
+    refetch: refetchFights,
+  } = useEventFights(eventId, undefined, {
     enabled: Boolean(eventId),
   });
-  const { data: brackets, loading: bracketsLoading } = useBracketsByEvent(
-    eventId,
-    {
-      enabled: Boolean(eventId),
-      refetchInterval: STATS_POLL_MS,
-    },
-  );
+  const {
+    data: brackets,
+    loading: bracketsLoading,
+    error: bracketsError,
+    refetch: refetchBrackets,
+  } = useBracketsByEvent(eventId, {
+    enabled: Boolean(eventId),
+    refetchInterval: STATS_POLL_MS,
+  });
 
   const isAuth = Boolean(me);
   const canAccess = canAccessEventAdmin(me, event);
@@ -210,9 +232,12 @@ export function EventStatsBoard() {
         const mat = fight.mat;
         if (!mat?.id) continue;
         if (!isActionableFight(fight)) continue;
-        const row =
-          byMat.get(mat.id) ??
-          { name: mat.name, total: 0, completed: 0, live: 0 };
+        const row = byMat.get(mat.id) ?? {
+          name: mat.name,
+          total: 0,
+          completed: 0,
+          live: 0,
+        };
         row.total += 1;
         if (fight.status === "COMPLETED") row.completed += 1;
         if (fight.status === "IN_PROGRESS" || fight.status === "PAUSED") {
@@ -239,8 +264,7 @@ export function EventStatsBoard() {
         const scheduled = new Date(fight.scheduledTime).getTime();
         if (isSameDay(new Date(scheduled), today)) todayScheduled += 1;
         if (fight.actualStartTime) {
-          const delayMs =
-            new Date(fight.actualStartTime).getTime() - scheduled;
+          const delayMs = new Date(fight.actualStartTime).getTime() - scheduled;
           if (delayMs > LATE_START_THRESHOLD_MS) lateStarts += 1;
         }
       }
@@ -286,17 +310,42 @@ export function EventStatsBoard() {
     [competitionRegistrations, eventRegistrations],
   );
 
-  if (meLoading || eventLoading || (!isAuth || !canAccess)) {
+  if (meLoading || eventLoading || !isAuth || !canAccess) {
     return <AdminBoardSkeleton />;
+  }
+
+  // После гейта доступа: неавторизованному 403 админских запросов не показываем
+  // — его тихо редиректит effect выше. Ошибки здесь — сеть/сбой у вошедшего
+  // админа; без этой ветки дэшборд при сбое показал бы нули без объяснений.
+  const statsError =
+    bracketsError ??
+    fightsError ??
+    matsError ??
+    eventRegsError ??
+    compRegsError;
+  if (statsError) {
+    return (
+      <BoardError
+        error={statsError}
+        fallback="Не удалось загрузить статистику."
+        onRetry={async () => {
+          await Promise.all([
+            refetchBrackets(),
+            refetchFights(),
+            refetchMats(),
+            refetchEventRegs(),
+            refetchCompRegs(),
+          ]);
+        }}
+      />
+    );
   }
 
   const totalRegistrations = (eventRegistrations ?? []).length;
   const weighedCount = (competitionRegistrations ?? []).length;
   const totalDeclared = totalRegistrations + onsiteCount;
   const weighingPercent =
-    totalDeclared > 0
-      ? Math.round((weighedCount / totalDeclared) * 100)
-      : 0;
+    totalDeclared > 0 ? Math.round((weighedCount / totalDeclared) * 100) : 0;
 
   return (
     <div>
@@ -371,14 +420,8 @@ export function EventStatsBoard() {
               label="Идут / пауза"
               value={statusBreakdown.live + statusBreakdown.paused}
             />
-            <StatusMetric
-              label="Завершено"
-              value={statusBreakdown.completed}
-            />
-            <StatusMetric
-              label="Отменено"
-              value={statusBreakdown.cancelled}
-            />
+            <StatusMetric label="Завершено" value={statusBreakdown.completed} />
+            <StatusMetric label="Отменено" value={statusBreakdown.cancelled} />
           </div>
         </CardContent>
       </Card>
@@ -512,9 +555,7 @@ export function EventStatsBoard() {
             <p className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
               <Scale className="h-3.5 w-3.5 shrink-0" aria-hidden />
               Взвешено {weighedCount} из {totalDeclared} заявленных
-              {onsiteCount > 0
-                ? ` (добавлено на месте: ${onsiteCount})`
-                : ""}
+              {onsiteCount > 0 ? ` (добавлено на месте: ${onsiteCount})` : ""}
             </p>
           </CardContent>
         </Card>

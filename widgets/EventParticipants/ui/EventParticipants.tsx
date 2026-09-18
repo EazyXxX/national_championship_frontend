@@ -16,6 +16,7 @@ import {
 } from "@/entities/participant";
 import { canAccessEventAdmin, useMe } from "@/entities/user";
 import { notifyApiError } from "@/shared/api/notifyError";
+import { BoardError } from "@/shared/ui/board-error";
 import { cn } from "@/shared/lib/utils";
 import { AdminBoardSkeleton } from "@/shared/ui/admin-board-skeleton";
 import { BackToStagesLink } from "@/features/back-to-stages";
@@ -79,10 +80,15 @@ export default function EventParticipants() {
   const {
     data: registrations,
     loading: regsLoading,
+    error: regsError,
     refetch,
   } = useEventRegistrations(eventId);
-  const { data: weighIns, loading: weighLoading } =
-    useCompetitionRegistrations(eventId);
+  const {
+    data: weighIns,
+    loading: weighLoading,
+    error: weighError,
+    refetch: refetchWeighIns,
+  } = useCompetitionRegistrations(eventId);
 
   /**
    * Спортсмены, добавленные прямо на взвешивании («на месте»): событийной
@@ -165,6 +171,22 @@ export default function EventParticipants() {
   }
 
   if (!me || !canAccess) return null;
+
+  // После проверки доступа: 403 админских запросов неавторизованному не
+  // показываем — его тихо редиректит effect выше. Ошибки здесь — сеть/сбой у
+  // вошедшего админа, иначе таблица молча показалась бы пустой.
+  const participantsError = regsError ?? weighError;
+  if (participantsError) {
+    return (
+      <BoardError
+        error={participantsError}
+        fallback="Не удалось загрузить участников."
+        onRetry={async () => {
+          await Promise.all([refetch(), refetchWeighIns()]);
+        }}
+      />
+    );
+  }
 
   const paymentLocked = lock.paymentsLocked;
 

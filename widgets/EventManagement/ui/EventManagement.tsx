@@ -7,7 +7,14 @@ import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/shared/ui/table";
 import { notify } from "@/shared/ui/notify";
 import { Plus, Users, Settings, Lock, Pencil, Trash2 } from "lucide-react";
 import { AdminBoardSkeleton } from "@/shared/ui/admin-board-skeleton";
@@ -44,14 +51,23 @@ export default function ManagementPage() {
   const eventId = params?.id as string;
 
   const { me, loading: meLoading } = useMe();
-  const { data: eventData, loading: eventLoading, error: eventError } = useEvent(eventId);
+  const {
+    data: eventData,
+    loading: eventLoading,
+    error: eventError,
+    refetch: refetchEvent,
+  } = useEvent(eventId);
   const {
     data: matsData,
     loading: matsLoading,
     error: matsError,
     refetch: refetchMats,
   } = useMatsByEvent(eventId);
-  const { data: judgesData, loading: judgesLoading, error: judgesError } = useAllJudges({
+  const {
+    data: judgesData,
+    loading: judgesLoading,
+    error: judgesError,
+  } = useAllJudges({
     enabled: Boolean(eventId),
   });
   const {
@@ -74,9 +90,7 @@ export default function ManagementPage() {
   useEffect(() => {
     if (!meLoading && !eventLoading && me && eventData) {
       if (!canAccessEventAdmin(me, eventData)) {
-        notify.error(
-          "Доступ запрещен. Требуются права администратора.",
-        );
+        notify.error("Доступ запрещен. Требуются права администратора.");
         router.push(`/events/${eventId}`);
       }
     }
@@ -170,15 +184,31 @@ export default function ManagementPage() {
     return <AdminBoardSkeleton />;
   }
 
-  const managementError = eventError ?? matsError ?? judgesError ?? eventJudgesError ?? null;
+  // Ошибка события видна всем: запрос публичный, и без этой ветки упавший
+  // запрос оставлял бы вечный скелетон в `!eventData` (в том числе для
+  // удалённого события) вместо кнопки «Повторить».
+  if (eventError) {
+    return (
+      <BoardError
+        error={eventError}
+        fallback="Не удалось загрузить событие."
+        onRetry={refetchEvent}
+      />
+    );
+  }
 
   if (!eventData) {
+    // Запрос события ещё летит (eventLoading).
     return <AdminBoardSkeleton />;
   }
 
   if (!canAccessEventAdmin(me, eventData)) {
     return null;
   }
+
+  // Ошибки админских запросов — только после проверки доступа: неавторизованному
+  // не показываем 403 от ковров/судей, его тихо редиректит effect выше.
+  const managementError = matsError ?? judgesError ?? eventJudgesError ?? null;
 
   if (matsLoading || judgesLoading || eventJudgesLoading) {
     return <AdminBoardSkeleton />;
@@ -203,12 +233,16 @@ export default function ManagementPage() {
   const setupLocked = lock.setupLocked;
 
   const judgeFio = (judge: Judge) =>
-    [judge.lastName, judge.firstName, judge.middleName].filter(Boolean).join(" ");
+    [judge.lastName, judge.firstName, judge.middleName]
+      .filter(Boolean)
+      .join(" ");
 
   return (
     <div>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold sm:text-3xl">Управление соревнованием</h1>
+        <h1 className="text-2xl font-bold sm:text-3xl">
+          Управление соревнованием
+        </h1>
         <BackToStagesLink eventId={eventId} />
         <p className="mt-2 text-sm text-muted-foreground">
           Создайте ковры и назначьте судей на соревнование. Судей на конкретный
@@ -264,7 +298,9 @@ export default function ManagementPage() {
                     key={judge.id}
                     className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5"
                   >
-                    <p className="min-w-0 font-medium truncate">{judgeFio(judge)}</p>
+                    <p className="min-w-0 font-medium truncate">
+                      {judgeFio(judge)}
+                    </p>
                     <div className="flex shrink-0 gap-1">
                       <Button
                         type="button"
@@ -281,7 +317,10 @@ export default function ManagementPage() {
                               notify.success("Судья убран");
                               await refetchEventJudges();
                             } catch (error: unknown) {
-                              notifyApiError(error, "Не удалось убрать судью с события");
+                              notifyApiError(
+                                error,
+                                "Не удалось убрать судью с события",
+                              );
                             }
                           }
                         }}
@@ -329,7 +368,8 @@ export default function ManagementPage() {
         <CardContent>
           {mats.length === 0 ? (
             <p className="text-muted-foreground">
-              Ковры не созданы. Создайте хотя бы один ковёр перед формированием сеток.
+              Ковры не созданы. Создайте хотя бы один ковёр перед формированием
+              сеток.
             </p>
           ) : (
             <>
@@ -379,13 +419,17 @@ export default function ManagementPage() {
                     <TableRow>
                       <TableHead className="w-[72px]">№</TableHead>
                       <TableHead>Название</TableHead>
-                      <TableHead className="w-28 text-right">Действия</TableHead>
+                      <TableHead className="w-28 text-right">
+                        Действия
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {mats.map((mat) => (
                       <TableRow key={mat.id}>
-                        <TableCell className="font-medium">{mat.number}</TableCell>
+                        <TableCell className="font-medium">
+                          {mat.number}
+                        </TableCell>
                         <TableCell>{mat.name}</TableCell>
                         <TableCell className="text-right">
                           <div className="flex justify-end gap-1">
