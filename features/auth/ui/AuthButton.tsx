@@ -26,14 +26,26 @@ const AuthButton = ({ collapseAuthorizedNav = false }: AuthButtonProps) => {
   return (
     <>
       {!ready ? (
-        <Button
-          variant="sameOutline"
-          size="icon"
-          className="invisible size-8 sm:size-9"
-          disabled
-          tabIndex={-1}
-          aria-hidden
-        />
+        isAuthorized ? (
+          <Button
+            variant="sameOutline"
+            size="icon"
+            className="sm:w-auto sm:size-auto sm:px-3 sm:py-2 sm:bg-[var(--common-white)] sm:text-black"
+            disabled
+          >
+            <User className="h-4 w-4 text-white sm:text-black" />
+            <span className="hidden sm:inline">Личный кабинет</span>
+          </Button>
+        ) : (
+          <Button
+            variant="sameOutline"
+            size="icon"
+            className="invisible size-8 sm:size-9"
+            disabled
+            tabIndex={-1}
+            aria-hidden
+          />
+        )
       ) : (
         <div
           className={
@@ -62,7 +74,7 @@ const AuthButton = ({ collapseAuthorizedNav = false }: AuthButtonProps) => {
       size={showUsersButton || showJudgeButton ? "sm" : "icon"}
       asChild
       className={cn(
-        showUsersButton || showJudgeButton ? "" : "sm:w-auto sm:size-auto sm:px-3 sm:py-2 sm:text-white sm:hover:bg-white/10",
+        showUsersButton || showJudgeButton ? "" : "sm:w-auto sm:size-auto sm:px-3 sm:py-2 sm:bg-[var(--common-white)] sm:text-black sm:hover:bg-white/10",
       )}
     >
       <Link href="/account">

@@ -217,7 +217,8 @@ export function EventCardActions({
   const sheetInlineEdit = canEdit ? (
     <Button
       type="button"
-      className="h-11 w-full border-0 shadow-none bg-black/10 text-foreground hover:bg-black/16 dark:bg-white/14 dark:text-white dark:hover:bg-white/22"
+      variant="outline"
+      className="h-11 w-full"
       onClick={openEdit}
     >
       <Pencil className="h-4 w-4" />
@@ -333,10 +334,8 @@ export function EventCardActions({
             {canEdit ? (
               <Button
                 type="button"
-                className={cn(
-                  sheetBtnClass,
-                  "bg-black/10 text-foreground hover:bg-black/16 dark:bg-white/14 dark:text-white dark:hover:bg-white/22",
-                )}
+                variant="outline"
+                className="h-11 w-full"
                 onClick={openEdit}
               >
                 <Pencil className="h-4 w-4" />
@@ -355,10 +354,8 @@ export function EventCardActions({
     const editButton = canEdit ? (
       <Button
         type="button"
-        className={cn(
-          toolbarBtnClass,
-          "bg-black/10 text-foreground hover:bg-black/16 dark:bg-white/14 dark:text-white dark:hover:bg-white/22",
-        )}
+        variant="outline"
+        className="h-11 w-full sm:h-8 sm:w-auto"
         onClick={openEdit}
       >
         <Pencil className="h-4 w-4" />
@@ -429,7 +426,7 @@ export function EventCardActions({
   const editButton = canEdit ? (
     <Button
       type="button"
-      variant="ghost"
+      variant="outline"
       className="justify-start gap-2"
       onClick={openEdit}
     >
@@ -526,7 +523,8 @@ export function EventCardActions({
               {canEdit ? (
                 <Button
                   type="button"
-                  className="h-11 w-full !border-0 bg-black/10 text-foreground shadow-none hover:bg-black/16 dark:bg-white/14 dark:text-white dark:hover:bg-white/22"
+                  variant="outline"
+                  className="h-11 w-full"
                   onClick={openEdit}
                 >
                   <Pencil className="h-4 w-4" />

@@ -61,9 +61,8 @@ export default function WeighingBoard() {
       <BackToStagesLink eventId={m.eventId} />
       <p className="mt-2 max-w-5xl text-sm text-muted-foreground">
         Нажмите на спортсмена в списке «Ожидают взвешивания», заполните вес и
-        определите категорию. Спортсмена, не зарегистрированного заранее,
-        можно добавить вручную. Пока сетки не сформированы, данные можно
-        менять.
+        определите категорию. Спортсмена, не зарегистрированного заранее, можно
+        добавить вручную. Пока сетки не сформированы, данные можно менять.
       </p>
       <StatsLink eventId={m.eventId} className="mb-6" />
 
@@ -96,7 +95,9 @@ export default function WeighingBoard() {
           ) : (
             <>
               Взвешено {m.totalWeighed} из {m.totalAthletes}
-              {m.totalOnsite > 0 ? ` (добавлено на месте: ${m.totalOnsite})` : ""}
+              {m.totalOnsite > 0
+                ? ` (добавлено на месте: ${m.totalOnsite})`
+                : ""}
               {m.weighingConfirmed ? " · подтверждено вручную" : ""}
             </>
           )}
@@ -108,9 +109,7 @@ export default function WeighingBoard() {
             size="sm"
             onClick={() => m.setIsRevokeWeighingOpen(true)}
             disabled={m.setupLocked}
-            title={
-              m.setupLocked ? eventLockHeadline(m.stageLock) : undefined
-            }
+            title={m.setupLocked ? eventLockHeadline(m.stageLock) : undefined}
             className="w-full border-amber-500/40 text-amber-700 hover:bg-amber-500/10 sm:w-auto dark:text-amber-300"
           >
             <Undo2 className="mr-1.5 h-4 w-4" />
@@ -184,12 +183,12 @@ export default function WeighingBoard() {
       <Card className="mt-8 w-full max-w-5xl">
         <CardHeader>
           <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <CardTitle className="text-lg sm:text-xl">
                 Ожидают взвешивания
               </CardTitle>
-              {m.displayedAllRegistrations.length > 0 && (
-                <span className="text-sm text-gray-500 min-w-[3rem]">
+              {m.filteredRegistrationsCount > 0 && (
+                <span className="text-sm text-gray-500">
                   {m.filteredAllRegistrationsCount}
                 </span>
               )}
@@ -235,9 +234,8 @@ export default function WeighingBoard() {
             </>
           ) : (
             <p className="text-center text-gray-500 py-4">
-              Все зарегистрированные на событие спортсмены взвешены.
-              Спортсмена, не зарегистрированного заранее, можно добавить
-              вручную.
+              Все зарегистрированные на событие спортсмены взвешены. Спортсмена,
+              не зарегистрированного заранее, можно добавить вручную.
             </p>
           )}
         </CardContent>
@@ -251,7 +249,7 @@ export default function WeighingBoard() {
             </CardTitle>
             {m.filteredRegistrationsCount > 0 && (
               <span className="text-sm text-gray-500">
-                {m.filteredRegistrationsCount} из {m.totalWeighed}
+                {m.filteredRegistrationsCount}
               </span>
             )}
           </div>
@@ -323,7 +321,11 @@ export default function WeighingBoard() {
               </Button>
               <Button
                 onClick={m.handleFindEditCategory}
-                disabled={m.formLocked || m.findingEditCategory || !m.isEditCategoryInputDirty}
+                disabled={
+                  m.formLocked ||
+                  m.findingEditCategory ||
+                  !m.isEditCategoryInputDirty
+                }
                 className="w-full sm:w-auto bg-[var(--main-blue)] text-white hover:bg-[var(--secondary-blue)] dark:text-white"
               >
                 {m.findingEditCategory
@@ -333,9 +335,7 @@ export default function WeighingBoard() {
               <Button
                 onClick={m.handleSaveEdit}
                 disabled={
-                  m.formLocked ||
-                  !m.editFoundCategory ||
-                  !m.isEditDirty
+                  m.formLocked || !m.editFoundCategory || !m.isEditDirty
                 }
                 className="w-full sm:w-auto"
               >
@@ -354,7 +354,11 @@ export default function WeighingBoard() {
               </Button>
               <Button
                 onClick={m.handleQuickFindCategory}
-                disabled={m.findingQuickCategory || m.formLocked || !m.isQuickEditWeightDirty}
+                disabled={
+                  m.findingQuickCategory ||
+                  m.formLocked ||
+                  !m.isQuickEditWeightDirty
+                }
                 className="w-full sm:w-auto bg-[var(--main-blue)] text-white hover:bg-[var(--secondary-blue)] dark:text-white"
               >
                 {m.findingQuickCategory

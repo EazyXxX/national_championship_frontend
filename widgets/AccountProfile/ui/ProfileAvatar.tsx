@@ -2,10 +2,10 @@
 
 import { useRef } from "react";
 import Image from "next/image";
-import { Pencil, User, Trash2 } from "lucide-react";
+import { Pencil, User } from "lucide-react";
 import { notify } from "@/shared/ui/notify";
 import { normalizeMediaUrl } from "@/shared/config/api";
-import { removeAvatar, uploadAvatar } from "@/entities/user";
+import { uploadAvatar } from "@/entities/user";
 
 type ProfileAvatarProps = {
   name: string | null;
@@ -35,17 +35,6 @@ export function ProfileAvatar({
       console.error(err);
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = "";
-    }
-  };
-
-  const handleDeleteAvatar = async () => {
-    try {
-      await removeAvatar();
-      notify.success("Аватар удалён!");
-      await onUpdated();
-    } catch (err) {
-      notify.error("Ошибка при удалении аватара");
-      console.error(err);
     }
   };
 
@@ -81,16 +70,7 @@ export function ProfileAvatar({
             <Pencil className="h-5 w-5 text-white sm:h-6 sm:w-6" />
           </div>
         </button>
-        {avatar && (
-          <button
-            type="button"
-            className="absolute -right-0.5 -bottom-0.5 flex size-7 items-center justify-center rounded-full bg-red-600 text-white shadow hover:bg-red-700"
-            onClick={() => void handleDeleteAvatar()}
-            aria-label="Удалить аватар"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </button>
-        )}
+
       </div>
       <div className="min-w-0">
         <h1 className="text-xl font-bold break-words sm:text-2xl">{name}</h1>

@@ -422,16 +422,6 @@ export default function EventParticipants() {
                                 <span className="text-xs font-medium text-muted-foreground">
                                   Оплата
                                 </span>
-                                <span
-                                  className={cn(
-                                    "text-sm",
-                                    row.isPaid
-                                      ? "font-medium text-emerald-600 dark:text-emerald-400"
-                                      : "text-muted-foreground",
-                                  )}
-                                >
-                                  {row.isPaid ? "Оплаченo" : "Не оплачено"}
-                                </span>
                               </div>
                               <Select
                                 value={row.isPaid ? "paid" : "unpaid"}

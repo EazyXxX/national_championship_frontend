@@ -262,24 +262,37 @@ export function AuthForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const formEl = e.currentTarget as HTMLFormElement;
+
+    const liveValues: FormData = {
+      email: (formEl.elements.namedItem("email") as HTMLInputElement | null)?.value ?? "",
+      password: (formEl.elements.namedItem("password") as HTMLInputElement | null)?.value ?? "",
+      lastName: (formEl.elements.namedItem("lastName") as HTMLInputElement | null)?.value ?? "",
+      firstName: (formEl.elements.namedItem("firstName") as HTMLInputElement | null)?.value ?? "",
+      middleName: (formEl.elements.namedItem("middleName") as HTMLInputElement | null)?.value ?? "",
+    };
+
     const newErrors = { ...initialErrors };
 
     fields.forEach((field) => {
-      newErrors[field] = validators[field](form[field]);
+      newErrors[field] = validators[field](liveValues[field]);
     });
 
     setErrors(newErrors);
-    if (Object.values(newErrors).some((error) => error)) return;
+    if (Object.values(newErrors).some((error) => error)) {
+      setForm(liveValues);
+      return;
+    }
 
     setLoading(true);
     try {
       if (isSignUp) {
         const { email } = await signUp({
-          email: form.email,
-          password: form.password,
-          lastName: form.lastName,
-          firstName: form.firstName,
-          middleName: form.middleName,
+          email: liveValues.email,
+          password: liveValues.password,
+          lastName: liveValues.lastName,
+          firstName: liveValues.firstName,
+          middleName: liveValues.middleName,
         });
         setPendingEmail(email);
         startResendCooldown(email);
@@ -289,12 +302,13 @@ export function AuthForm({
         return;
       }
 
-      const token = await signIn(form.email, form.password);
+      const token = await signIn(liveValues.email, liveValues.password);
       setToken(token);
       onSignIn?.();
       setForm(initialForm);
       setErrors(initialErrors);
     } catch (err) {
+      setForm(liveValues);
       const description =
         err instanceof ApiError &&
         (err.status === 401 || err.message === "Invalid credentials")

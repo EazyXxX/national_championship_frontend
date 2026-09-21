@@ -406,10 +406,15 @@ export function AdminUsers() {
     enabled: ready && isAuth && canAccess,
   });
 
-  const users = useMemo(
-    () => usersQuery.data?.pages.flatMap((page) => page.items) ?? [],
-    [usersQuery.data],
-  );
+  const users = useMemo(() => {
+    const all = usersQuery.data?.pages.flatMap((page) => page.items) ?? [];
+    const seen = new Set<string>();
+    return all.filter((user) => {
+      if (seen.has(user.id)) return false;
+      seen.add(user.id);
+      return true;
+    });
+  }, [usersQuery.data]);
 
   // Достаём поля запроса в локальные переменные: стабильные ссылки для deps
   // эффекта и без опоры на объект usersQuery целиком.

@@ -51,16 +51,12 @@ export function AllRegistrationsTable({
                             "rounded-md px-1.5 py-0.5 whitespace-nowrap",
                             hasDoc === true
                               ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                              : hasDoc === false
-                                ? "bg-amber-500/10 text-amber-700 dark:text-amber-300"
-                                : "bg-muted text-muted-foreground",
+                              : "bg-amber-500/10 text-amber-700 dark:text-amber-300",
                           )}
                         >
                           {hasDoc === true
                             ? "Документ загружен"
-                            : hasDoc === false
-                              ? "Документ не загружен"
-                              : "Документ не проверен"}
+                            : "Документ не загружен"}
                         </span>
                         <span
                           className={cn(
@@ -110,13 +106,9 @@ export function AllRegistrationsTable({
                           <span className="text-emerald-600 dark:text-emerald-400">
                             Документ загружен
                           </span>
-                        ) : hasDoc === false ? (
+                        ) : (
                           <span className="text-amber-600 dark:text-amber-400">
                             Документ не загружен
-                          </span>
-                        ) : (
-                          <span className="text-muted-foreground">
-                            Документ не проверен
                           </span>
                         )}
                       </TableCell>
@@ -153,6 +145,11 @@ type WeighedTableProps = {
   scrollRef: RefObject<HTMLDivElement | null>;
   onEdit: (registration: CompetitionRegistration) => void;
   onQuickEdit: (registration: CompetitionRegistration) => void;
+  /**
+   * Редактирование закрыто (стадия заблокирована или взвешивание подтверждено).
+   * Клик всё равно доходит до модели — там покажется тост с причиной,
+   * как у списка «Ожидают взвешивания»; флаг меняет только подсказку.
+   */
   editDisabled?: boolean;
   searchQuery: string;
 };
@@ -206,9 +203,10 @@ export function WeighedTable({
                     onClick={() =>
                       (isPhone ? onQuickEdit : onEdit)(registration)
                     }
-                    disabled={editDisabled}
                     aria-label="Изменить"
-                    title="Изменить"
+                    title={
+                      editDisabled ? "Редактирование недоступно" : "Изменить"
+                    }
                   >
                     <Pencil className="h-4 w-4" />
                   </Button>
@@ -251,9 +249,12 @@ export function WeighedTable({
                           size="icon"
                           className="h-8 w-8"
                           onClick={() => onEdit(registration)}
-                          disabled={editDisabled}
                           aria-label="Изменить"
-                          title="Изменить"
+                          title={
+                            editDisabled
+                              ? "Редактирование недоступно"
+                              : "Изменить"
+                          }
                         >
                           <Pencil className="h-4 w-4" />
                         </Button>
