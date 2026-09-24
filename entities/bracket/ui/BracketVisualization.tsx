@@ -96,8 +96,16 @@ function ParticipantRow({
           : "text-foreground",
       )}
     >
-      <span className="truncate" title={name}>
-        {name}
+      {/* Пустой слот — видимый прочерк: карточка читается как «место
+          для двоих», а не как потерянная строка. */}
+      <span
+        className={cn(
+          "truncate",
+          !hasName && "text-muted-foreground/60",
+        )}
+        title={name || undefined}
+      >
+        {hasName ? name : "—"}
       </span>
       {hasName && typeof score === "number" ? (
         <span
@@ -292,9 +300,10 @@ function ByeCard({
           "border-amber-500 ring-2 ring-amber-400/60 dark:border-amber-400",
       )}
     >
+      {/* У автопрохода нет счёта — он не играл. */}
       <ParticipantRow
         name={nameOf(fight.participant1)}
-        score={fight.participant1Score}
+        score={null}
         isWinner={false}
       />
       <div
@@ -350,12 +359,14 @@ function FightCard({
     return <ByeCard fight={fight} matched={matched} dimmed={dimmed} />;
   }
 
-  const time = fight.scheduledTime
-    ? new Date(fight.scheduledTime).toLocaleTimeString("ru-RU", {
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : null;
+  const time =
+    fight.scheduledTime && fight.participant1 && fight.participant2
+      ? new Date(fight.scheduledTime).toLocaleTimeString("ru-RU", {
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+      : null;
+  const showMat = Boolean(fight.mat && fight.participant1 && fight.participant2);
 
   return (
     <div
@@ -390,13 +401,22 @@ function FightCard({
       <ParticipantRow
         name={nameOf(fight.participant1)}
         score={scoreOf(fight, 1)}
-        isWinner={fight.winner?.id === fight.participant1?.id}
+        isWinner={
+          Boolean(fight.participant1) &&
+          fight.winner?.id === fight.participant1?.id
+        }
       />
       <ParticipantRow
         name={nameOf(fight.participant2)}
         score={scoreOf(fight, 2)}
-        isWinner={fight.winner?.id === fight.participant2?.id}
+        isWinner={
+          Boolean(fight.participant2) &&
+          fight.winner?.id === fight.participant2?.id
+        }
       />
+      {/* Ковёр и время показываем, только когда известны оба участника:
+          пока пара не определилась, расписание предварительное и только
+          сбивает с толку (бой может передвинуться). */}
       <div
         className={cn(
           "mt-1 flex items-center gap-1.5 border-t border-border/60 px-1 pt-1 text-[11px]",
@@ -420,7 +440,7 @@ function FightCard({
             {getFightStatusLabel(fight.status)}
           </span>
         </span>
-        {fight.mat ? (
+        {fight.mat && showMat ? (
           <>
             <MetaSep />
             <span

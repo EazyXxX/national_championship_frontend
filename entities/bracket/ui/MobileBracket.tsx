@@ -58,7 +58,15 @@ function ParticipantLine({
           : "text-foreground",
       )}
     >
-      <span className="min-w-0 break-words">{name}</span>
+      {/* Пустой слот — видимый прочерк: «место для двоих». */}
+      <span
+        className={cn(
+          "min-w-0 break-words",
+          name.trim().length === 0 && "text-muted-foreground/60",
+        )}
+      >
+        {name.trim().length > 0 ? name : "—"}
+      </span>
       {name.trim().length > 0 ? (
         <ScoreBadge score={score} isWinner={isWinner} />
       ) : (
@@ -104,12 +112,16 @@ function MobileFightCard({
   onOpen?: () => void;
   scoreOf: (fight: BracketFight, side: 1 | 2) => number | null;
 }) {
-  const time = fight.scheduledTime
-    ? new Date(fight.scheduledTime).toLocaleTimeString("ru-RU", {
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : null;
+  // Ковёр и время — только когда известны оба участника: до того
+  // расписание предварительное и только сбивает с толку.
+  const pairKnown = Boolean(fight.participant1 && fight.participant2);
+  const time =
+    fight.scheduledTime && pairKnown
+      ? new Date(fight.scheduledTime).toLocaleTimeString("ru-RU", {
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+      : null;
 
   return (
     <div
@@ -146,9 +158,10 @@ function MobileFightCard({
         if (hasDeterminedBye) {
           return (
             <>
+              {/* У автопрохода нет счёта — он не играл. */}
               <ParticipantLine
                 name={shortName(fight.participant1)}
-                score={fight.participant1Score ?? null}
+                score={null}
                 isWinner={false}
               />
               <div
@@ -192,15 +205,15 @@ function MobileFightCard({
                   {getFightStatusLabel(fight.status)}
                 </span>
               </span>
-              {fight.mat || time ? (
+              {fight.mat && pairKnown ? (
                 <span className="flex shrink-0 items-center gap-2">
-                  {fight.mat ? (
-                    <span className="truncate font-medium text-foreground/80">
-                      {fight.mat.name}
-                    </span>
-                  ) : null}
+                  <span className="truncate font-medium text-foreground/80">
+                    {fight.mat.name}
+                  </span>
                   {time ? <span className="tabular-nums">{time}</span> : null}
                 </span>
+              ) : time ? (
+                <span className="tabular-nums">{time}</span>
               ) : null}
             </div>
           </>

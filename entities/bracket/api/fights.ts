@@ -27,6 +27,13 @@ function cacheFight(fight: FightDto) {
     predicate: (query) =>
       query.queryKey[0] === "fights" && query.queryKey[1] === "event",
   });
+  // Бэкенд при завершении боя продвигает победителя в следующий круг и
+  // досыпает участников в ждущие бои — без инвалидации сетка показывала
+  // устаревшие пары до рефета страницы. eventId в FightDto нет, поэтому
+  // инвалидируем все сетки: кэшей немного, перезагрузка дешёвая.
+  void client.invalidateQueries({
+    queryKey: queryKeys.brackets.all,
+  });
 }
 
 function mutateFight(fight: FightDto) {
