@@ -12,6 +12,7 @@ import { ChevronDown, Users } from "lucide-react";
 import {
   fighterCompact,
   isActionableFight,
+  isFinishedFight,
   isLiveFight,
   judgeCompactName,
   matchupTitle,
@@ -354,9 +355,11 @@ export function MatCard({
     ? mat.fights.filter((fight) => fight.id !== nextFight.id)
     : mat.fights;
   const upcomingFights = restFights.filter(isActionableFight);
-  const finishedFights = restFights.filter(
-    (fight) => !isActionableFight(fight),
-  );
+  // Только реально закончившиеся бои. Не `!isActionableFight`: SCHEDULED-бой,
+  // ждущий победителя предыдущего круга, ещё ничего не сыграл — раньше он
+  // проваливался сюда и рендерился как «TBD vs TBD 0:0» с кнопкой «Просмотр».
+  // Полная структура с ждущими боями — на вкладке «Сетки».
+  const finishedFights = restFights.filter(isFinishedFight);
   const liveStatus = isPaused
     ? ("PAUSED" as const)
     : isInProgress

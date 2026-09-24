@@ -41,6 +41,17 @@ export function isActionableFight(fight: FightDto): boolean {
   );
 }
 
+/**
+ * Бой дошёл до результата — его место в «Завершённых» на ковре.
+ * Не путать с `!isActionableFight`: SCHEDULED-бой, ждущий победителя
+ * предыдущего круга, ещё ничего не сыграл — его на ковре не показываем
+ * (полная структура — на вкладке «Сетки»).
+ */
+export function isFinishedFight(fight: FightDto): boolean {
+  if (isByeFight(fight)) return false;
+  return fight.status === "COMPLETED" || fight.status === "CANCELLED";
+}
+
 export function isLiveFight(fight: FightDto): boolean {
   return (
     isActionableFight(fight) &&
