@@ -208,15 +208,15 @@ export const EditEventModal = ({
 
       const fieldsChanged = Boolean(
         baseline &&
-          (title !== baseline.title ||
-            location !== baseline.location ||
-            (formData.description || "") !== baseline.description ||
-            (formData.date.getTime() ?? null) !== baseline.dateMs),
+        (title !== baseline.title ||
+          location !== baseline.location ||
+          (formData.description || "") !== baseline.description ||
+          (formData.date.getTime() ?? null) !== baseline.dateMs),
       );
       const galleryChanged = Boolean(
         baseline &&
-          selectedFiles.map(fileIdentity).join("\0") !==
-            baseline.gallery.join("\0"),
+        selectedFiles.map(fileIdentity).join("\0") !==
+          baseline.gallery.join("\0"),
       );
 
       const payload: UpdateEventInput = {};
