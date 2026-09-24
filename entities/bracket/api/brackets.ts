@@ -2,7 +2,7 @@ import { apiFetch } from "@/shared/api/http";
 import { endpoints } from "@/shared/api/endpoints";
 import { mapGender } from "@/shared/lib/mapGender";
 import { getQueryClient, queryKeys } from "@/shared/lib/query";
-import type { BracketDto } from "../model/types";
+import type { BracketDto, BracketGenerationResult } from "../model/types";
 
 export type { BracketDto, BracketFight } from "../model/types";
 
@@ -38,11 +38,14 @@ function invalidateBracketQueries() {
 export async function generateBrackets(
   eventId: string,
   weightCategoryId?: string,
-) {
-  const result = await apiFetch(endpoints.brackets.generate(eventId), {
-    method: "POST",
-    body: weightCategoryId ? { weightCategoryId } : {},
-  });
+): Promise<BracketGenerationResult> {
+  const result = await apiFetch<BracketGenerationResult>(
+    endpoints.brackets.generate(eventId),
+    {
+      method: "POST",
+      body: weightCategoryId ? { weightCategoryId } : {},
+    },
+  );
   invalidateBracketQueries();
   return result;
 }

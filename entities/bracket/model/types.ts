@@ -113,3 +113,21 @@ export type FightDto = {
     weightCategory?: WeightCategoryView;
   };
 };
+
+/** Категория, для которой сетка не построена, — с причиной на русском. */
+export type SkippedCategory = {
+  weightCategoryId: string;
+  /** Готовая причина от бэкенда («В категории меньше 2 участников…»). */
+  reason: string;
+  /** Человекочитаемая метка: «53 кг · Ж». */
+  label: string;
+  /** Сколько участников нашлось в категории. */
+  participantsCount: number;
+};
+
+/** Что вернул POST /events/:id/brackets/generate. */
+export type BracketGenerationResult = {
+  eventId: string;
+  generated: Array<{ weightCategoryId: string; bracketId: string }>;
+  skipped: SkippedCategory[];
+};

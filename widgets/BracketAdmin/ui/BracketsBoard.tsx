@@ -22,6 +22,8 @@ import {
   useMatsByEvent,
   bracketProgress,
   competitionStatsFromBrackets,
+  bracketGenerationWarnings,
+  notifyBracketGenerationWarnings,
   type BracketDto,
 } from "@/entities/bracket";
 import {
@@ -108,8 +110,15 @@ export default function BracketsBoard() {
   const handleGenerate = async () => {
     setGenerating(true);
     try {
-      await generateBrackets(eventId);
-      notify.success("Сетки сформированы");
+      const summary = await generateBrackets(eventId);
+      const warnings = bracketGenerationWarnings(summary);
+      if (warnings.length > 0) {
+        // Часть категорий осталась без сетки: говорим об этом прямо, а не
+        // рапортуем об успехе, за которым пропало полсоревнования.
+        notifyBracketGenerationWarnings(warnings);
+      } else {
+        notify.success("Сетки сформированы");
+      }
       setIsGenerateDialogOpen(false);
       await refetch();
       await refetchEvent();

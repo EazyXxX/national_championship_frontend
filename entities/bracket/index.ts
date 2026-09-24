@@ -1,5 +1,6 @@
 export { getBracketsByEvent, generateBrackets } from "./api/brackets";
 export type { BracketDto, BracketFight } from "./api/brackets";
+export type { SkippedCategory, BracketGenerationResult } from "./model/types";
 export {
   getFight,
   getEventFights,
@@ -56,6 +57,11 @@ export {
   type CompetitionStats,
 } from "./lib/fightProgress";
 export { getFightStatusLabel, getFightStatusColor } from "./lib/fightStatus";
+export {
+  bracketGenerationWarnings,
+  notifyBracketGenerationWarnings,
+  type BracketGenerationWarning,
+} from "./lib/generationWarnings";
 export {
   getFightOutcomeLabel,
   getFightOutcomeDetails,
