@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowUpRight, Download } from "lucide-react";
+import { useEffect } from "react";
 import { PAGE_SHELL_CLASS } from "@/shared/config/layout";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/utils";
@@ -26,6 +27,13 @@ export const POLICY_PDF_URL = "/policy.pdf";
  * реквизиты оператора и блок «Документы» внизу.
  */
 export function LegalPage() {
+  // App Router игнорирует якорь при первичной загрузке страницы (страница
+  // остаётся наверху), поэтому прокручиваем к разделу сами после монтирования.
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (id) document.getElementById(id)?.scrollIntoView();
+  }, []);
+
   return (
     // Верхний отступ вдвое меньше стандартного (py-6/8/10 → pt-3/4/5):
     // политика — текстовый документ, шапка важнее воздуха над ней.

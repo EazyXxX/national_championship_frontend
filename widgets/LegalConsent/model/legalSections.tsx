@@ -12,13 +12,24 @@ export {
   type LegalSection,
 } from "@/shared/config/legal";
 
+/**
+ * Устойчивый идентификатор раздела политики для якорных ссылок (`/legal#8`):
+ * номер до первой точки в заголовке («8. Удаление аккаунта…» → `"8"`).
+ */
+export function getLegalSectionId(title: string): string {
+  return title.split(".")[0].trim();
+}
+
 /** Блок политики, который можно переиспользовать в любом контейнере. */
 export function LegalOutline({
   title,
   items,
 }: Pick<LegalSection, "title" | "items">) {
   return (
-    <section>
+    <section
+      id={getLegalSectionId(title)}
+      className="legal-section scroll-mt-4"
+    >
       <h3 className="text-base font-semibold text-foreground max-sm:text-sm">
         {title}
       </h3>

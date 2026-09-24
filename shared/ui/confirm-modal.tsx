@@ -14,6 +14,7 @@ export type ConfirmModalProps = {
   confirmLabel: string;
   confirmPendingLabel?: string;
   pending?: boolean;
+  disabled?: boolean;
   variant?: "default" | "destructive";
   contentClassName?: string;
   onConfirm: () => void;
@@ -30,6 +31,7 @@ export function ConfirmModal({
   confirmLabel,
   confirmPendingLabel,
   pending,
+  disabled,
   variant = "default",
   contentClassName,
   onConfirm,
@@ -67,6 +69,7 @@ export function ConfirmModal({
           confirmLabel={confirmLabel}
           confirmPendingLabel={confirmPendingLabel}
           pending={pending}
+          disabled={disabled}
           variant={variant}
           onCancel={handleCancel}
           onConfirm={onConfirm}

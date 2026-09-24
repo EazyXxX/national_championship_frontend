@@ -6,6 +6,7 @@ export {
   getMe,
 } from "./api/auth";
 export type { SignUpInput, UserProfile } from "./api/auth";
+export { deleteAccount } from "./api/deleteAccount";
 export {
   getPublicProfile,
   updateProfile,

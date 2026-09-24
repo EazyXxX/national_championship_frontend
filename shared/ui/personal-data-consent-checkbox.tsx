@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { Checkbox } from "@/shared/ui/checkbox";
 import {
   CONSENT_HINT_TEXT,
@@ -8,6 +7,7 @@ import {
   CONSENT_PLAIN_TEXT,
 } from "@/shared/config/legal";
 import { cn } from "@/shared/lib/utils";
+import { PolicyLink } from "@/shared/ui/policy-link";
 
 type Props = {
   checked: boolean;
@@ -54,14 +54,7 @@ export function PersonalDataConsentCheckbox({
         )}
       >
         {CONSENT_PLAIN_TEXT}{" "}
-        <Link
-          href="/legal"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-foreground underline underline-offset-2 transition-colors hover:text-primary"
-        >
-          {CONSENT_LINK_TEXT}
-        </Link>
+        <PolicyLink>{CONSENT_LINK_TEXT}</PolicyLink>
         <span id={`${id}-hint`} className="block text-xs leading-4">
           {CONSENT_HINT_TEXT}
         </span>

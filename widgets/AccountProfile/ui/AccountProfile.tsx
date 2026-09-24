@@ -22,6 +22,8 @@ import { MyRegistrations } from "./MyRegistrations";
 import { MyAwards } from "./MyAwards";
 import { ProfileAvatar } from "./ProfileAvatar";
 import { ProfileEditFields } from "./ProfileEditFields";
+import { DeleteAccountDialog } from "./DeleteAccountDialog";
+import { DangerZoneSection } from "./DangerZoneSection";
 
 export default function Account() {
   const { me, loading, error, refetch } = useMe();
@@ -31,6 +33,7 @@ export default function Account() {
   const logout = useAuthStore((s) => s.logout);
   const [isForgotOpen, setIsForgotOpen] = useState(false);
   const [forgotEmail, setForgotEmail] = useState("");
+  const [isDeleteAccountOpen, setIsDeleteAccountOpen] = useState(false);
 
   if (loading && !me) {
     return (
@@ -129,6 +132,9 @@ export default function Account() {
           }}
         />
         <MyAwards />
+        <DangerZoneSection
+          onDeleteAccountClick={() => setIsDeleteAccountOpen(true)}
+        />
         <ConfirmModal
           open={isLogoutModalOpen}
           onOpenChange={setIsLogoutModalOpen}
@@ -137,6 +143,11 @@ export default function Account() {
           confirmLabel="Выйти"
           variant="destructive"
           onConfirm={handleLogout}
+        />
+        <DeleteAccountDialog
+          open={isDeleteAccountOpen}
+          onOpenChange={setIsDeleteAccountOpen}
+          email={email}
         />
       </div>
     </main>

@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import { PolicyLink } from "@/shared/ui/policy-link";
 import {
   ORG_ADDRESS_LINES,
   ORG_EMAIL,
@@ -64,12 +64,9 @@ const Footer = () => {
               <span className="whitespace-nowrap">«{ORG_SHORT_NAME}».</span>
             </p>
             <p>{ORG_RIGHTS_RESERVED}</p>
-            <Link
-              href="/legal"
-              className="mt-1 inline-block text-xs leading-5 text-[var(--common-white-80)] underline transition-colors hover:text-[var(--common-white)] hover:no-underline"
-            >
+            <PolicyLink className="mt-1 inline-block text-xs leading-5 text-[var(--common-white-80)] hover:text-[var(--common-white)] hover:no-underline">
               Обработка персональных данных (152-ФЗ)
-            </Link>
+            </PolicyLink>
           </div>
         </div>
 
