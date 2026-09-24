@@ -10,6 +10,13 @@ export type SignUpInput = {
   lastName: string;
   firstName: string;
   middleName: string;
+  /**
+   * Согласие на обработку персональных данных (152-ФЗ).
+   * Отправляется на бэкенд для фиксации даты согласия; пока эндпоинт не
+   * дополнен — бэкенд игнорирует лишнее поле.
+   */
+  acceptedPolicy?: boolean;
+  policyVersion?: string;
 };
 
 export async function signIn(email: string, password: string): Promise<string> {
@@ -31,6 +38,8 @@ export async function signUp(input: SignUpInput): Promise<{ email: string }> {
       lastName: input.lastName.trim(),
       firstName: input.firstName.trim(),
       middleName: input.middleName.trim(),
+      acceptedPolicy: input.acceptedPolicy ?? true,
+      policyVersion: input.policyVersion,
     },
   });
 }

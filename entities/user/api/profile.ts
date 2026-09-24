@@ -1,5 +1,7 @@
-import { apiFetch } from "@/shared/api/http";
+import { apiFetch, ApiError } from "@/shared/api/http";
 import { endpoints } from "@/shared/api/endpoints";
+import { withApiBase } from "@/shared/config/api";
+import { getToken } from "@/shared/lib/auth";
 import type { UserProfile } from "../model/types";
 
 export type PublicUserProfile = {
@@ -66,4 +68,34 @@ export async function removeIdDoc(): Promise<UserProfile> {
   return apiFetch<UserProfile>(endpoints.users.idDoc, {
     method: "DELETE",
   });
+}
+
+type IdDocStatus = { userId: string; hasIdDoc: boolean };
+
+/**
+ * Признак «документ загружен» у произвольного пользователя (152-ФЗ).
+ * Публичный профиль ссылку на документ больше не отдаёт, поэтому взвешивание
+ * и карточки профиля спрашивают только булев статус.
+ */
+export async function getIdDocStatus(userId: string): Promise<IdDocStatus> {
+  return apiFetch<IdDocStatus>(endpoints.users.idDocStatus(userId));
+}
+
+/**
+ * Загружает файл документа в память браузера как blob: статическая раздача
+ * /uploads/iddocs закрыта, файл отдаёт только авторизованная ручка API,
+ * каждая выдача фиксируется в журнале обращений на бэкенде.
+ */
+export async function fetchIdDocBlob(userId: string): Promise<Blob> {
+  const res = await fetch(withApiBase(endpoints.users.idDocFile(userId)), {
+    headers: { Authorization: `Bearer ${getToken() ?? ""}` },
+  });
+  if (!res.ok) {
+    throw new ApiError(
+      "Не удалось получить документ",
+      res.status,
+      await res.text().catch(() => null),
+    );
+  }
+  return res.blob();
 }

@@ -5,18 +5,20 @@ import { Button } from "@/shared/ui/button";
 import { Modal, ModalActions } from "@/shared/ui/modal";
 import { CheckCircle, Download, FileText, Lock, X } from "lucide-react";
 import { notify } from "@/shared/ui/notify";
-import { uploadIdDoc } from "../api/profile";
-import { toBrowserMediaUrl } from "@/shared/config/api";
+import { fetchIdDocBlob, uploadIdDoc } from "../api/profile";
 import { MEDIA_CONTROL_CLASS } from "@/shared/ui/media-frame";
 
 type Props = {
   currentUrl?: string | null;
+  /** Владелец документа: его id нужен для авторизованной ручки выдачи файла. */
+  userId?: string;
   onUpdated?: () => void;
   disabled?: boolean;
 };
 
 export default function IdDocumentUploader({
   currentUrl,
+  userId,
   onUpdated,
   disabled = false,
 }: Props) {
@@ -44,16 +46,14 @@ export default function IdDocumentUploader({
     }
   };
 
-  const resolvedUrl = currentUrl
-    ? toBrowserMediaUrl(currentUrl) || currentUrl
-    : null;
+  const hasDoc = Boolean(currentUrl);
 
   return (
     <div className="w-full rounded-xl bg-white p-4 shadow-lg dark:bg-zinc-900 sm:rounded-2xl sm:p-6 lg:p-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
         <div className="min-w-0">
           <div className="flex min-w-0 items-start gap-2.5">
-            {resolvedUrl ? (
+            {hasDoc ? (
               <CheckCircle className="mt-1 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
             ) : (
               <FileText className="mt-1 h-5 w-5 shrink-0" />
@@ -67,9 +67,9 @@ export default function IdDocumentUploader({
               Загрузка станет доступна после подтверждения почты.
             </p>
           )}
-          {(resolvedUrl || !disabled) && (
+          {(hasDoc || !disabled) && (
             <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
-              {resolvedUrl ? (
+              {hasDoc ? (
                 <button
                   type="button"
                   onClick={() => setPreviewOpen(true)}
@@ -116,9 +116,10 @@ export default function IdDocumentUploader({
           />
         }
       />
-      {previewOpen && resolvedUrl ? (
+      {previewOpen && currentUrl && userId ? (
         <IdDocumentLightbox
-          src={resolvedUrl}
+          userId={userId}
+          docUrl={currentUrl}
           onClose={() => setPreviewOpen(false)}
         />
       ) : null}
@@ -126,27 +127,57 @@ export default function IdDocumentUploader({
   );
 }
 
-function fileNameFromSrc(src: string): string {
+function fileNameFromUrl(docUrl: string, blobType?: string): string {
   try {
-    const path = src.startsWith("/")
-      ? src
-      : new URL(src, window.location.origin).pathname;
+    const path = docUrl.startsWith("/")
+      ? docUrl
+      : new URL(docUrl, window.location.origin).pathname;
     const name = path.split("/").pop()?.split("?")[0];
     if (name && /\.[a-z0-9]+$/i.test(name)) return name;
   } catch {
     // ignore
   }
+  if (blobType === "application/pdf") return "document.pdf";
   return "document.jpg";
 }
 
+/**
+ * Просмотр документа через авторизованную ручку API: файл тянется с
+ * Bearer-токеном и показывается из blob-URL. Прямая ссылка /uploads/iddocs
+ * на бэкенде закрыта — каждая выдача фиксируется в журнале обращений.
+ */
 function IdDocumentLightbox({
-  src,
+  userId,
+  docUrl,
   onClose,
 }: {
-  src: string;
+  userId: string;
+  docUrl: string;
   onClose: () => void;
 }) {
   const [downloading, setDownloading] = useState(false);
+  const [blobUrl, setBlobUrl] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState(false);
+
+  useEffect(() => {
+    let revoked: string | null = null;
+    let cancelled = false;
+    setLoadError(false);
+    setBlobUrl(null);
+    fetchIdDocBlob(userId)
+      .then((blob) => {
+        if (cancelled) return;
+        revoked = URL.createObjectURL(blob);
+        setBlobUrl(revoked);
+      })
+      .catch(() => {
+        if (!cancelled) setLoadError(true);
+      });
+    return () => {
+      cancelled = true;
+      if (revoked) URL.revokeObjectURL(revoked);
+    };
+  }, [userId]);
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -166,17 +197,13 @@ function IdDocumentLightbox({
 
   const handleDownload = async (event: MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation();
+    if (!blobUrl) return;
     setDownloading(true);
     try {
-      const response = await fetch(src);
-      if (!response.ok) throw new Error("download");
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
-      link.href = url;
-      link.download = fileNameFromSrc(src);
+      link.href = blobUrl;
+      link.download = fileNameFromUrl(docUrl);
       link.click();
-      URL.revokeObjectURL(url);
     } catch {
       notify.error("Не удалось скачать документ");
     } finally {
@@ -219,13 +246,28 @@ function IdDocumentLightbox({
           className="flex min-h-0 flex-1 items-center justify-center px-3 py-3 sm:px-10 sm:py-16"
           onClick={onClose}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={src}
-            alt="Документ, удостоверяющий личность"
-            className="max-h-full max-w-full object-contain"
-            onClick={(event) => event.stopPropagation()}
-          />
+          {blobUrl ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={blobUrl}
+              alt="Документ, удостоверяющий личность"
+              className="max-h-full max-w-full object-contain"
+              onClick={(event) => event.stopPropagation()}
+            />
+          ) : (
+            <div className="flex flex-col items-center gap-3 text-sm text-white/80">
+              {loadError ? (
+                <>
+                  <span>Не удалось загрузить документ</span>
+                  <Button variant="outline" onClick={onClose}>
+                    Закрыть
+                  </Button>
+                </>
+              ) : (
+                <span>Загрузка документа…</span>
+              )}
+            </div>
+          )}
         </div>
         <div
           className="shrink-0 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 sm:hidden"
