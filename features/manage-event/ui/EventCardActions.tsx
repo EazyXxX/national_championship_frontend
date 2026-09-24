@@ -63,8 +63,7 @@ type EventCardActionsProps = {
 
 const toolbarBtnClass = "h-11 w-full border-0 shadow-none sm:h-8 sm:w-auto";
 
-const sheetBtnClass =
-  "h-11 w-full !border-0 shadow-none";
+const sheetBtnClass = "h-11 w-full !border-0 shadow-none";
 
 export function EventCardActions({
   event,
@@ -274,7 +273,12 @@ export function EventCardActions({
     </Button>
   ) : null;
 
-  const manageableActionsCount = [canEdit, canDelete, canCancel, isArchived || canArchive].filter(Boolean).length;
+  const manageableActionsCount = [
+    canEdit,
+    canDelete,
+    canCancel,
+    isArchived || canArchive,
+  ].filter(Boolean).length;
 
   if (variant === "sheet") {
     return (
@@ -399,16 +403,16 @@ export function EventCardActions({
         <Ban className="h-4 w-4" />
         Отменить
       </Button>
-  ) : canArchive ? (
-    <Button
-      type="button"
-      variant="outline"
-      className={cn(
-        toolbarBtnClass,
-        "border border-amber-600 text-amber-700 hover:bg-amber-50 hover:text-amber-800 dark:text-amber-400 dark:hover:bg-amber-950/40 dark:hover:text-amber-300",
-      )}
-      onClick={openArchive}
-    >
+    ) : canArchive ? (
+      <Button
+        type="button"
+        variant="outline"
+        className={cn(
+          toolbarBtnClass,
+          "border border-amber-600 text-amber-700 hover:bg-amber-50 hover:text-amber-800 dark:text-amber-400 dark:hover:bg-amber-950/40 dark:hover:text-amber-300",
+        )}
+        onClick={openArchive}
+      >
         <Archive className="h-4 w-4" />
         Архивировать
       </Button>
@@ -531,10 +535,10 @@ export function EventCardActions({
                   Редактировать
                 </Button>
               ) : null}
-            {sheetInlineUnarchive}
-            {sheetInlineDelete}
-            {sheetInlineCancel}
-            {sheetInlineArchive}
+              {sheetInlineUnarchive}
+              {sheetInlineDelete}
+              {sheetInlineCancel}
+              {sheetInlineArchive}
             </div>
           </Modal>
         </>

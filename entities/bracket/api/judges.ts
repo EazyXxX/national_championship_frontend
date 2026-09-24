@@ -15,7 +15,9 @@ type EventJudgeAssignment = {
   };
 };
 
-function mapEventJudges(rows: EventJudgeAssignment[] | JudgeDto[] | null): JudgeDto[] {
+function mapEventJudges(
+  rows: EventJudgeAssignment[] | JudgeDto[] | null,
+): JudgeDto[] {
   return (rows ?? []).flatMap((row) => {
     if ("judge" in row && row.judge?.id) {
       return [row.judge];

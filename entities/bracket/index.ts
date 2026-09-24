@@ -1,7 +1,4 @@
-export {
-  getBracketsByEvent,
-  generateBrackets,
-} from "./api/brackets";
+export { getBracketsByEvent, generateBrackets } from "./api/brackets";
 export type { BracketDto, BracketFight } from "./api/brackets";
 export {
   getFight,
@@ -43,10 +40,7 @@ export {
   removeJudgeFromEvent,
 } from "./api/judges";
 export type { JudgeDto } from "./api/judges";
-export type {
-  BracketParticipant,
-  WeightCategoryView,
-} from "./model/types";
+export type { BracketParticipant, WeightCategoryView } from "./model/types";
 export {
   rankingFromFights,
   formatPlaceLabel,
@@ -61,10 +55,7 @@ export {
   type FightProgress,
   type CompetitionStats,
 } from "./lib/fightProgress";
-export {
-  getFightStatusLabel,
-  getFightStatusColor,
-} from "./lib/fightStatus";
+export { getFightStatusLabel, getFightStatusColor } from "./lib/fightStatus";
 export {
   getFightOutcomeLabel,
   getFightOutcomeDetails,
@@ -81,4 +72,8 @@ export {
   bracketFirstRoundCount,
 } from "./ui/BracketVisualization";
 export { MobileBracket } from "./ui/MobileBracket";
-export { JudgeNameBadge, JudgeSelectChips, JUDGE_SELECT_MODAL_CLASS } from "./ui/JudgeChips";
+export {
+  JudgeNameBadge,
+  JudgeSelectChips,
+  JUDGE_SELECT_MODAL_CLASS,
+} from "./ui/JudgeChips";

@@ -17,11 +17,7 @@ import {
   EVENT_PAGE_HERO_CLASS,
   type EventParticipant,
 } from "@/entities/event";
-import {
-  isPlatformAdmin,
-  useMe,
-  usePermissionsStore,
-} from "@/entities/user";
+import { isPlatformAdmin, useMe, usePermissionsStore } from "@/entities/user";
 import { accountHref, useAuthModalStore } from "@/features/auth";
 import { EventCardActions } from "@/features/manage-event";
 import { ApiError } from "@/shared/api/http";
@@ -88,8 +84,8 @@ const Event = () => {
 
   const canManageEvent = Boolean(
     isPlatformAdmin(me) ||
-      event?.userId === me?.id ||
-      event?.createdBy?.id === me?.id,
+    event?.userId === me?.id ||
+    event?.createdBy?.id === me?.id,
   );
   const showAdminButton = isPlatformAdmin(me);
 
@@ -206,8 +202,7 @@ const Event = () => {
     }
   };
 
-  const isRegistered =
-    optimisticRegistered ?? Boolean(myRegistration);
+  const isRegistered = optimisticRegistered ?? Boolean(myRegistration);
 
   const needsPayment =
     optimisticNeedsPayment ?? myRegistration?.isPaid === false;
@@ -346,7 +341,9 @@ const Event = () => {
   return (
     <>
       <div className={EVENT_PAGE_COLUMN_CLASS}>
-        <div className={`overflow-hidden rounded-lg ${EVENT_PAGE_SURFACE_CLASS}`}>
+        <div
+          className={`overflow-hidden rounded-lg ${EVENT_PAGE_SURFACE_CLASS}`}
+        >
           <div
             className={`group relative w-full touch-pan-y ${
               currentImageUrl !== DEFAULT_IMAGE ? "cursor-pointer" : ""
@@ -372,49 +369,49 @@ const Event = () => {
                 }
               }}
             >
-            {hasMultipleImages && (
-              <>
-                <MediaNavButton
-                  direction="prev"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    prevImage();
-                  }}
-                />
-                <MediaNavButton
-                  direction="next"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    nextImage();
-                  }}
-                />
-                <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 space-x-2">
-                  {eventImages.map((_: string, index: number) => (
-                    <button
-                      type="button"
-                      key={index}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setCurrentImageIndex(index);
-                      }}
-                      className={`h-2.5 w-2.5 cursor-pointer transition-colors ${
-                        index === currentImageIndex
-                          ? MEDIA_DOT_ACTIVE_CLASS
-                          : MEDIA_DOT_IDLE_CLASS
-                      }`}
-                    />
-                  ))}
-                </div>
-              </>
-            )}
+              {hasMultipleImages && (
+                <>
+                  <MediaNavButton
+                    direction="prev"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      prevImage();
+                    }}
+                  />
+                  <MediaNavButton
+                    direction="next"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      nextImage();
+                    }}
+                  />
+                  <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 space-x-2">
+                    {eventImages.map((_: string, index: number) => (
+                      <button
+                        type="button"
+                        key={index}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setCurrentImageIndex(index);
+                        }}
+                        className={`h-2.5 w-2.5 cursor-pointer transition-colors ${
+                          index === currentImageIndex
+                            ? MEDIA_DOT_ACTIVE_CLASS
+                            : MEDIA_DOT_IDLE_CLASS
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
 
-            {currentImageUrl !== DEFAULT_IMAGE && (
-              <div className="absolute inset-0 z-[3] hidden items-center justify-center bg-black/0 transition-colors duration-200 group-hover:bg-black/20 sm:flex">
-                <div className="rounded-md bg-black/50 px-3 py-1 text-sm font-medium text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-                  Нажмите для увеличения
+              {currentImageUrl !== DEFAULT_IMAGE && (
+                <div className="absolute inset-0 z-[3] hidden items-center justify-center bg-black/0 transition-colors duration-200 group-hover:bg-black/20 sm:flex">
+                  <div className="rounded-md bg-black/50 px-3 py-1 text-sm font-medium text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+                    Нажмите для увеличения
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
             </EventHeroMedia>
           </div>
 
@@ -497,9 +494,11 @@ const Event = () => {
               ) : null}
             </div>
           </div>
-          </div>
+        </div>
 
-        <div className={`mt-6 rounded-lg p-4 sm:mt-8 sm:p-6 lg:p-8 ${EVENT_PAGE_SURFACE_CLASS}`}>
+        <div
+          className={`mt-6 rounded-lg p-4 sm:mt-8 sm:p-6 lg:p-8 ${EVENT_PAGE_SURFACE_CLASS}`}
+        >
           <h2 className="mb-4 text-xl font-semibold text-foreground sm:text-2xl">
             Описание
           </h2>
@@ -515,7 +514,9 @@ const Event = () => {
         </div>
 
         {canManageEvent && (
-          <div className={`mt-6 rounded-lg p-4 sm:mt-8 sm:p-6 lg:p-8 ${EVENT_PAGE_SURFACE_CLASS}`}>
+          <div
+            className={`mt-6 rounded-lg p-4 sm:mt-8 sm:p-6 lg:p-8 ${EVENT_PAGE_SURFACE_CLASS}`}
+          >
             <h2 className="mb-4 text-xl font-semibold text-foreground sm:mb-6 sm:text-2xl">
               Зарегистрированные участники
               {managerParticipantsData !== null ? (
@@ -542,29 +543,31 @@ const Event = () => {
               </p>
             ) : (
               <ul className="divide-y divide-foreground/10">
-                {managerParticipantsData.map((participant: EventParticipant) => {
-                  const displayName = participant.name || "Без имени";
-                  return (
-                    <li key={participant.id}>
-                      <Link
-                        href={`/profile/${participant.id}`}
-                        className="-mx-1.5 flex min-w-0 items-center gap-2.5 rounded-md px-1.5 py-2.5 hover:bg-foreground/[0.06]"
-                      >
-                        <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full ring-1 ring-black/15 dark:ring-white/20">
-                          <Image
-                            src={resolveMediaSrc(participant.avatar)}
-                            alt={displayName}
-                            fill
-                            className="object-cover"
-                          />
-                        </div>
-                        <span className="min-w-0 break-words text-sm font-medium text-foreground">
-                          {displayName}
-                        </span>
-                      </Link>
-                    </li>
-                  );
-                })}
+                {managerParticipantsData.map(
+                  (participant: EventParticipant) => {
+                    const displayName = participant.name || "Без имени";
+                    return (
+                      <li key={participant.id}>
+                        <Link
+                          href={`/profile/${participant.id}`}
+                          className="-mx-1.5 flex min-w-0 items-center gap-2.5 rounded-md px-1.5 py-2.5 hover:bg-foreground/[0.06]"
+                        >
+                          <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full ring-1 ring-black/15 dark:ring-white/20">
+                            <Image
+                              src={resolveMediaSrc(participant.avatar)}
+                              alt={displayName}
+                              fill
+                              className="object-cover"
+                            />
+                          </div>
+                          <span className="min-w-0 break-words text-sm font-medium text-foreground">
+                            {displayName}
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  },
+                )}
               </ul>
             )}
           </div>

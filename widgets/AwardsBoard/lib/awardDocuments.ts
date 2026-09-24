@@ -3,10 +3,7 @@ import {
   formatPlaceLabel,
   type RankedAthlete,
 } from "@/entities/bracket";
-import type {
-  AwardDocumentModel,
-  AwardKind,
-} from "@/entities/award";
+import type { AwardDocumentModel, AwardKind } from "@/entities/award";
 
 // Реэкспорт для обратной совместимости внутренних импортов слайса.
 export type { AwardDocumentModel, AwardKind };
@@ -22,8 +19,7 @@ export function awardCategoryLabel(weightCategory: {
   label?: string;
   ageGroup?: { name?: string };
 }): string {
-  const gender =
-    weightCategory.gender === "FEMALE" ? "Женщины" : "Мужчины";
+  const gender = weightCategory.gender === "FEMALE" ? "Женщины" : "Мужчины";
   return [
     weightCategory.ageGroup?.name,
     gender,

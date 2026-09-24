@@ -78,7 +78,9 @@ function MatJudges({
           <Tooltip>
             <TooltipTrigger asChild>
               <div
-                className={thinScroll("cursor-default text-sm font-medium leading-relaxed text-foreground")}
+                className={thinScroll(
+                  "cursor-default text-sm font-medium leading-relaxed text-foreground",
+                )}
               >
                 {visible.map((entry, index) => (
                   <span key={entry.id}>
@@ -151,7 +153,10 @@ function MatchupLine({ fight }: { fight: FightDto }) {
   if (bye) {
     const winner = fight.participant1 ?? fight.participant2;
     return (
-      <span className="block min-w-0 truncate text-sm" title={matchupTitle(fight)}>
+      <span
+        className="block min-w-0 truncate text-sm"
+        title={matchupTitle(fight)}
+      >
         <span className="font-semibold text-emerald-600 dark:text-emerald-400">
           {winner ? fighterCompact(winner) : "—"}
         </span>
@@ -196,8 +201,7 @@ function FightRow({
   const bye = isByeFight(fight);
 
   // Счёт и кнопка живут в сетке: имена — широкая колонка слева, счёт —
-  // узкая колонка сразу правее имён (прежде sm:ml-auto уносил его на другой
-  // конец строки — на планшете он «висел» в середине), кнопка — справа.
+  // узкая колонка сразу правее имён, кнопка — справа.
   const showScore = mode === "finished" && !bye;
 
   return (

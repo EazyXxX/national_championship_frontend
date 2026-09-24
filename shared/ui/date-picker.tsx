@@ -1,30 +1,26 @@
-"use client"
+"use client";
 
-import React, { useCallback } from "react"
-import { format, parse, isValid, startOfMonth } from "date-fns"
-import { ru } from "date-fns/locale"
-import { Calendar as CalendarIcon } from "lucide-react"
+import React, { useCallback } from "react";
+import { format, parse, isValid, startOfMonth } from "date-fns";
+import { ru } from "date-fns/locale";
+import { Calendar as CalendarIcon } from "lucide-react";
 
-import { useMediaQuery } from "@/shared/hooks/useMediaQuery"
-import { cn } from "@/shared/lib/utils"
-import { Button } from "@/shared/ui/button"
-import { Calendar } from "@/shared/ui/calendar"
-import { Input } from "@/shared/ui/input"
-import { Modal, ModalActions } from "@/shared/ui/modal"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/shared/ui/popover"
+import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
+import { cn } from "@/shared/lib/utils";
+import { Button } from "@/shared/ui/button";
+import { Calendar } from "@/shared/ui/calendar";
+import { Input } from "@/shared/ui/input";
+import { Modal, ModalActions } from "@/shared/ui/modal";
+import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 
 interface DatePickerProps {
-  date?: Date
-  onSelect?: (date: Date | undefined) => void
-  placeholder?: string
-  className?: string
-  disabled?: boolean
-  error?: boolean
-  id?: string
+  date?: Date;
+  onSelect?: (date: Date | undefined) => void;
+  placeholder?: string;
+  className?: string;
+  disabled?: boolean;
+  error?: boolean;
+  id?: string;
 }
 
 export function DatePicker({
@@ -36,98 +32,102 @@ export function DatePicker({
   error = false,
   id,
 }: DatePickerProps) {
-  const isDesktop = useMediaQuery("(min-width: 640px)")
-  const [open, setOpen] = React.useState(false)
-  const [inputValue, setInputValue] = React.useState("")
-  const [tempSelectedDate, setTempSelectedDate] = React.useState<Date | undefined>(date)
+  const isDesktop = useMediaQuery("(min-width: 640px)");
+  const [open, setOpen] = React.useState(false);
+  const [inputValue, setInputValue] = React.useState("");
+  const [tempSelectedDate, setTempSelectedDate] = React.useState<
+    Date | undefined
+  >(date);
   const [visibleMonth, setVisibleMonth] = React.useState<Date>(() =>
     date ? startOfMonth(date) : new Date(),
-  )
+  );
 
-  const dateRef = React.useRef(date)
+  const dateRef = React.useRef(date);
   React.useEffect(() => {
-    dateRef.current = date
-  }, [date])
+    dateRef.current = date;
+  }, [date]);
 
   // Keep the calendar selection (and its displayed month) in sync with the
   // bound value, e.g. when the user types a date into the input.
   React.useEffect(() => {
-    setTempSelectedDate(date)
-    if (date) setVisibleMonth(startOfMonth(date))
-  }, [date])
+    setTempSelectedDate(date);
+    if (date) setVisibleMonth(startOfMonth(date));
+  }, [date]);
 
   React.useEffect(() => {
     if (date) {
-      setInputValue(format(date, "dd.MM.yyyy", { locale: ru }))
+      setInputValue(format(date, "dd.MM.yyyy", { locale: ru }));
     } else {
-      setInputValue("")
+      setInputValue("");
     }
-  }, [date])
+  }, [date]);
 
   // When the popover/sheet opens, show the month of the current value instead
   // of defaulting to the current month.
   React.useEffect(() => {
     if (open) {
-      setTempSelectedDate(dateRef.current)
+      setTempSelectedDate(dateRef.current);
       if (dateRef.current) {
-        setVisibleMonth(startOfMonth(dateRef.current))
+        setVisibleMonth(startOfMonth(dateRef.current));
       }
     }
-  }, [open])
+  }, [open]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value
-    setInputValue(value)
+    const value = e.target.value;
+    setInputValue(value);
 
-    const parsedDate = parse(value, "dd.MM.yyyy", new Date(), { locale: ru })
+    const parsedDate = parse(value, "dd.MM.yyyy", new Date(), { locale: ru });
 
     if (isValid(parsedDate) && value.length === 10) {
-      onSelect?.(parsedDate)
+      onSelect?.(parsedDate);
     } else if (value === "") {
-      onSelect?.(undefined)
+      onSelect?.(undefined);
     }
-  }
+  };
 
   const handleInputBlur = () => {
     if (inputValue && inputValue.length > 0) {
-      const parsedDate = parse(inputValue, "dd.MM.yyyy", new Date(), { locale: ru })
+      const parsedDate = parse(inputValue, "dd.MM.yyyy", new Date(), {
+        locale: ru,
+      });
       if (isValid(parsedDate)) {
-        setInputValue(format(parsedDate, "dd.MM.yyyy", { locale: ru }))
-        onSelect?.(parsedDate)
+        setInputValue(format(parsedDate, "dd.MM.yyyy", { locale: ru }));
+        onSelect?.(parsedDate);
       } else if (date) {
-        setInputValue(format(date, "dd.MM.yyyy", { locale: ru }))
+        setInputValue(format(date, "dd.MM.yyyy", { locale: ru }));
       } else {
-        setInputValue("")
+        setInputValue("");
       }
     }
-  }
+  };
 
   const handleDateSelect = useCallback((newDate: Date | undefined) => {
-    setTempSelectedDate(newDate)
+    setTempSelectedDate(newDate);
     if (newDate) {
-      setVisibleMonth(startOfMonth(newDate))
+      setVisibleMonth(startOfMonth(newDate));
     }
-  }, [])
+  }, []);
 
   const handleApply = () => {
     if (tempSelectedDate) {
-      onSelect?.(tempSelectedDate)
-      setInputValue(format(tempSelectedDate, "dd.MM.yyyy", { locale: ru }))
+      onSelect?.(tempSelectedDate);
+      setInputValue(format(tempSelectedDate, "dd.MM.yyyy", { locale: ru }));
     }
-    setOpen(false)
-  }
+    setOpen(false);
+  };
 
   const handleCancel = () => {
-    setTempSelectedDate(date)
-    setOpen(false)
-  }
+    setTempSelectedDate(date);
+    setOpen(false);
+  };
 
   const handleOpenChange = (newOpen: boolean) => {
-    setOpen(newOpen)
+    setOpen(newOpen);
     if (!newOpen) {
-      setTempSelectedDate(dateRef.current)
+      setTempSelectedDate(dateRef.current);
     }
-  }
+  };
 
   const calendar = (
     <Calendar
@@ -140,7 +140,7 @@ export function DatePicker({
       lockChrome={!isDesktop}
       className={!isDesktop ? "h-full min-h-0" : undefined}
     />
-  )
+  );
 
   const triggerButton = (
     <Button
@@ -150,14 +150,14 @@ export function DatePicker({
       disabled={disabled}
       className={cn(
         "absolute top-1/2 right-0.5 z-10 h-8 w-8 -translate-y-1/2 text-muted-foreground hover:text-foreground",
-        error && "text-red-500"
+        error && "text-red-500",
       )}
       aria-label="Открыть календарь"
       onClick={isDesktop ? undefined : () => !disabled && setOpen(true)}
     >
       <CalendarIcon className="h-4 w-4" />
     </Button>
-  )
+  );
 
   return (
     <div className={cn("relative w-full", className)}>
@@ -176,7 +176,7 @@ export function DatePicker({
         data-form-type="other"
         className={cn(
           "pr-10",
-          error && "border-red-500 focus-visible:ring-red-500"
+          error && "border-red-500 focus-visible:ring-red-500",
         )}
       />
       {isDesktop ? (
@@ -239,5 +239,5 @@ export function DatePicker({
         </>
       )}
     </div>
-  )
+  );
 }

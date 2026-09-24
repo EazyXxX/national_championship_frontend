@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import {
   ORG_ADDRESS_LINES,
   ORG_EMAIL,
@@ -33,7 +34,8 @@ const socials = [
     src: "/YouTube.svg",
     width: 235,
     height: 165,
-    className: "h-[1.4rem] w-auto max-w-none rounded-md shadow sm:h-[1.6rem] lg:h-[2.15rem]",
+    className:
+      "h-[1.4rem] w-auto max-w-none rounded-md shadow sm:h-[1.6rem] lg:h-[2.15rem]",
   },
 ] as const;
 
@@ -45,7 +47,9 @@ const Footer = () => {
       <div className="grid grid-cols-1 items-start gap-6 text-center lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-10 lg:text-left">
         <div className="contents lg:flex lg:max-w-[22rem] lg:flex-col lg:items-start lg:gap-4 lg:justify-self-start">
           <address className="order-1 m-0 not-italic">
-            <p className="text-sm text-[var(--common-white)]">Связаться с нами:</p>
+            <p className="text-sm text-[var(--common-white)]">
+              Связаться с нами:
+            </p>
             <a
               href={`mailto:${ORG_EMAIL}`}
               className="mt-1 inline-block text-sm text-[var(--common-white)] underline [overflow-wrap:anywhere] transition-colors duration-200 hover:text-gray-300 hover:no-underline"
@@ -60,6 +64,12 @@ const Footer = () => {
               <span className="whitespace-nowrap">«{ORG_SHORT_NAME}».</span>
             </p>
             <p>{ORG_RIGHTS_RESERVED}</p>
+            <Link
+              href="/legal"
+              className="mt-1 inline-block text-xs leading-5 text-[var(--common-white-80)] underline transition-colors hover:text-[var(--common-white)] hover:no-underline"
+            >
+              Обработка персональных данных (152-ФЗ)
+            </Link>
           </div>
         </div>
 

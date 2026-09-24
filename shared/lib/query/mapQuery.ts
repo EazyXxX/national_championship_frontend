@@ -1,10 +1,7 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { queryError } from "./queryError";
 
-export function mapQuery<T>(
-  query: UseQueryResult<T>,
-  enabled = true,
-) {
+export function mapQuery<T>(query: UseQueryResult<T>, enabled = true) {
   return {
     data: query.data ?? null,
     loading: enabled && query.isLoading,

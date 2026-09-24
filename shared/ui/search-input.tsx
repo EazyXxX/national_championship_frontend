@@ -40,9 +40,7 @@ export function SearchInput({
   }, [onChange, onClear]);
 
   const isEmpty =
-    value === undefined ||
-    value === null ||
-    String(value).length === 0;
+    value === undefined || value === null || String(value).length === 0;
 
   const showClear = showClearButton && !isEmpty;
 

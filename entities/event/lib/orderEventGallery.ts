@@ -59,4 +59,3 @@ export function eventCoverSrc(
 ): string {
   return eventImageSrcs(imageUrl, imageUrls)[0];
 }
-

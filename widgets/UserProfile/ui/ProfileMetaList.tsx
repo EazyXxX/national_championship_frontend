@@ -37,13 +37,14 @@ function ProfileMetaRow({ item }: { item: ProfileMetaItem }) {
 
   return (
     <li className="flex items-start gap-3 py-3.5 sm:py-4">
-      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-foreground/70" aria-hidden />
+      <Icon
+        className="mt-0.5 h-4 w-4 shrink-0 text-foreground/70"
+        aria-hidden
+      />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium text-foreground">{item.label}</p>
         <p className="mt-0.5 text-sm leading-relaxed text-foreground/80">
-          {item.value ? (
-            <span className="break-all">{item.value}</span>
-          ) : null}
+          {item.value ? <span className="break-all">{item.value}</span> : null}
           {item.value && item.status ? <MetaSeparator /> : null}
           {item.status ? <ProfileMetaStatusBadge status={item.status} /> : null}
         </p>
@@ -54,11 +55,17 @@ function ProfileMetaRow({ item }: { item: ProfileMetaItem }) {
 
 type ProfileMetaListProps = {
   user: PublicUserProfile;
+  /** Есть ли у участника загруженный документ (ручка статуса, не публичный профиль). */
+  hasIdDoc: boolean;
   items?: ProfileMetaItem[];
 };
 
-export function ProfileMetaList({ user, items }: ProfileMetaListProps) {
-  const rows = items ?? buildProfileMetaItems(user);
+export function ProfileMetaList({
+  user,
+  hasIdDoc,
+  items,
+}: ProfileMetaListProps) {
+  const rows = items ?? buildProfileMetaItems(user, hasIdDoc);
 
   if (rows.length === 0) return null;
 

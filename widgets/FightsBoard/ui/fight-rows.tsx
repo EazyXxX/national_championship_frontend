@@ -68,7 +68,6 @@ export function FightMobileCard({
   const started = hasStarted(fight);
   const winnerId = fight.winner?.id;
   const isLive = fight.status === "IN_PROGRESS";
-  const isBye = fight.isBye && (!fight.participant1 || !fight.participant2);
   const hasParticipants = Boolean(fight.participant1 && fight.participant2);
   const canFight = canOpenDesk && hasParticipants;
   const isCompleted = fight.status === "COMPLETED";
@@ -92,7 +91,8 @@ export function FightMobileCard({
   // 2) дисциплина и возраст — общий для группы хвост категории.
   // Одной строкой всё это обрезалось, и от категории оставалось «… · Adults (18…».
   const metaFacts: string[] = [];
-  if (columns.round) metaFacts.push(fight.isFinal ? "Финал" : `Р${fight.round}`);
+  if (columns.round)
+    metaFacts.push(fight.isFinal ? "Финал" : `Р${fight.round}`);
   if (columns.mat) metaFacts.push(matShortLabel(fight));
   if (columns.category) {
     const headline = categoryHeadline(fight);
@@ -103,7 +103,8 @@ export function FightMobileCard({
   // Счёт показываем у каждого бойца, а не одной парой «10:4» сбоку: рядом с двумя
   // строками имён непонятно, чей счёт первый.
   const showScores = columns.score && started;
-  const scoreClass = "w-8 shrink-0 text-right text-sm font-semibold tabular-nums";
+  const scoreClass =
+    "w-8 shrink-0 text-right text-sm font-semibold tabular-nums";
 
   const outcomeLine =
     isCompleted && columns.outcome && outcome?.method ? outcome.method : null;
@@ -180,23 +181,15 @@ export function FightMobileCard({
           {showScores ? (
             <span className={scoreClass}>{fight.participant1Score ?? 0}</span>
           ) : null}
-          {isBye ? (
-            <p className="col-span-full text-xs italic text-muted-foreground">
-              Автопроход
-            </p>
-          ) : (
-            <>
-              <p
-                className={cn("min-w-0 truncate", nameClass(fight.participant2))}
-                title={fighterName(fight.participant2)}
-              >
-                {fighterShortName(fight.participant2)}
-              </p>
-              {showScores ? (
-                <span className={scoreClass}>{fight.participant2Score ?? 0}</span>
-              ) : null}
-            </>
-          )}
+          <p
+            className={cn("min-w-0 truncate", nameClass(fight.participant2))}
+            title={fighterName(fight.participant2)}
+          >
+            {fighterShortName(fight.participant2)}
+          </p>
+          {showScores ? (
+            <span className={scoreClass}>{fight.participant2Score ?? 0}</span>
+          ) : null}
         </div>
 
         {/* Подвал карточки: исход слева, действие справа — как в карточках
@@ -258,8 +251,6 @@ export function FightRow({
   const started = hasStarted(fight);
   const winnerId = fight.winner?.id;
   const isLive = fight.status === "IN_PROGRESS";
-  // Бой без пары (bye) — участник проходит дальше автоматически, судить нечего.
-  const isBye = fight.isBye && (!fight.participant1 || !fight.participant2);
   // Открывать можно только бои с определёнными участниками.
   const hasParticipants = Boolean(fight.participant1 && fight.participant2);
   const canFight = canOpenDesk && hasParticipants;
@@ -270,11 +261,11 @@ export function FightRow({
     cn(
       "truncate font-medium",
       started &&
-      (winnerId === participant?.id
-        ? "font-semibold text-emerald-700 dark:text-emerald-300"
-        : winnerId
-          ? "text-muted-foreground"
-          : "text-foreground"),
+        (winnerId === participant?.id
+          ? "font-semibold text-emerald-700 dark:text-emerald-300"
+          : winnerId
+            ? "text-muted-foreground"
+            : "text-foreground"),
     );
 
   return (
@@ -313,24 +304,15 @@ export function FightRow({
           >
             {fighterShortName(fight.participant1)}
           </span>
-          {isBye ? (
-            <>
-              <span className="text-xs font-semibold text-muted-foreground">vs</span>
-              <span className="text-sm italic text-muted-foreground">
-                Автоматический проход
-              </span>
-            </>
-          ) : (
-            <>
-              <span className="text-xs font-semibold text-muted-foreground">vs</span>
-              <span
-                className={nameClass(fight.participant2)}
-                title={fighterName(fight.participant2)}
-              >
-                {fighterShortName(fight.participant2)}
-              </span>
-            </>
-          )}
+          <span className="text-xs font-semibold text-muted-foreground">
+            vs
+          </span>
+          <span
+            className={nameClass(fight.participant2)}
+            title={fighterName(fight.participant2)}
+          >
+            {fighterShortName(fight.participant2)}
+          </span>
         </div>
       </TableCell>
       {columns.score && (
@@ -412,9 +394,7 @@ export function FightRow({
             </Button>
           ) : (
             <Button asChild size="sm" variant="outline" className="relative">
-              <Link href={`/admin/${eventId}/fights/${fight.id}`}>
-                Открыть
-              </Link>
+              <Link href={`/admin/${eventId}/fights/${fight.id}`}>Открыть</Link>
             </Button>
           )
         ) : null}

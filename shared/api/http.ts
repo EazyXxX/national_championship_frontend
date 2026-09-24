@@ -100,8 +100,8 @@ function isTechnicalMessage(message: string): boolean {
 function hasFieldErrors(body: unknown): boolean {
   return Boolean(
     body &&
-      typeof body === "object" &&
-      Array.isArray((body as { message?: unknown }).message),
+    typeof body === "object" &&
+    Array.isArray((body as { message?: unknown }).message),
   );
 }
 
@@ -221,7 +221,11 @@ export async function apiFetch<T>(
       parsed,
       res.statusText || `HTTP ${res.status}`,
     );
-    const message = humanMessage(res.status, rawMessage, hasFieldErrors(parsed));
+    const message = humanMessage(
+      res.status,
+      rawMessage,
+      hasFieldErrors(parsed),
+    );
     const error = new ApiError(message, res.status, parsed);
     if (error.status === 401 && auth && getToken()) {
       useAuthStore.getState().logout();

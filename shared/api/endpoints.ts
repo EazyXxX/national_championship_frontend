@@ -10,7 +10,10 @@
  */
 type QueryValue = string | number | boolean | undefined | null;
 
-function withQuery(pathname: string, query?: Record<string, QueryValue>): string {
+function withQuery(
+  pathname: string,
+  query?: Record<string, QueryValue>,
+): string {
   if (!query) return pathname;
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
@@ -29,7 +32,6 @@ export const endpoints = {
     verifyEmail: "/auth/verify-email",
     resendVerification: "/auth/resend-verification",
   },
-
   users: {
     me: "/users/me",
     list: (query?: { q?: string; page?: number; limit?: number }) =>
@@ -40,6 +42,10 @@ export const endpoints = {
       }),
     avatar: "/users/me/avatar",
     idDoc: "/users/me/iddoc",
+    /** Файл документа (152-ФЗ): требует Bearer-токен, статика отключена. */
+    idDocFile: (userId: string) => `/users/${userId}/iddoc/file`,
+    /** Признак «документ загружен» без выдачи самого файла. */
+    idDocStatus: (userId: string) => `/users/${userId}/iddoc/status`,
     publicProfile: (userId: string) => `/users/${userId}/profile`,
     roles: (userId: string) => `/users/${userId}/roles`,
   },
@@ -86,8 +92,7 @@ export const endpoints = {
 
   competitionRegistrations: {
     list: "/competition-registrations",
-    byEvent: (eventId: string) =>
-      `/competition-registrations/event/${eventId}`,
+    byEvent: (eventId: string) => `/competition-registrations/event/${eventId}`,
     byId: (id: string) => `/competition-registrations/${id}`,
     status: (id: string) => `/competition-registrations/${id}/status`,
   },

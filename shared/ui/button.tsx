@@ -19,8 +19,7 @@ const buttonVariants = cva(
           "border bg-input/30 border-[#cccccc8c] hover:bg-[#cccccc23] bg-transparent",
         secondary:
           "bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80",
-        ghost:
-          "hover:bg-[#cccccc51] dark:hover:bg-accent/50",
+        ghost: "hover:bg-[#cccccc51] dark:hover:bg-accent/50",
         link: "text-primary underline-offset-4 hover:underline",
         headerButton:
           "text-black dark:text-black bg-[var(--common-white)] hover:text-black hover:bg-[var(--common-white-80)]",
@@ -40,7 +39,7 @@ const buttonVariants = cva(
       variant: "default",
       size: "default",
     },
-  }
+  },
 );
 
 function Button({

@@ -14,7 +14,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
  * @param step       шаг подгрузки (по умолчанию 10)
  * @param resetKey   ключ, при изменении которого счётчик сбрасывается (поисковый запрос)
  */
-export function useInfiniteList(totalCount: number, step = 10, resetKey?: string) {
+export function useInfiniteList(
+  totalCount: number,
+  step = 10,
+  resetKey?: string,
+) {
   const [visibleCount, setVisibleCount] = useState(step);
   const sentinelRef = useRef<HTMLDivElement>(null);
 

@@ -12,6 +12,9 @@ export type BracketFight = {
   position: number;
   isFinal: boolean;
   isBye: boolean;
+  /** Явные ссылки на матчи-фидеры (single elimination как дерево). */
+  parentFight1Id?: string | null;
+  parentFight2Id?: string | null;
   scheduledTime: string | null;
   status: string;
   participant1: BracketParticipant | null;

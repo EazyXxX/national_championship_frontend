@@ -1,10 +1,7 @@
 "use client";
 
 import MobileMenu from "./MobileMenu";
-import {
-  headerNavHasExtras,
-  type HeaderNavItem,
-} from "../lib/headerNavItems";
+import { headerNavHasExtras, type HeaderNavItem } from "../lib/headerNavItems";
 
 type MainNavigationProps = {
   items: HeaderNavItem[];

@@ -31,7 +31,7 @@ type BracketOverviewProps = {
   highlightMatId?: string | null;
   /** 'modal' — полноэкранный оверлей (мобильные/планшеты),
    *  'inline' — блок в потоке страницы (десктоп). */
-  variant?: 'modal' | 'inline';
+  variant?: "modal" | "inline";
 };
 
 // Зазор между сетками на полотне и ширина сетки на телефоне. Часть зазора
@@ -61,7 +61,7 @@ function bracketTotalRounds(
     (acc: number, f: BracketFight) => Math.max(acc, f.round),
     0,
   );
-  return Math.max(maxRound, Math.round(Math.log2(bracket.bracketSize)));
+  return Math.max(maxRound, Math.ceil(Math.log2(bracket.bracketSize)));
 }
 
 /**
@@ -85,10 +85,7 @@ function StageRow({
       {ordered.map((round, index) => (
         <div key={round} className="flex items-center">
           {index > 0 ? (
-            <span
-              className="shrink-0"
-              style={{ width: COMPACT_ROUND_GAP }}
-            />
+            <span className="shrink-0" style={{ width: COMPACT_ROUND_GAP }} />
           ) : null}
           <div
             className="flex shrink-0 items-center justify-center rounded-md bg-muted/60 px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground"
@@ -108,11 +105,11 @@ export function BracketOverview({
   meta,
   onClose,
   onFightClick,
-  highlightQuery = '',
+  highlightQuery = "",
   highlightMatId = null,
-  variant = 'modal',
+  variant = "modal",
 }: BracketOverviewProps) {
-  const isModal = variant === 'modal';
+  const isModal = variant === "modal";
   const rootRef = useRef<HTMLDivElement>(null);
   const closingRef = useRef(false);
   const viewRef = useRef<HTMLDivElement>(null);
@@ -124,17 +121,18 @@ export function BracketOverview({
   // на телефонах — на планшетах и десктопе ссылка на карточке должна работать.
   const isPhone = useMediaQuery("(max-width: 767px)");
 
-  const { zoom, zoomRef, applyZoomDom, zoomBy, fit, reveal } = useBracketViewport({
-    rootRef,
-    viewRef,
-    holderRef,
-    innerRef,
-    // Общая сетка шире и «широкая» — вписываем её целиком (contain).
-    fitMode: 'contain',
-    // Нативный fullscreen — только в модальном режиме.
-    nativeFullscreen: isModal,
-    onClose,
-  });
+  const { zoom, zoomRef, applyZoomDom, zoomBy, fit, reveal } =
+    useBracketViewport({
+      rootRef,
+      viewRef,
+      holderRef,
+      innerRef,
+      // Общая сетка шире и «широкая» — вписываем её целиком (contain).
+      fitMode: "contain",
+      // Нативный fullscreen — только в модальном режиме.
+      nativeFullscreen: isModal,
+      onClose,
+    });
 
   const close = useCallback(() => {
     if (closingRef.current) return;
@@ -189,7 +187,10 @@ export function BracketOverview({
         }}
       >
         <div className="flex items-center gap-2">
-          <LayoutGrid className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+          <LayoutGrid
+            className="h-4 w-4 shrink-0 text-muted-foreground"
+            aria-hidden
+          />
           <div className="min-w-0 flex-1">
             <h2 className="truncate text-sm font-semibold leading-tight md:text-base">
               {title}
@@ -237,11 +238,8 @@ export function BracketOverview({
             Ширина КАЖДОЙ колонки — max-content по всем ячейкам этой колонки
             сразу по всем рядам (родная механика grid), поэтому вторая
             категория во всех рядах начинается строго на одной вертикальной
-            линии — раньше (flex-строка на ряд) ширина первой колонки
-            считалась независимо для каждого ряда, и заголовки/сетки
-            съезжали относительно друг друга между рядами. Сетки не
-            сжимаются, соседние ряды не перекрываются. Весь холст
-            масштабируется одним transform: scale (зум/пан).
+            линии. Сетки не сжимаются, соседние ряды не перекрываются.
+            Весь холст масштабируется одним transform: scale (зум/пан).
           */}
           <div
             ref={innerRef}
@@ -255,77 +253,83 @@ export function BracketOverview({
           >
             {/* Сетки идут по две в ряд (если категорий больше одной), ряды —
                 друг под другом: длинная лента из многих сеток нечитаема. */}
-            {chunkBrackets(brackets, ROW_SIZE).flatMap((row, rowIndex, rows) => {
-              // Высоту дерева тянем по самой большой сетке в ряду: иначе
-              // сетка с меньшим числом боёв в 1-м раунде получается ниже и
-              // её финал/раунды «плавают» не на уровне соседней сетки.
-              const rowTreeHeight =
-                Math.max(...row.map(bracketFirstRoundCount)) * COMPACT_SLOT_H;
-              const isLastRow = rowIndex === rows.length - 1;
+            {chunkBrackets(brackets, ROW_SIZE).flatMap(
+              (row, rowIndex, rows) => {
+                // Высоту дерева тянем по самой большой сетке в ряду: иначе
+                // сетка с меньшим числом боёв в 1-м раунде получается ниже и
+                // её финал/раунды «плавают» не на уровне соседней сетки.
+                const rowTreeHeight =
+                  Math.max(...row.map(bracketFirstRoundCount)) * COMPACT_SLOT_H;
+                const isLastRow = rowIndex === rows.length - 1;
 
-              return row.map((bracket, indexInRow) => {
-                const label = `${bracket.weightCategory.discipline.displayName} · ${bracket.weightCategory.ageGroup.name} · ${bracket.weightCategory.label} кг`;
-                // Зеркальная вёрстка внутри ряда: вторая сетка пары
-                // отражается, чтобы финалы обеих сеток сходились к центру.
-                const mirrored = row.length > 1 && indexInRow === 1;
-                const totalRounds = bracketTotalRounds(bracket);
+                return row.map((bracket, indexInRow) => {
+                  const label = `${bracket.weightCategory.discipline.displayName} · ${bracket.weightCategory.ageGroup.name} · ${bracket.weightCategory.label} кг`;
+                  // Зеркальная вёрстка внутри ряда: вторая сетка пары
+                  // отражается, чтобы финалы обеих сеток сходились к центру.
+                  const mirrored = row.length > 1 && indexInRow === 1;
+                  const totalRounds = bracketTotalRounds(bracket);
 
-                return (
-                  <section
-                    key={bracket.id}
-                    className={cn(
-                      "flex w-max flex-col",
-                      // Еле заметные разделители между категориями вместо
-                      // рамки на каждой карточке — так читается легче,
-                      // не превращая общую сетку в набор отдельных боксов.
-                      row.length > 1 && indexInRow === 0 && "border-r border-border/40 pr-5",
-                      !isLastRow && "border-b border-border/40 pb-5",
-                    )}
-                    style={
-                      // Первая (незеркальная) сетка пары прижимается к правому
-                      // краю своей колонки: её финал — последний раунд в
-                      // порядке рендера, и при разном числе раундов у соседних
-                      // строк он иначе оказывается на разном расстоянии от
-                      // зазора между колонками. Зеркальная сетка уже начинается
-                      // с финала сразу после зазора — с ней ничего делать не
-                      // нужно. Так «точка встречи» финалов пары всегда на
-                      // одной вертикальной линии независимо от размера сеток,
-                      // а разделитель-бордер ложится точно на границу колонки.
-                      row.length > 1 && indexInRow === 0
-                        ? { justifySelf: "end" }
-                        : undefined
-                    }
-                  >
-                    {/* 1. Категория: фиксированная высота — заголовки
+                  return (
+                    <section
+                      key={bracket.id}
+                      className={cn(
+                        "flex w-max flex-col",
+                        // Еле заметные разделители между категориями вместо
+                        // рамки на каждой карточке — так читается легче,
+                        // не превращая общую сетку в набор отдельных боксов.
+                        row.length > 1 &&
+                          indexInRow === 0 &&
+                          "border-r border-border/40 pr-5",
+                        !isLastRow && "border-b border-border/40 pb-5",
+                      )}
+                      style={
+                        // Первая (незеркальная) сетка пары прижимается к правому
+                        // краю своей колонки: её финал — последний раунд в
+                        // порядке рендера, и при разном числе раундов у соседних
+                        // строк он иначе оказывается на разном расстоянии от
+                        // зазора между колонками. Зеркальная сетка уже начинается
+                        // с финала сразу после зазора — с ней ничего делать не
+                        // нужно. Так «точка встречи» финалов пары всегда на
+                        // одной вертикальной линии независимо от размера сеток,
+                        // а разделитель-бордер ложится точно на границу колонки.
+                        row.length > 1 && indexInRow === 0
+                          ? { justifySelf: "end" }
+                          : undefined
+                      }
+                    >
+                      {/* 1. Категория: фиксированная высота — заголовки
                         разной длины (но одна строка, truncate) не сдвигают
                         сетки в ряду друг относительно друга по вертикали. */}
-                    <h3
-                      className="mb-1 h-5 truncate text-sm font-semibold leading-5"
-                      style={isMobile ? { maxWidth: MOBILE_CARD_W } : undefined}
-                      title={label}
-                    >
-                      {label}
-                    </h3>
-                    {/* 2. Этапы (раунды), выровнены по колонкам сетки */}
-                    <StageRow totalRounds={totalRounds} mirrored={mirrored} />
-                    {/* 3. Сетка: minTreeHeight выравнивает финалы и раунды
+                      <h3
+                        className="mb-1 h-5 truncate text-sm font-semibold leading-5"
+                        style={
+                          isMobile ? { maxWidth: MOBILE_CARD_W } : undefined
+                        }
+                        title={label}
+                      >
+                        {label}
+                      </h3>
+                      {/* 2. Этапы (раунды), выровнены по колонкам сетки */}
+                      <StageRow totalRounds={totalRounds} mirrored={mirrored} />
+                      {/* 3. Сетка: minTreeHeight выравнивает финалы и раунды
                         по самой высокой сетке в ряду. */}
-                    <BracketVisualization
-                      bracket={bracket}
-                      highlightQuery={highlightQuery}
-                      highlightMatId={highlightMatId}
-                      // На телефонах переход на бой по тапу отключён — тап
-                      // конфликтует с пан/зум-жестами; на планшетах и
-                      // десктопе ссылка работает.
-                      onFightClick={isPhone ? undefined : onFightClick}
-                      showRoundHeaders={false}
-                      mirrored={mirrored}
-                      minTreeHeight={rowTreeHeight}
-                    />
-                  </section>
-                );
-              });
-            })}
+                      <BracketVisualization
+                        bracket={bracket}
+                        highlightQuery={highlightQuery}
+                        highlightMatId={highlightMatId}
+                        // На телефонах переход на бой по тапу отключён — тап
+                        // конфликтует с пан/зум-жестами; на планшетах и
+                        // десктопе ссылка работает.
+                        onFightClick={isPhone ? undefined : onFightClick}
+                        showRoundHeaders={false}
+                        mirrored={mirrored}
+                        minTreeHeight={rowTreeHeight}
+                      />
+                    </section>
+                  );
+                });
+              },
+            )}
           </div>
         </div>
       </div>

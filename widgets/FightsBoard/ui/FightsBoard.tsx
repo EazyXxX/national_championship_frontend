@@ -1,9 +1,15 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 
 import { AdminBoardSkeleton } from "@/shared/ui/admin-board-skeleton";
 import { BoardError } from "@/shared/ui/board-error";
+import {
+  hideNavigationVeil,
+  holdNavigationVeil,
+  releaseNavigationVeil,
+} from "@/shared/ui/navigation-veil";
 import { cn } from "@/shared/lib/utils";
 import { Lock } from "lucide-react";
 import { eventLockHeadline } from "@/entities/event";
@@ -19,7 +25,11 @@ import {
   TableRow,
 } from "@/shared/ui/table";
 import { STATUS_FILTERS, useFightsBoard } from "../model/use-fights-board";
-import { DisplaySettings, GroupByControl, MobileViewSheet } from "./DisplaySettings";
+import {
+  DisplaySettings,
+  GroupByControl,
+  MobileViewSheet,
+} from "./DisplaySettings";
 import { FightMobileCard, FightRow } from "./fight-rows";
 import { GroupMobileSection, GroupSection } from "./group-sections";
 
@@ -45,6 +55,18 @@ export default function FightsBoard() {
     colSpan,
     refetch,
   } = useFightsBoard();
+
+  // Экран готов показать контент — снять переходную шторку (если была:
+  // см. openFightDesk/closeDesk). Пока грузимся — держим (hold): скелетон
+  // не мелькает под шторкой.
+  useEffect(() => {
+    if (!loading && ready) {
+      hideNavigationVeil();
+      return;
+    }
+    holdNavigationVeil();
+    return () => releaseNavigationVeil();
+  }, [loading, ready]);
 
   if (loading) {
     return <AdminBoardSkeleton />;
@@ -130,7 +152,9 @@ export default function FightsBoard() {
                 <span
                   className={cn(
                     "text-xs font-normal tabular-nums",
-                    active ? "text-primary-foreground/80" : "text-muted-foreground",
+                    active
+                      ? "text-primary-foreground/80"
+                      : "text-muted-foreground",
                     !active && count === 0 && "opacity-45",
                   )}
                 >
@@ -219,9 +243,7 @@ export default function FightsBoard() {
                   {columns.round && (
                     <TableHead className="w-24">Раунд</TableHead>
                   )}
-                  {columns.mat && (
-                    <TableHead className="w-28">Ковёр</TableHead>
-                  )}
+                  {columns.mat && <TableHead className="w-28">Ковёр</TableHead>}
                   {columns.category && (
                     <TableHead className="min-w-[10rem]">Категория</TableHead>
                   )}

@@ -190,8 +190,17 @@ export default function EventParticipants() {
 
   const paymentLocked = lock.paymentsLocked;
 
+  /**
+   * Одна причина блокировки на баннер и тосты — как на взвешивании:
+   * клик по закрытой оплате доходит до модели и объясняется тостом.
+   */
+  const paymentLockedMessage = `${eventLockHeadline(lock)} — данные участников и оплата менять нельзя.`;
+
   const handleSetPaid = async (row: ParticipantRow, nextPaid: boolean) => {
-    if (paymentLocked) return;
+    if (paymentLocked) {
+      notify.error(paymentLockedMessage);
+      return;
+    }
     setSavingPaidId(row.paidId);
     try {
       if (row.kind === "event") {
@@ -227,10 +236,7 @@ export default function EventParticipants() {
         {paymentLocked ? (
           <p className="mt-2 flex items-start gap-1.5 text-sm text-amber-700 dark:text-amber-300">
             <Lock className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>
-              {eventLockHeadline(lock)} — данные участников и оплата менять
-              нельзя.
-            </span>
+            <span>{paymentLockedMessage}</span>
           </p>
         ) : null}
         <StatsLink eventId={eventId} />
@@ -339,30 +345,46 @@ export default function EventParticipants() {
                             <p className="text-xs font-medium text-muted-foreground">
                               Оплата
                             </p>
-                            <Select
-                              value={row.isPaid ? "paid" : "unpaid"}
-                              disabled={saving || paymentLocked}
-                              onValueChange={(value) =>
-                                void handleSetPaid(row, value === "paid")
+                            {/* Клик по закрытой оплате должен объясняться:
+                                триггер остаётся на месте, но pointer-events
+                                уходит обёртке — она покажет тост с причиной. */}
+                            <span
+                              className="inline-flex"
+                              title={
+                                paymentLocked ? "Оплата недоступна" : undefined
                               }
+                              onClick={() => {
+                                if (paymentLocked) {
+                                  notify.error(paymentLockedMessage);
+                                }
+                              }}
                             >
-                              <SelectTrigger
-                                size="sm"
-                                className={
-                                  row.isPaid
-                                    ? "w-[8.5rem] border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
-                                    : "w-[8.5rem] border-amber-500/30 text-amber-700 dark:text-amber-300"
+                              <Select
+                                value={row.isPaid ? "paid" : "unpaid"}
+                                disabled={saving || paymentLocked}
+                                onValueChange={(value) =>
+                                  void handleSetPaid(row, value === "paid")
                                 }
                               >
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="unpaid">
-                                  Не оплачено
-                                </SelectItem>
-                                <SelectItem value="paid">Оплаченo</SelectItem>
-                              </SelectContent>
-                            </Select>
+                                <SelectTrigger
+                                  size="sm"
+                                  className={cn(
+                                    row.isPaid
+                                      ? "w-[8.5rem] border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
+                                      : "w-[8.5rem] border-amber-500/30 text-amber-700 dark:text-amber-300",
+                                    paymentLocked && "pointer-events-none",
+                                  )}
+                                >
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="unpaid">
+                                    Не оплачено
+                                  </SelectItem>
+                                  <SelectItem value="paid">Оплаченo</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </span>
                           </div>
                         </div>
                         <div className="flex items-center justify-between gap-2">
@@ -423,30 +445,49 @@ export default function EventParticipants() {
                                   Оплата
                                 </span>
                               </div>
-                              <Select
-                                value={row.isPaid ? "paid" : "unpaid"}
-                                disabled={saving || paymentLocked}
-                                onValueChange={(value) =>
-                                  void handleSetPaid(row, value === "paid")
+                              {/* См. мобильный список: клик по закрытой оплате
+                                  уходит обёртке и объясняется тостом. */}
+                              <span
+                                className="inline-flex"
+                                title={
+                                  paymentLocked
+                                    ? "Оплата недоступна"
+                                    : undefined
                                 }
+                                onClick={() => {
+                                  if (paymentLocked) {
+                                    notify.error(paymentLockedMessage);
+                                  }
+                                }}
                               >
-                                <SelectTrigger
-                                  size="sm"
-                                  className={
-                                    row.isPaid
-                                      ? "min-w-[9.5rem] border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
-                                      : "min-w-[9.5rem] border-amber-500/30 text-amber-700 dark:text-amber-300"
+                                <Select
+                                  value={row.isPaid ? "paid" : "unpaid"}
+                                  disabled={saving || paymentLocked}
+                                  onValueChange={(value) =>
+                                    void handleSetPaid(row, value === "paid")
                                   }
                                 >
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="unpaid">
-                                    Не оплачено
-                                  </SelectItem>
-                                  <SelectItem value="paid">Оплаченo</SelectItem>
-                                </SelectContent>
-                              </Select>
+                                  <SelectTrigger
+                                    size="sm"
+                                    className={cn(
+                                      row.isPaid
+                                        ? "min-w-[9.5rem] border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
+                                        : "min-w-[9.5rem] border-amber-500/30 text-amber-700 dark:text-amber-300",
+                                      paymentLocked && "pointer-events-none",
+                                    )}
+                                  >
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="unpaid">
+                                      Не оплачено
+                                    </SelectItem>
+                                    <SelectItem value="paid">
+                                      Оплаченo
+                                    </SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </span>
                             </div>
                           </TableCell>
                           <TableCell>

@@ -46,6 +46,7 @@ export function getHeaderNavItems({
       name: "Мои соревнования",
       href: "/admin",
       icon: Gavel,
+      extra: true,
       match: "exact",
     });
   }

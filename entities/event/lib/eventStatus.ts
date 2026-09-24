@@ -1,9 +1,5 @@
 export type EventStatus =
-  | "draft"
-  | "registration"
-  | "active"
-  | "finished"
-  | "cancelled";
+  "draft" | "registration" | "active" | "finished" | "cancelled";
 
 export type EventStatusSource = {
   isOver?: boolean;
@@ -27,9 +23,7 @@ export function getEventStatus(event: EventStatusSource): EventStatus {
 export function isVisibleEventStatus(
   status: EventStatus,
 ): status is "active" | "finished" | "cancelled" {
-  return (
-    status === "active" || status === "finished" || status === "cancelled"
-  );
+  return status === "active" || status === "finished" || status === "cancelled";
 }
 
 export const EVENT_STATUS_LABEL: Record<
@@ -54,7 +48,5 @@ export const EVENT_STATUS_BADGE_CLASS: Record<
 export function isEventRegistrationClosed(event: EventStatusSource): boolean {
   if (event.hasBrackets === true || event.startedAt) return true;
   const status = getEventStatus(event);
-  return (
-    status === "active" || status === "finished" || status === "cancelled"
-  );
+  return status === "active" || status === "finished" || status === "cancelled";
 }

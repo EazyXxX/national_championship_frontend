@@ -49,9 +49,7 @@ export function EventImagePicker({
     onPrev: () =>
       setCurrentIndex((prev) => (prev === 0 ? files.length - 1 : prev - 1)),
     onNext: () =>
-      setCurrentIndex((prev) =>
-        prev === files.length - 1 ? 0 : prev + 1,
-      ),
+      setCurrentIndex((prev) => (prev === files.length - 1 ? 0 : prev + 1)),
   });
 
   useEffect(() => {
@@ -112,8 +110,7 @@ export function EventImagePicker({
 
   const handleDrop = (event: React.DragEvent, dropIndex: number) => {
     event.preventDefault();
-    const edge =
-      dropTarget?.index === dropIndex ? dropTarget.edge : "before";
+    const edge = dropTarget?.index === dropIndex ? dropTarget.edge : "before";
     setDropTarget(null);
     if (!canReorder || draggedIndex === null) {
       setDraggedIndex(null);
@@ -240,7 +237,10 @@ export function EventImagePicker({
               canReorder
                 ? (event) => {
                     const nextTarget = event.relatedTarget as Node | null;
-                    if (nextTarget && event.currentTarget.contains(nextTarget)) {
+                    if (
+                      nextTarget &&
+                      event.currentTarget.contains(nextTarget)
+                    ) {
                       return;
                     }
                     setDropTarget(null);
@@ -249,7 +249,10 @@ export function EventImagePicker({
             }
           >
             {files.map((imageFile, index) => (
-              <div key={imageFile.id ?? `${imageFile.url}-${index}`} className="relative">
+              <div
+                key={imageFile.id ?? `${imageFile.url}-${index}`}
+                className="relative"
+              >
                 {dropTarget?.index === index && dropTarget.edge === "before" ? (
                   <div
                     aria-hidden
@@ -264,15 +267,22 @@ export function EventImagePicker({
                           setDraggedIndex(index);
                           setDropTarget(null);
                           event.dataTransfer.effectAllowed = "move";
-                          event.dataTransfer.setData("text/plain", String(index));
+                          event.dataTransfer.setData(
+                            "text/plain",
+                            String(index),
+                          );
                         }
                       : undefined
                   }
                   onDragEnd={handleDragEnd}
                   onDragOver={
-                    canReorder ? (event) => handleDragOverRow(event, index) : undefined
+                    canReorder
+                      ? (event) => handleDragOverRow(event, index)
+                      : undefined
                   }
-                  onDrop={canReorder ? (event) => handleDrop(event, index) : undefined}
+                  onDrop={
+                    canReorder ? (event) => handleDrop(event, index) : undefined
+                  }
                   className={cn(
                     "flex items-center justify-between rounded-lg border border-input bg-transparent p-3 shadow-xs transition-all hover:border-foreground/25 hover:bg-accent",
                     canReorder && "cursor-move",
@@ -297,7 +307,8 @@ export function EventImagePicker({
                       ) : null}
                       {imageFile.hasError ? (
                         <p className="text-xs text-red-500">
-                          {imageFile.errorMessage || "Ошибка загрузки изображения"}
+                          {imageFile.errorMessage ||
+                            "Ошибка загрузки изображения"}
                         </p>
                       ) : null}
                     </div>

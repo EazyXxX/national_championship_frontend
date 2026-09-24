@@ -1,4 +1,5 @@
-import { setAppFullscreen } from '@/shared/hooks/useDocumentFullscreen';
+import { setAppFullscreen } from "@/shared/hooks/useDocumentFullscreen";
+import { showNavigationVeil } from "@/shared/ui/navigation-veil";
 
 /** Ниже этой ширины админ-обвязка мобильная — бой открываем оверлеем. */
 export const FIGHT_DESK_OVERLAY_MAX_WIDTH = 1023;
@@ -16,7 +17,8 @@ export function fightDeskHref(
 /** Открывать бой оверлеем сразу, без промежуточной страницы с обвязкой? */
 export function isOverlayFightViewport(): boolean {
   if (typeof window === "undefined") return false;
-  return window.matchMedia(`(max-width: ${FIGHT_DESK_OVERLAY_MAX_WIDTH}px)`).matches;
+  return window.matchMedia(`(max-width: ${FIGHT_DESK_OVERLAY_MAX_WIDTH}px)`)
+    .matches;
 }
 
 /**
@@ -65,6 +67,14 @@ export function openFightDesk(
   eventId: string,
   fightId: string,
 ): void {
+  // Порядок критичен для телефонов: заморозка скролла + шторка — СТРОГО
+  // первыми действиями тапа. Сворачивание обвязки (setAppFullscreen) и вход
+  // в нативный фуллскрин меняют вьюпорт (прячется URL-бар, пересчитывается
+  // высота) — всё это должно начаться уже под непрозрачной шторкой на
+  // зафиксированной странице, иначе 1–2 кадра с прыжком успевают
+  // отрисоваться до шторки. На iOS после requestFullscreen страница
+  // дополнительно «подпрыгивает» — заморозка это тоже гасит.
+  showNavigationVeil({ lockScroll: true });
   const overlay = isOverlayFightViewport();
   if (overlay) prepareFightDeskOverlay();
   router.push(fightDeskHref(eventId, fightId, overlay));

@@ -24,7 +24,9 @@ export function GroupSection({
   colSpan: number;
 }) {
   const [collapsed, setCollapsed] = useState(false);
-  const liveCount = group.fights.filter((f) => f.status === "IN_PROGRESS").length;
+  const liveCount = group.fights.filter(
+    (f) => f.status === "IN_PROGRESS",
+  ).length;
   const isPrimary = level === "primary";
   const children = group.children;
 
@@ -79,7 +81,9 @@ export function GroupSection({
               <path d="m6 9 6 6 6-6" />
             </svg>
             <span className="flex min-w-0 flex-1 items-baseline gap-2">
-              <span className="truncate text-sm font-semibold">{group.title}</span>
+              <span className="truncate text-sm font-semibold">
+                {group.title}
+              </span>
               {group.subtitle ? (
                 <span
                   className="truncate text-xs font-normal text-muted-foreground"
@@ -140,7 +144,9 @@ export function GroupMobileSection({
   columns: FightsColumnVisibility;
 }) {
   const [collapsed, setCollapsed] = useState(false);
-  const liveCount = group.fights.filter((f) => f.status === "IN_PROGRESS").length;
+  const liveCount = group.fights.filter(
+    (f) => f.status === "IN_PROGRESS",
+  ).length;
   const children = group.children;
 
   return (

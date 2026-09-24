@@ -20,13 +20,17 @@ export function Loader({ className, size = "md", label }: LoaderProps) {
     <div
       className={cn(
         "inline-flex items-center justify-center gap-2",
-        label && "flex-row"
+        label && "flex-row",
       )}
       role="status"
       aria-label={label ?? "Загрузка"}
     >
       <Loader2
-        className={cn("animate-spin text-muted-foreground", sizeClasses[size], className)}
+        className={cn(
+          "animate-spin text-muted-foreground",
+          sizeClasses[size],
+          className,
+        )}
       />
       {label ? (
         <span className="text-sm text-muted-foreground">{label}</span>

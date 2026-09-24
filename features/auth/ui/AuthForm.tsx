@@ -27,6 +27,8 @@ import {
   formatResendWait,
   useResendCooldown,
 } from "../model/useResendCooldown";
+import { PERSONAL_DATA_POLICY_VERSION } from "@/shared/config/legal";
+import { PersonalDataConsentCheckbox } from "@/shared/ui/personal-data-consent-checkbox";
 
 enum AuthTabs {
   signIn = "sign-in",
@@ -209,6 +211,7 @@ export function AuthForm({
   const { setToken } = useAuthStore();
   const [tab, setTab] = useState<AuthTabs>(AuthTabs.signIn);
   const [pendingEmail, setPendingEmail] = useState("");
+  const [consent, setConsent] = useState(false);
   const [resending, setResending] = useState(false);
   const {
     secondsLeft: resendSecondsLeft,
@@ -217,6 +220,8 @@ export function AuthForm({
   } = useResendCooldown(pendingEmail);
 
   const isSignUp = tab === AuthTabs.signUp;
+  // Согласие по 152-ФЗ даётся на форме регистрации и сбрасывается после успеха.
+  const consentMissing = isSignUp && !consent;
   const { fields } = authTabsConfig[tab];
   const scrollPaneRef = useRef<HTMLDivElement>(null);
 
@@ -265,11 +270,21 @@ export function AuthForm({
     const formEl = e.currentTarget as HTMLFormElement;
 
     const liveValues: FormData = {
-      email: (formEl.elements.namedItem("email") as HTMLInputElement | null)?.value ?? "",
-      password: (formEl.elements.namedItem("password") as HTMLInputElement | null)?.value ?? "",
-      lastName: (formEl.elements.namedItem("lastName") as HTMLInputElement | null)?.value ?? "",
-      firstName: (formEl.elements.namedItem("firstName") as HTMLInputElement | null)?.value ?? "",
-      middleName: (formEl.elements.namedItem("middleName") as HTMLInputElement | null)?.value ?? "",
+      email:
+        (formEl.elements.namedItem("email") as HTMLInputElement | null)
+          ?.value ?? "",
+      password:
+        (formEl.elements.namedItem("password") as HTMLInputElement | null)
+          ?.value ?? "",
+      lastName:
+        (formEl.elements.namedItem("lastName") as HTMLInputElement | null)
+          ?.value ?? "",
+      firstName:
+        (formEl.elements.namedItem("firstName") as HTMLInputElement | null)
+          ?.value ?? "",
+      middleName:
+        (formEl.elements.namedItem("middleName") as HTMLInputElement | null)
+          ?.value ?? "",
     };
 
     const newErrors = { ...initialErrors };
@@ -293,12 +308,15 @@ export function AuthForm({
           lastName: liveValues.lastName,
           firstName: liveValues.firstName,
           middleName: liveValues.middleName,
+          acceptedPolicy: true,
+          policyVersion: PERSONAL_DATA_POLICY_VERSION,
         });
         setPendingEmail(email);
         startResendCooldown(email);
         notify.success("Проверьте почту, чтобы подтвердить аккаунт");
         setForm(initialForm);
         setErrors(initialErrors);
+        setConsent(false);
         return;
       }
 
@@ -467,6 +485,14 @@ export function AuthForm({
             </div>
           </div>
           <CardFooter data-sheet-footer className={footerClass}>
+            {isSignUp && (
+              <PersonalDataConsentCheckbox
+                id="signup-personal-data-consent"
+                checked={consent}
+                onCheckedChange={setConsent}
+                className="max-sm:min-h-11"
+              />
+            )}
             <UnderlinedLink
               className={cn(
                 "h-auto min-h-0 self-center p-0 dark:text-white",
@@ -485,7 +511,7 @@ export function AuthForm({
             </UnderlinedLink>
             <Button
               type="submit"
-              disabled={loading}
+              disabled={loading || consentMissing}
               className="h-11 w-full !border-0 shadow-none outline-none ring-0 sm:h-9"
             >
               {isSignUp ? "Зарегистрироваться" : "Войти"}

@@ -153,9 +153,9 @@ export function useSheetKeyboardInset(enabled: boolean) {
     };
 
     const revealYandexField = (field?: HTMLElement) => {
-      const active = field ?? (isTextField(document.activeElement)
-        ? document.activeElement
-        : null);
+      const active =
+        field ??
+        (isTextField(document.activeElement) ? document.activeElement : null);
       if (!active) return;
       const pane = scrollPaneFor(active);
       if (!pane) return;
@@ -288,10 +288,7 @@ export function useSheetKeyboardInset(enabled: boolean) {
         if (!sheet) return;
         holdYandexSheet(sheet);
         const kb = keyboardOcclusion(restInner);
-        setYandexFooterHidden(
-          sheet,
-          kb >= KEYBOARD_MIN && !visualGrewBack(),
-        );
+        setYandexFooterHidden(sheet, kb >= KEYBOARD_MIN && !visualGrewBack());
         revealYandexField();
         return;
       }

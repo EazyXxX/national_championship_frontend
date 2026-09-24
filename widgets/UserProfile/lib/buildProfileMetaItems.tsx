@@ -16,9 +16,10 @@ export type ProfileMetaItem = {
 
 export function buildProfileMetaItems(
   user: PublicUserProfile,
+  /** Признак приходит отдельной ручкой: публичный профиль ссылку на документ не отдаёт. */
+  hasIdDoc: boolean,
 ): ProfileMetaItem[] {
   const emailVerified = "emailVerified" in user && user.emailVerified;
-  const hasIdDoc = Boolean(user.idDoc);
 
   const items: ProfileMetaItem[] = [
     {
@@ -50,7 +51,9 @@ export function buildProfileMetaItems(
   return items;
 }
 
-export function profileMetaStatusClass(kind: ProfileMetaStatus["kind"]): string {
+export function profileMetaStatusClass(
+  kind: ProfileMetaStatus["kind"],
+): string {
   return kind === "success"
     ? "text-emerald-700 dark:text-emerald-400"
     : "text-amber-700 dark:text-amber-400";

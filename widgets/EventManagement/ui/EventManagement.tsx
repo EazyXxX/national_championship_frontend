@@ -150,6 +150,10 @@ export default function ManagementPage() {
   };
 
   const handleEditMat = (mat: Mat) => {
+    if (setupLocked) {
+      notify.error(setupLockedMessage);
+      return;
+    }
     setEditingMat(mat);
     setMatFormData({ name: mat.name, number: mat.number });
     setMatDialogOpen(true);
@@ -232,6 +236,12 @@ export default function ManagementPage() {
   const lock = eventStageLock(eventData);
   const setupLocked = lock.setupLocked;
 
+  /**
+   * Одна причина блокировки на баннер и тосты — как на взвешивании:
+   * клик при блокировке доходит до обработчика и объясняется тостом.
+   */
+  const setupLockedMessage = `${eventLockHeadline(lock)} — состав судей и ковры менять нельзя.`;
+
   const judgeFio = (judge: Judge) =>
     [judge.lastName, judge.firstName, judge.middleName]
       .filter(Boolean)
@@ -258,9 +268,7 @@ export default function ManagementPage() {
         {setupLocked ? (
           <p className="mt-2 flex items-start gap-1.5 text-sm text-amber-700 dark:text-amber-300">
             <Lock className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>
-              {eventLockHeadline(lock)} — состав судей и ковры менять нельзя.
-            </span>
+            <span>{setupLockedMessage}</span>
           </p>
         ) : null}
         <StatsLink eventId={eventId} />
@@ -276,8 +284,13 @@ export default function ManagementPage() {
             <Button
               variant="headerButtonBoth"
               className="w-full sm:w-auto"
-              disabled={setupLocked}
-              onClick={() => setJudgesEventDialogOpen(true)}
+              onClick={() => {
+                if (setupLocked) {
+                  notify.error(setupLockedMessage);
+                  return;
+                }
+                setJudgesEventDialogOpen(true);
+              }}
             >
               <Plus className="h-4 w-4 mr-2" />
               Назначить судей
@@ -307,21 +320,24 @@ export default function ManagementPage() {
                         variant="outline"
                         size="icon"
                         className="size-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                        disabled={setupLocked}
-                        title="Убрать судью"
+                        title={
+                          setupLocked ? "Действие недоступно" : "Убрать судью"
+                        }
                         aria-label="Убрать судью"
                         onClick={async () => {
-                          if (!setupLocked) {
-                            try {
-                              await removeJudgeFromEvent(eventId, judge.id);
-                              notify.success("Судья убран");
-                              await refetchEventJudges();
-                            } catch (error: unknown) {
-                              notifyApiError(
-                                error,
-                                "Не удалось убрать судью с события",
-                              );
-                            }
+                          if (setupLocked) {
+                            notify.error(setupLockedMessage);
+                            return;
+                          }
+                          try {
+                            await removeJudgeFromEvent(eventId, judge.id);
+                            notify.success("Судья убран");
+                            await refetchEventJudges();
+                          } catch (error: unknown) {
+                            notifyApiError(
+                              error,
+                              "Не удалось убрать судью с события",
+                            );
                           }
                         }}
                       >
@@ -353,8 +369,11 @@ export default function ManagementPage() {
             <Button
               variant="headerButtonBoth"
               className="w-full shrink-0 sm:w-auto"
-              disabled={setupLocked}
               onClick={() => {
+                if (setupLocked) {
+                  notify.error(setupLockedMessage);
+                  return;
+                }
                 setEditingMat(null);
                 setMatFormData({ name: "", number: mats.length + 1 });
                 setMatDialogOpen(true);
@@ -390,8 +409,9 @@ export default function ManagementPage() {
                         variant="outline"
                         size="icon"
                         className="size-8"
-                        disabled={setupLocked}
-                        title="Изменить"
+                        title={
+                          setupLocked ? "Редактирование недоступно" : "Изменить"
+                        }
                         aria-label="Изменить"
                         onClick={() => handleEditMat(mat)}
                       >
@@ -402,10 +422,15 @@ export default function ManagementPage() {
                         variant="outline"
                         size="icon"
                         className="size-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                        disabled={setupLocked}
-                        title="Удалить"
+                        title={setupLocked ? "Действие недоступно" : "Удалить"}
                         aria-label="Удалить"
-                        onClick={() => setMatToDelete(mat)}
+                        onClick={() => {
+                          if (setupLocked) {
+                            notify.error(setupLockedMessage);
+                            return;
+                          }
+                          setMatToDelete(mat);
+                        }}
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
@@ -438,8 +463,11 @@ export default function ManagementPage() {
                               variant="outline"
                               size="icon"
                               className="size-8"
-                              disabled={setupLocked}
-                              title="Изменить"
+                              title={
+                                setupLocked
+                                  ? "Редактирование недоступно"
+                                  : "Изменить"
+                              }
                               aria-label="Изменить"
                               onClick={() => handleEditMat(mat)}
                             >
@@ -450,10 +478,17 @@ export default function ManagementPage() {
                               variant="outline"
                               size="icon"
                               className="size-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                              disabled={setupLocked}
-                              title="Удалить"
+                              title={
+                                setupLocked ? "Действие недоступно" : "Удалить"
+                              }
                               aria-label="Удалить"
-                              onClick={() => setMatToDelete(mat)}
+                              onClick={() => {
+                                if (setupLocked) {
+                                  notify.error(setupLockedMessage);
+                                  return;
+                                }
+                                setMatToDelete(mat);
+                              }}
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>

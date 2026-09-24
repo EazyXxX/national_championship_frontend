@@ -25,7 +25,8 @@ function ageLabel(
 ): string {
   const age = wc?.ageGroup;
   if (!age?.name) return "";
-  const hasRange = age.minAge != null && age.maxAge != null && !/\d/.test(age.name);
+  const hasRange =
+    age.minAge != null && age.maxAge != null && !/\d/.test(age.name);
   return hasRange ? `${age.name} (${age.minAge}–${age.maxAge})` : age.name;
 }
 
@@ -77,10 +78,8 @@ export function matShortLabel(fight: FightDto): string {
   return mat.number != null ? `${mat.name} №${mat.number}` : mat.name;
 }
 
-/** Бой готов к показу в операционной таблице: есть оба участника, не автопроход. */
+/** Бой готов к показу в операционной таблице: есть оба участника. */
 export function isReadyFight(fight: FightDto): boolean {
-  const isBye = fight.isBye && (!fight.participant1 || !fight.participant2);
-  if (isBye) return false;
   return Boolean(fight.participant1 && fight.participant2);
 }
 

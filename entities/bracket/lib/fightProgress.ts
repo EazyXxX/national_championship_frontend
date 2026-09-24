@@ -1,24 +1,19 @@
 /**
- * Единая логика «значимого» боя и прогресса турнира.
- *
- * Раньше один и тот же фильтр «бой имеет смысл» был скопирован в четырёх
- * местах (EventStatsBoard, BracketsBoard, FightsBoard, MatsBoard) с разным
- * поведением — из-за этого цифры «всего боёв» разъезжались по экранам.
- * Теперь это один источник истины в entities/bracket.
+ * Единая логика «значимого» боя и прогресса турнира: один источник истины
+ * в entities/bracket для всех экранов (EventStatsBoard, BracketsBoard,
+ * FightsBoard, MatsBoard) — цифры «всего боёв» везде считаются одинаково.
  *
  * Типы структурные: работают и с BracketFight (сетки), и с FightDto (бои).
  */
 
 type FightLike = {
   isBye?: boolean;
-  participant1?: { id?: string } | null;
-  participant2?: { id?: string } | null;
   status?: string;
 };
 
-/** Автопроход без данных: билет вместо боя, в прогресс не идёт. */
+/** Автопроход (bye) — билет вместо боя, в прогресс не идёт. */
 export function isByeFight(fight: FightLike): boolean {
-  return Boolean(fight.isBye && (!fight.participant1 || !fight.participant2));
+  return Boolean(fight.isBye);
 }
 
 /** Бой имеет смысл и учитывается в прогрессе соревнования. */
@@ -47,7 +42,9 @@ export function fightsProgress(fights: FightLike[]): FightProgress {
 }
 
 /** Прогресс одной турнирной сетки. */
-export function bracketProgress(bracket: { fights: FightLike[] }): FightProgress {
+export function bracketProgress(bracket: {
+  fights: FightLike[];
+}): FightProgress {
   return fightsProgress(bracket.fights);
 }
 

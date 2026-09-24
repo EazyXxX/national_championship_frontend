@@ -1,17 +1,17 @@
-'use client';
+"use client";
 
-import { Lock, Trophy } from 'lucide-react';
+import { Trophy } from "lucide-react";
 
-import type { FightDto } from '@/entities/bracket';
-import { cn } from '@/shared/lib/utils';
+import type { FightDto } from "@/entities/bracket";
+import { cn } from "@/shared/lib/utils";
 
 import {
   isDisqualificationOutcome,
   isInjuryOutcome,
-} from '../model/fight-helpers';
+} from "../model/fight-helpers";
 
 type Corner = {
-  participant: FightDto['participant1'];
+  participant: FightDto["participant1"];
   score: number;
   penalty: number;
   surrendered: boolean;
@@ -19,20 +19,28 @@ type Corner = {
   isRed: boolean;
 };
 
-function fullName(p: FightDto['participant1']) {
-  if (!p) return '—';
-  return [p.lastName, p.firstName, p.middleName].filter(Boolean).join(' ');
+function fullName(p: FightDto["participant1"]) {
+  if (!p) return "—";
+  return [p.lastName, p.firstName, p.middleName].filter(Boolean).join(" ");
 }
 
-function FighterName({ participant }: { participant: FightDto['participant1'] }) {
-  const parts = [participant?.lastName, participant?.firstName, participant?.middleName].filter(Boolean);
+function FighterName({
+  participant,
+}: {
+  participant: FightDto["participant1"];
+}) {
+  const parts = [
+    participant?.lastName,
+    participant?.firstName,
+    participant?.middleName,
+  ].filter(Boolean);
   if (parts.length === 0) return <span>—</span>;
   return (
     <>
       {parts.map((part, i) => (
         <span key={i} className="block sm:inline">
           {part}
-          {i < parts.length - 1 ? ' ' : null}
+          {i < parts.length - 1 ? " " : null}
         </span>
       ))}
     </>
@@ -44,19 +52,12 @@ function FighterName({ participant }: { participant: FightDto['participant1'] })
  * итоговый счёт, победитель и причина решения — крупно, без единого
  * элемента управления.
  */
-export function FightResultView({
-  fight,
-  note,
-}: {
-  fight: FightDto;
-  /** Причина блокировки пульта — мелкой строкой под результатом. */
-  note?: string | null;
-}) {
-  const completed = fight.status === 'COMPLETED';
+export function FightResultView({ fight }: { fight: FightDto }) {
+  const completed = fight.status === "COMPLETED";
   // Соревнование уже завершено, а бой так и не начали (или его отменили) —
   // это не «идёт спор», а совсем другой случай: результат не состоялся.
   const neverStarted =
-    fight.status === 'SCHEDULED' || fight.status === 'CANCELLED';
+    fight.status === "SCHEDULED" || fight.status === "CANCELLED";
   const winnerId = fight.winner?.id ?? null;
 
   const corners: [Corner, Corner] = [
@@ -86,28 +87,28 @@ export function FightResultView({
   const outcome = (() => {
     if (!completed || !fight.winner) return null;
     if (fight.participant1Submission || fight.participant2Submission) {
-      return 'Победа — соперник сдался';
+      return "Победа — соперник сдался";
     }
-    if (isInjuryOutcome(reason)) return 'Победа — травма соперника';
+    if (isInjuryOutcome(reason)) return "Победа — травма соперника";
     if (isDisqualificationOutcome(reason)) {
-      return 'Победа — дисквалификация соперника';
+      return "Победа — дисквалификация соперника";
     }
     if (fight.judgeDecision) {
-      return reason ? `Решение судей · ${reason}` : 'Решение судей';
+      return reason ? `Решение судей · ${reason}` : "Решение судей";
     }
-    return 'Победа по очкам';
+    return "Победа по очкам";
   })();
 
   const winnerCorner = corners.find((corner) => corner.isWinner) ?? null;
   const winnerName = fullName(winnerCorner?.participant ?? fight.winner);
 
   const renderCorner = (corner: Corner) => (
-    <div className={cn('min-w-0', corner.isRed ? 'text-right' : 'text-left')}>
+    <div className={cn("min-w-0", corner.isRed ? "text-right" : "text-left")}>
       <p
         className="fs-label text-[10px] font-semibold uppercase tracking-[0.12em]"
-        style={{ color: corner.isRed ? 'var(--main-red)' : 'var(--main-blue)' }}
+        style={{ color: corner.isRed ? "var(--main-red)" : "var(--main-blue)" }}
       >
-        {corner.isRed ? 'Красный' : 'Синий'}
+        {corner.isRed ? "Красный" : "Синий"}
       </p>
       <p
         className="font-fight fs-name text-base font-bold leading-tight max-w-full break-words sm:text-3xl"
@@ -162,10 +163,10 @@ export function FightResultView({
       ) : (
         <p className="rounded-xl bg-amber-500/10 px-4 py-2.5 text-center text-base font-semibold text-amber-700 dark:text-amber-300 sm:px-6 sm:py-3 sm:text-xl">
           {completed
-            ? 'Победитель не определён'
+            ? "Победитель не определён"
             : neverStarted
-              ? 'Бой не состоялся'
-              : 'Бой не завершён — результат не зафиксирован'}
+              ? "Бой не состоялся"
+              : "Бой не завершён — результат не зафиксирован"}
         </p>
       )}
 
@@ -174,13 +175,6 @@ export function FightResultView({
           {outcome}
         </p>
       ) : null}
-
-      {/* {note ? (
-        <p className="flex max-w-full items-start gap-1.5 text-center text-xs text-muted-foreground sm:text-sm">
-          <Lock className="h-3.5 w-3.5 shrink-0" />
-          {note}
-        </p>
-      ) : null} */}
     </div>
   );
 }

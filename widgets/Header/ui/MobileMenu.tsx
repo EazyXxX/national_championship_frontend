@@ -125,7 +125,8 @@ const MobileMenu = ({
             "data-[state=open]:animate-in data-[state=closed]:animate-out",
             "data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right",
             "data-[state=open]:duration-300 data-[state=closed]:duration-300",
-            drag.isDragging && "!animate-none !duration-0 !transition-none touch-none",
+            drag.isDragging &&
+              "!animate-none !duration-0 !transition-none touch-none",
             drag.isClosing &&
               "pointer-events-none !animate-none data-[state=closed]:!animate-none data-[state=closed]:!duration-0 data-[state=closed]:!fade-out-0 data-[state=closed]:!slide-out-to-right-0",
           )}

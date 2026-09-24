@@ -48,8 +48,8 @@ export const UnarchiveEventModal = ({
       description={
         <>
           Событие «
-          <span className="font-medium text-foreground">{eventName}</span>» снова
-          появится в основном каталоге.
+          <span className="font-medium text-foreground">{eventName}</span>»
+          снова появится в основном каталоге.
         </>
       }
       confirmLabel="Разархивировать"

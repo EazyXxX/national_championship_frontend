@@ -41,7 +41,9 @@ function EventRow({ event }: { event: JudgeEvent }) {
           </p>
           <p className="flex min-w-0 items-start gap-1.5 sm:items-center">
             <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 sm:mt-0" />
-            <span className="line-clamp-2 sm:line-clamp-1">{event.location}</span>
+            <span className="line-clamp-2 sm:line-clamp-1">
+              {event.location}
+            </span>
           </p>
         </div>
       </div>
@@ -95,7 +97,7 @@ const JudgeEvents = () => {
   }
 
   const activeEvents: JudgeEvent[] = (eventsData ?? [])
-    .filter((event) => !event.isOver)
+    .filter((event) => !event.isOver && !event.cancelledAt)
     .map((event) => ({
       id: event.id,
       title: event.title,

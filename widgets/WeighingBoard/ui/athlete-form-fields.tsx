@@ -41,7 +41,12 @@ export function AthleteFormFields({
     <>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <div className="min-w-0">
-          <Label htmlFor={`${idPrefix}LastName`} className="mb-1" required invalid={Boolean(errors.lastName)}>
+          <Label
+            htmlFor={`${idPrefix}LastName`}
+            className="mb-1"
+            required
+            invalid={Boolean(errors.lastName)}
+          >
             Фамилия
           </Label>
           <Input
@@ -56,7 +61,12 @@ export function AthleteFormFields({
           <FieldError>{errors.lastName}</FieldError>
         </div>
         <div className="min-w-0">
-          <Label htmlFor={`${idPrefix}FirstName`} className="mb-1" required invalid={Boolean(errors.firstName)}>
+          <Label
+            htmlFor={`${idPrefix}FirstName`}
+            className="mb-1"
+            required
+            invalid={Boolean(errors.firstName)}
+          >
             Имя
           </Label>
           <Input
@@ -71,7 +81,12 @@ export function AthleteFormFields({
           <FieldError>{errors.firstName}</FieldError>
         </div>
         <div className="min-w-0">
-          <Label htmlFor={`${idPrefix}MiddleName`} className="mb-1" required invalid={Boolean(errors.middleName)}>
+          <Label
+            htmlFor={`${idPrefix}MiddleName`}
+            className="mb-1"
+            required
+            invalid={Boolean(errors.middleName)}
+          >
             Отчество
           </Label>
           <Input
@@ -89,20 +104,31 @@ export function AthleteFormFields({
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <div className="min-w-0">
-          <Label className="mb-1" required invalid={Boolean(errors.dateOfBirth)}>
+          <Label
+            className="mb-1"
+            required
+            invalid={Boolean(errors.dateOfBirth)}
+          >
             Дата рождения
           </Label>
           <DatePicker
             date={data.dateOfBirth}
             onSelect={(date) => onChange({ dateOfBirth: date })}
-            placeholder={idPrefix === "edit" ? "Выберите дату рождения" : "Дата рождения"}
+            placeholder={
+              idPrefix === "edit" ? "Выберите дату рождения" : "Дата рождения"
+            }
             error={Boolean(errors.dateOfBirth)}
             disabled={disabled}
           />
           <FieldError>{errors.dateOfBirth}</FieldError>
         </div>
         <div className="min-w-0">
-          <Label htmlFor={`${idPrefix}Weight`} className="mb-1" required invalid={Boolean(errors.weight)}>
+          <Label
+            htmlFor={`${idPrefix}Weight`}
+            className="mb-1"
+            required
+            invalid={Boolean(errors.weight)}
+          >
             Вес (кг)
           </Label>
           <Input
@@ -123,7 +149,12 @@ export function AthleteFormFields({
           <FieldError>{errors.weight}</FieldError>
         </div>
         <div className="min-w-0">
-          <Label htmlFor={`${idPrefix}Gender`} className="mb-1" required invalid={Boolean(errors.gender)}>
+          <Label
+            htmlFor={`${idPrefix}Gender`}
+            className="mb-1"
+            required
+            invalid={Boolean(errors.gender)}
+          >
             Пол
           </Label>
           <Select
@@ -147,7 +178,12 @@ export function AthleteFormFields({
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <div className="min-w-0">
-          <Label htmlFor={`${idPrefix}Discipline`} className="mb-1" required invalid={Boolean(errors.disciplineName)}>
+          <Label
+            htmlFor={`${idPrefix}Discipline`}
+            className="mb-1"
+            required
+            invalid={Boolean(errors.disciplineName)}
+          >
             Дисциплина
           </Label>
           <Select
@@ -188,4 +224,3 @@ export function AthleteFormFields({
     </>
   );
 }
-

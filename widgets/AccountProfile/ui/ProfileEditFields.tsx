@@ -144,8 +144,8 @@ export function ProfileEditFields({
             date={dateOfBirth}
             onSelect={(date) => {
               startTransition(() => {
-                setDateOfBirth(date)
-              })
+                setDateOfBirth(date);
+              });
             }}
             placeholder="Выберите дату рождения"
             className="mt-1"

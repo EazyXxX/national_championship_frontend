@@ -37,8 +37,7 @@ export function EventImageLightbox({
   const swipe = useSwipeGallery({
     enabled: hasMultiple,
     onPrev: () => onIndexChange(index === 0 ? images.length - 1 : index - 1),
-    onNext: () =>
-      onIndexChange(index === images.length - 1 ? 0 : index + 1),
+    onNext: () => onIndexChange(index === images.length - 1 ? 0 : index + 1),
   });
 
   useEffect(() => {

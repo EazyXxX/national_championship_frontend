@@ -9,7 +9,6 @@ import {
   Check,
   ChevronDown,
   LayoutGrid,
-  LogOut,
   Scale,
   Settings,
   Swords,
@@ -27,7 +26,6 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
 import { isPlatformAdmin, useMe } from "@/entities/user";
-import { useAuthStore } from "@/shared/lib/auth";
 import TournamentBracketIcon from "@/shared/ui/tournament-bracket-icon";
 
 export type AdminNavItem = {
@@ -61,7 +59,12 @@ export function useAdminNav(): AdminNavItem[] {
   };
 
   return [
-    { name: "Этапы", href: `/admin/${eventId}`, match: "exact", icon: Calendar },
+    {
+      name: "Этапы",
+      href: `/admin/${eventId}`,
+      match: "exact",
+      icon: Calendar,
+    },
     {
       name: "Статистика",
       href: `/admin/${eventId}/stats`,
@@ -163,7 +166,6 @@ export function AdminSidebarHeader() {
 export function AdminMobileNav() {
   const pathname = usePathname();
   const router = useRouter();
-  const { isAuthorized, logout } = useAuthStore();
   const items = useAdminNav();
 
   // Триггер Radix (react-dropdown-menu 2.1.6) открывает меню уже на pointerdown.
@@ -174,9 +176,12 @@ export function AdminMobileNav() {
   // в onPointerUp при сдвиге меньше 10px. Скролл-жест получает pointercancel
   // (или сдвиг за порог) — меню не открывается, страница скроллится как раньше.
   const [menuOpen, setMenuOpen] = useState(false);
-  const tapRef = useRef<{ x: number; y: number; menuWasOpen: boolean } | null>(null);
+  const tapRef = useRef<{ x: number; y: number; menuWasOpen: boolean } | null>(
+    null,
+  );
 
-  const current = items.find((item) => isNavItemActive(pathname, item)) ?? items[0];
+  const current =
+    items.find((item) => isNavItemActive(pathname, item)) ?? items[0];
 
   if (items.length === 0 || !current) return null;
 
@@ -192,14 +197,21 @@ export function AdminMobileNav() {
             onPointerDown={(event) => {
               if (event.pointerType === "mouse") return;
               event.preventDefault();
-              tapRef.current = { x: event.clientX, y: event.clientY, menuWasOpen: menuOpen };
+              tapRef.current = {
+                x: event.clientX,
+                y: event.clientY,
+                menuWasOpen: menuOpen,
+              };
             }}
             onPointerUp={(event) => {
               if (event.pointerType === "mouse") return;
               const tap = tapRef.current;
               tapRef.current = null;
               if (!tap) return;
-              if (Math.hypot(event.clientX - tap.x, event.clientY - tap.y) >= 10) return;
+              if (
+                Math.hypot(event.clientX - tap.x, event.clientY - tap.y) >= 10
+              )
+                return;
               setMenuOpen(!tap.menuWasOpen);
             }}
             onPointerCancel={() => {
@@ -242,21 +254,6 @@ export function AdminMobileNav() {
                 </Fragment>
               );
             })}
-            {isAuthorized && (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  className="gap-2 text-red-600 focus:bg-red-50 focus:text-red-700"
-                  onSelect={() => {
-                    logout();
-                    router.push("/");
-                  }}
-                >
-                  <LogOut className="h-4 w-4" />
-                  <span>Выйти</span>
-                </DropdownMenuItem>
-              </>
-            )}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

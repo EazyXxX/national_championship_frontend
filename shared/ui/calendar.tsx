@@ -1,11 +1,11 @@
-"use client"
+"use client";
 
-import * as React from "react"
+import * as React from "react";
 import {
   ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
-} from "lucide-react"
+} from "lucide-react";
 import {
   DayButton,
   DayPicker,
@@ -17,89 +17,106 @@ import {
   type MonthCaptionProps,
   type MonthGridProps,
   type MonthProps,
-} from "react-day-picker"
-import { ru } from "date-fns/locale"
+} from "react-day-picker";
+import { ru } from "date-fns/locale";
 
-import { cn } from "@/shared/lib/utils"
-import { Button } from "@/shared/ui/button"
+import { cn } from "@/shared/lib/utils";
+import { Button } from "@/shared/ui/button";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/shared/ui/select"
+} from "@/shared/ui/select";
 
 type CalendarBounds = {
-  startMonth?: Date
-  endMonth?: Date
-}
+  startMonth?: Date;
+  endMonth?: Date;
+};
 
-const CalendarBoundsContext = React.createContext<CalendarBounds>({})
+const CalendarBoundsContext = React.createContext<CalendarBounds>({});
 
-function withoutMonthMeta<T extends { calendarMonth?: unknown; displayIndex?: unknown }>(
-  props: T,
-): Omit<T, "calendarMonth" | "displayIndex"> {
-  const rest = { ...props }
-  delete rest.calendarMonth
-  delete rest.displayIndex
-  return rest
+function withoutMonthMeta<
+  T extends { calendarMonth?: unknown; displayIndex?: unknown },
+>(props: T): Omit<T, "calendarMonth" | "displayIndex"> {
+  const rest = { ...props };
+  delete rest.calendarMonth;
+  delete rest.displayIndex;
+  return rest;
 }
 
 function CustomCaption(props: MonthCaptionProps) {
-  const { goToMonth, nextMonth, previousMonth } = useDayPicker()
-  const { startMonth, endMonth } = React.useContext(CalendarBoundsContext)
+  const { goToMonth, nextMonth, previousMonth } = useDayPicker();
+  const { startMonth, endMonth } = React.useContext(CalendarBoundsContext);
 
-  const displayMonth = props.calendarMonth.date
-  const currentYear = displayMonth.getFullYear()
-  const currentMonthIndex = displayMonth.getMonth()
+  const displayMonth = props.calendarMonth.date;
+  const currentYear = displayMonth.getFullYear();
+  const currentMonthIndex = displayMonth.getMonth();
 
   const months = [
-    "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
-    "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"
-  ]
+    "Январь",
+    "Февраль",
+    "Март",
+    "Апрель",
+    "Май",
+    "Июнь",
+    "Июль",
+    "Август",
+    "Сентябрь",
+    "Октябрь",
+    "Ноябрь",
+    "Декабрь",
+  ];
 
-  const currentYearValue = new Date().getFullYear()
-  const minYear = startMonth?.getFullYear() ?? currentYearValue - 100
-  const maxYear = endMonth?.getFullYear() ?? currentYearValue + 10
+  const currentYearValue = new Date().getFullYear();
+  const minYear = startMonth?.getFullYear() ?? currentYearValue - 100;
+  const maxYear = endMonth?.getFullYear() ?? currentYearValue + 10;
   const years = Array.from(
     { length: maxYear - minYear + 1 },
     (_, i) => minYear + i,
-  )
+  );
 
   const isMonthDisabled = (monthIndex: number, year = currentYear) => {
     if (startMonth) {
-      const candidate = new Date(year, monthIndex, 1)
-      if (candidate < new Date(startMonth.getFullYear(), startMonth.getMonth(), 1)) {
-        return true
+      const candidate = new Date(year, monthIndex, 1);
+      if (
+        candidate < new Date(startMonth.getFullYear(), startMonth.getMonth(), 1)
+      ) {
+        return true;
       }
     }
     if (endMonth) {
-      const candidate = new Date(year, monthIndex, 1)
-      if (candidate > new Date(endMonth.getFullYear(), endMonth.getMonth(), 1)) {
-        return true
+      const candidate = new Date(year, monthIndex, 1);
+      if (
+        candidate > new Date(endMonth.getFullYear(), endMonth.getMonth(), 1)
+      ) {
+        return true;
       }
     }
-    return false
-  }
+    return false;
+  };
 
   const handleMonthChange = (monthIndex: string) => {
-    const next = parseInt(monthIndex, 10)
-    if (isMonthDisabled(next)) return
-    goToMonth(new Date(currentYear, next, 1))
-  }
+    const next = parseInt(monthIndex, 10);
+    if (isMonthDisabled(next)) return;
+    goToMonth(new Date(currentYear, next, 1));
+  };
 
   const handleYearChange = (year: string) => {
-    const nextYear = parseInt(year, 10)
+    const nextYear = parseInt(year, 10);
     const month = isMonthDisabled(currentMonthIndex, nextYear)
       ? (startMonth?.getMonth() ?? currentMonthIndex)
-      : currentMonthIndex
-    goToMonth(new Date(nextYear, month, 1))
-  }
+      : currentMonthIndex;
+    goToMonth(new Date(nextYear, month, 1));
+  };
 
   return (
     <div
-      className={cn("flex w-full items-center justify-between gap-2", props.className)}
+      className={cn(
+        "flex w-full items-center justify-between gap-2",
+        props.className,
+      )}
     >
       <Button
         type="button"
@@ -116,9 +133,7 @@ function CustomCaption(props: MonthCaptionProps) {
           value={currentMonthIndex.toString()}
           onValueChange={handleMonthChange}
         >
-          <SelectTrigger
-            className="h-8 w-full min-w-0 gap-1 px-2 text-sm *:data-[slot=select-value]:line-clamp-none *:data-[slot=select-value]:overflow-visible *:data-[slot=select-value]:whitespace-nowrap"
-          >
+          <SelectTrigger className="h-8 w-full min-w-0 gap-1 px-2 text-sm *:data-[slot=select-value]:line-clamp-none *:data-[slot=select-value]:overflow-visible *:data-[slot=select-value]:whitespace-nowrap">
             <SelectValue>{months[currentMonthIndex]}</SelectValue>
           </SelectTrigger>
           <SelectContent className="w-[var(--radix-select-trigger-width)] min-w-[var(--radix-select-trigger-width)] max-h-60">
@@ -134,13 +149,8 @@ function CustomCaption(props: MonthCaptionProps) {
           </SelectContent>
         </Select>
 
-        <Select
-          value={currentYear.toString()}
-          onValueChange={handleYearChange}
-        >
-          <SelectTrigger
-            className="h-8 w-full min-w-0 gap-1 px-2 text-sm *:data-[slot=select-value]:line-clamp-none *:data-[slot=select-value]:overflow-visible *:data-[slot=select-value]:whitespace-nowrap"
-          >
+        <Select value={currentYear.toString()} onValueChange={handleYearChange}>
+          <SelectTrigger className="h-8 w-full min-w-0 gap-1 px-2 text-sm *:data-[slot=select-value]:line-clamp-none *:data-[slot=select-value]:overflow-visible *:data-[slot=select-value]:whitespace-nowrap">
             <SelectValue>{currentYear}</SelectValue>
           </SelectTrigger>
           <SelectContent className="w-[var(--radix-select-trigger-width)] min-w-[var(--radix-select-trigger-width)] max-h-60">
@@ -163,19 +173,22 @@ function CustomCaption(props: MonthCaptionProps) {
         <ChevronRightIcon className="h-4 w-4" />
       </Button>
     </div>
-  )
+  );
 }
 
 function LockChromeMonth(props: MonthProps) {
-  const { className, children, ...monthProps } = withoutMonthMeta(props)
-  const [caption, grid] = React.Children.toArray(children)
+  const { className, children, ...monthProps } = withoutMonthMeta(props);
+  const [caption, grid] = React.Children.toArray(children);
 
   return (
-    <div className={cn("flex min-h-0 flex-1 flex-col", className)} {...monthProps}>
+    <div
+      className={cn("flex min-h-0 flex-1 flex-col", className)}
+      {...monthProps}
+    >
       <div className="shrink-0">{caption}</div>
       {grid}
     </div>
-  )
+  );
 }
 
 function LockChromeMonthGrid({
@@ -184,8 +197,12 @@ function LockChromeMonthGrid({
   style,
   ...props
 }: MonthGridProps) {
-  const [weekdays, weeks] = React.Children.toArray(children)
-  const tableStyle = { ...style, borderCollapse: "separate" as const, borderSpacing: 0 }
+  const [weekdays, weeks] = React.Children.toArray(children);
+  const tableStyle = {
+    ...style,
+    borderCollapse: "separate" as const,
+    borderSpacing: 0,
+  };
 
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col" {...props}>
@@ -200,7 +217,7 @@ function LockChromeMonthGrid({
         </table>
       </div>
     </div>
-  )
+  );
 }
 
 function Calendar({
@@ -213,7 +230,7 @@ function Calendar({
   lockChrome = false,
   ...props
 }: React.ComponentProps<typeof DayPicker> & { lockChrome?: boolean }) {
-  const defaultClassNames = getDefaultClassNames()
+  const defaultClassNames = getDefaultClassNames();
 
   return (
     <CalendarBoundsContext.Provider value={{ startMonth, endMonth }}>
@@ -270,67 +287,76 @@ function Calendar({
           range_middle: cn("rounded-none", defaultClassNames.range_middle),
           range_end: cn("rounded-r-md", defaultClassNames.range_end),
           today: defaultClassNames.today,
-          outside: cn(
-            "text-muted-foreground",
-            defaultClassNames.outside,
-          ),
+          outside: cn("text-muted-foreground", defaultClassNames.outside),
           disabled: cn("text-muted-foreground", defaultClassNames.disabled),
           hidden: "invisible pointer-events-none",
           ...classNames,
         }}
-        components={{
-          ...(components || {}),
-          ...(lockChrome
-            ? { Month: LockChromeMonth, MonthGrid: LockChromeMonthGrid }
-            : {}),
-          MonthCaption: (captionProps: MonthCaptionProps) => (
-            <CustomCaption {...captionProps} />
-          ),
-          Root: ({ className, rootRef, ...rootProps }: RootProps) => {
-            return (
-              <div
-                data-slot="calendar"
-                ref={rootRef}
-                className={cn(className)}
-                {...rootProps}
-              />
-            )
-          },
-          Chevron: ({ className, orientation, ...chevronProps }: ChevronProps) => {
-            if (orientation === "left") {
+        components={
+          {
+            ...(components || {}),
+            ...(lockChrome
+              ? { Month: LockChromeMonth, MonthGrid: LockChromeMonthGrid }
+              : {}),
+            MonthCaption: (captionProps: MonthCaptionProps) => (
+              <CustomCaption {...captionProps} />
+            ),
+            Root: ({ className, rootRef, ...rootProps }: RootProps) => {
               return (
-                <ChevronLeftIcon className={cn("size-4", className)} {...chevronProps} />
-              )
-            }
+                <div
+                  data-slot="calendar"
+                  ref={rootRef}
+                  className={cn(className)}
+                  {...rootProps}
+                />
+              );
+            },
+            Chevron: ({
+              className,
+              orientation,
+              ...chevronProps
+            }: ChevronProps) => {
+              if (orientation === "left") {
+                return (
+                  <ChevronLeftIcon
+                    className={cn("size-4", className)}
+                    {...chevronProps}
+                  />
+                );
+              }
 
-            if (orientation === "right") {
+              if (orientation === "right") {
+                return (
+                  <ChevronRightIcon
+                    className={cn("size-4", className)}
+                    {...chevronProps}
+                  />
+                );
+              }
+
               return (
-                <ChevronRightIcon
+                <ChevronDownIcon
                   className={cn("size-4", className)}
                   {...chevronProps}
                 />
-              )
-            }
-
-            return (
-              <ChevronDownIcon className={cn("size-4", className)} {...chevronProps} />
-            )
-          },
-          DayButton: CalendarDayButton,
-          WeekNumber: ({ children, ...weekProps }: WeekNumberProps) => {
-            return (
-              <td {...weekProps}>
-                <div className="flex size-[--cell-size] items-center justify-center text-center">
-                  {children}
-                </div>
-              </td>
-            )
-          },
-        } as never}
+              );
+            },
+            DayButton: CalendarDayButton,
+            WeekNumber: ({ children, ...weekProps }: WeekNumberProps) => {
+              return (
+                <td {...weekProps}>
+                  <div className="flex size-[--cell-size] items-center justify-center text-center">
+                    {children}
+                  </div>
+                </td>
+              );
+            },
+          } as never
+        }
         {...props}
       />
     </CalendarBoundsContext.Provider>
-  )
+  );
 }
 
 function CalendarDayButton({
@@ -339,15 +365,15 @@ function CalendarDayButton({
   modifiers,
   ...props
 }: React.ComponentProps<typeof DayButton>) {
-  const isWeekend = day.date.getDay() === 0 || day.date.getDay() === 6
-  const ref = React.useRef<HTMLButtonElement>(null)
-  const preventScrollRef = React.useRef(false)
+  const isWeekend = day.date.getDay() === 0 || day.date.getDay() === 6;
+  const ref = React.useRef<HTMLButtonElement>(null);
+  const preventScrollRef = React.useRef(false);
 
   React.useEffect(() => {
-    if (!modifiers.focused) return
-    ref.current?.focus({ preventScroll: preventScrollRef.current })
-    preventScrollRef.current = false
-  }, [modifiers.focused])
+    if (!modifiers.focused) return;
+    ref.current?.focus({ preventScroll: preventScrollRef.current });
+    preventScrollRef.current = false;
+  }, [modifiers.focused]);
 
   return (
     <Button
@@ -366,7 +392,9 @@ function CalendarDayButton({
         "hover:!bg-[color-mix(in_oklch,var(--main-red)_78%,white)] hover:!text-white",
         "focus-visible:border-0 focus-visible:ring-0 focus-visible:ring-offset-0",
         "transition-colors duration-150",
-        isWeekend && !modifiers.selected && "text-red-600/80 dark:text-red-400/85",
+        isWeekend &&
+          !modifiers.selected &&
+          "text-red-600/80 dark:text-red-400/85",
         modifiers.today &&
           !modifiers.selected &&
           "bg-accent font-medium text-foreground",
@@ -384,15 +412,15 @@ function CalendarDayButton({
       {...props}
       disabled={modifiers.disabled}
       onPointerDown={(event) => {
-        preventScrollRef.current = true
-        props.onPointerDown?.(event)
+        preventScrollRef.current = true;
+        props.onPointerDown?.(event);
       }}
       onMouseDown={(event) => {
-        event.preventDefault()
-        props.onMouseDown?.(event)
+        event.preventDefault();
+        props.onMouseDown?.(event);
       }}
     />
-  )
+  );
 }
 
-export { Calendar, CalendarDayButton }
+export { Calendar, CalendarDayButton };

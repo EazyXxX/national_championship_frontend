@@ -4,11 +4,7 @@ import { useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Modal } from "@/shared/ui/modal";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/shared/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { Switch } from "@/shared/ui/switch";
 import { cn } from "@/shared/lib/utils";
 import {
@@ -46,7 +42,7 @@ function ColumnSwitchRow({
   active: boolean;
   onChange: (next: boolean) => void;
   className?: string;
-/** Курсор и узкий поповер: мелкий шрифт и базовый тумблер. */
+  /** Курсор и узкий поповер: мелкий шрифт и базовый тумблер. */
   dense?: boolean;
 }) {
   return (
@@ -186,7 +182,9 @@ function columnsBlockContent({
 function viewIcon(isPhone: boolean, isCustomized: boolean) {
   return (
     <span className="relative inline-flex">
-      <SlidersHorizontal className={isPhone ? "size-4 sm:size-3.5" : "size-3.5"} />
+      <SlidersHorizontal
+        className={isPhone ? "size-4 sm:size-3.5" : "size-3.5"}
+      />
       {isCustomized ? (
         <span
           aria-hidden

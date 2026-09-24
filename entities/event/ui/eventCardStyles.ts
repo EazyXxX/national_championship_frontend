@@ -15,8 +15,7 @@ export const EVENT_PAGE_HERO_CLASS = "aspect-[3/2] w-full";
 export const EVENT_PAGE_ROW_CLASS =
   "rounded-lg bg-[var(--event-row)] transition-colors hover:bg-[var(--event-row-hover)]";
 
-export const EVENT_CARD_SHELL_CLASS =
-  `h-full min-h-0 w-full flex-1 gap-0 overflow-hidden ${EVENT_SURFACE_CLASS} py-0 transition-[box-shadow,border-color] duration-200 hover:shadow-[0px_4px_12px_rgba(0,0,0,0.12)] dark:hover:border-white/18 dark:hover:shadow-[0px_8px_24px_rgba(0,0,0,0.5)]`;
+export const EVENT_CARD_SHELL_CLASS = `h-full min-h-0 w-full flex-1 gap-0 overflow-hidden ${EVENT_SURFACE_CLASS} py-0 transition-[box-shadow,border-color] duration-200 hover:shadow-[0px_4px_12px_rgba(0,0,0,0.12)] dark:hover:border-white/18 dark:hover:shadow-[0px_8px_24px_rgba(0,0,0,0.5)]`;
 
 export const EVENT_CARD_MEDIA_FRAME_CLASS =
   "aspect-[600/373] w-full rounded-t-lg";

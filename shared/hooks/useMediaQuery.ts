@@ -18,11 +18,8 @@ function getServerSnapshot() {
 
 export function useMediaQuery(query: string): boolean {
   return useSyncExternalStore(
-    useCallback(
-      (callback: () => void) => subscribe(query, callback),
-      [query]
-    ),
+    useCallback((callback: () => void) => subscribe(query, callback), [query]),
     useCallback(() => getSnapshot(query), [query]),
-    useCallback(() => getServerSnapshot(), [])
+    useCallback(() => getServerSnapshot(), []),
   );
 }

@@ -1,10 +1,10 @@
-import { isByeFight } from '@/entities/bracket';
-import type { FightDto, MatDto } from '@/entities/bracket';
+import { isByeFight } from "@/entities/bracket";
+import type { FightDto, MatDto } from "@/entities/bracket";
 
 export type Fight = FightDto & {
-  bracket: NonNullable<FightDto['bracket']> & {
+  bracket: NonNullable<FightDto["bracket"]> & {
     weightCategory: NonNullable<
-      NonNullable<FightDto['bracket']>['weightCategory']
+      NonNullable<FightDto["bracket"]>["weightCategory"]
     >;
   };
 };
@@ -14,22 +14,20 @@ export type MatView = {
   name: string;
   number: number;
   fights: Fight[];
-  judges: MatDto['judges'];
+  judges: MatDto["judges"];
 };
 
 /** «Сидоров А.» — компактнее для плотных списков. */
-export function fighterCompact(
-  participant: FightDto['participant1'],
-): string {
-  if (!participant) return 'TBD';
+export function fighterCompact(participant: FightDto["participant1"]): string {
+  if (!participant) return "TBD";
   const initial = participant.firstName?.[0]
     ? ` ${participant.firstName[0]}.`
-    : '';
+    : "";
   return `${participant.lastName}${initial}`;
 }
 
-export function fighterFull(participant: FightDto['participant1']): string {
-  if (!participant) return 'TBD';
+export function fighterFull(participant: FightDto["participant1"]): string {
+  if (!participant) return "TBD";
   return `${participant.lastName} ${participant.firstName}`;
 }
 
@@ -37,39 +35,41 @@ export function isActionableFight(fight: FightDto): boolean {
   if (isByeFight(fight)) return false;
   if (!fight.participant1 || !fight.participant2) return false;
   return (
-    fight.status === 'SCHEDULED' ||
-    fight.status === 'IN_PROGRESS' ||
-    fight.status === 'PAUSED'
+    fight.status === "SCHEDULED" ||
+    fight.status === "IN_PROGRESS" ||
+    fight.status === "PAUSED"
   );
 }
 
 export function isLiveFight(fight: FightDto): boolean {
   return (
     isActionableFight(fight) &&
-    (fight.status === 'IN_PROGRESS' || fight.status === 'PAUSED')
+    (fight.status === "IN_PROGRESS" || fight.status === "PAUSED")
   );
 }
 
 export function matchupTitle(fight: FightDto): string {
   if (isByeFight(fight)) {
     const winner = fight.participant1 ?? fight.participant2;
-    return winner ? `${fighterFull(winner)} · автопроход` : 'Автопроход';
+    return winner ? `${fighterFull(winner)} · автопроход` : "Автопроход";
   }
   return `${fighterFull(fight.participant1)} vs ${fighterFull(fight.participant2)}`;
 }
 
-export function judgeCompactName(assignment: NonNullable<MatDto['judges']>[number]): string {
+export function judgeCompactName(
+  assignment: NonNullable<MatDto["judges"]>[number],
+): string {
   const { lastName, firstName } = assignment.judge;
   const initial = firstName?.[0];
-  return [lastName, initial ? `${initial}.` : null].filter(Boolean).join(' ');
+  return [lastName, initial ? `${initial}.` : null].filter(Boolean).join(" ");
 }
 
-export function judgesSummary(judges: MatDto['judges']): string {
+export function judgesSummary(judges: MatDto["judges"]): string {
   const names = (judges ?? []).map(judgeCompactName).filter(Boolean);
 
-  if (names.length === 0) return 'Судьи не назначены';
-  if (names.length <= 2) return names.join(', ');
-  return `${names.slice(0, 2).join(', ')} +${names.length - 2}`;
+  if (names.length === 0) return "Судьи не назначены";
+  if (names.length <= 2) return names.join(", ");
+  return `${names.slice(0, 2).join(", ")} +${names.length - 2}`;
 }
 
 function matActivityRank(mat: MatView): number {

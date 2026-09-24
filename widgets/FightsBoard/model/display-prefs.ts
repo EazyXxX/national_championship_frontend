@@ -89,7 +89,9 @@ function isBoolean(value: unknown): value is boolean {
 }
 
 /** Parse stored JSON; fall back to defaults for missing/invalid fields. */
-export function parseFightsDisplayPrefs(raw: string | null): FightsDisplayPrefs {
+export function parseFightsDisplayPrefs(
+  raw: string | null,
+): FightsDisplayPrefs {
   if (!raw) {
     return {
       groupBy: DEFAULT_FIGHTS_DISPLAY_PREFS.groupBy,

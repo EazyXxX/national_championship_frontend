@@ -31,7 +31,10 @@ import {
   useEvent,
   useEventRegistrations,
 } from "@/entities/event";
-import { useCompetitionRegistrations, isSamePersonAsCompetitionReg } from "@/entities/participant";
+import {
+  useCompetitionRegistrations,
+  isSamePersonAsCompetitionReg,
+} from "@/entities/participant";
 import { isPlatformAdmin, useMe } from "@/entities/user";
 import { notifyApiError } from "@/shared/api/notifyError";
 import { cn } from "@/shared/lib/utils";
@@ -60,8 +63,8 @@ export default function BracketsBoard() {
   useEffect(() => {
     setIsMobile(window.innerWidth < 768);
     const handleResize = () => setIsMobile(window.innerWidth < 768);
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
   }, []);
   const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
   const [isStartDialogOpen, setIsStartDialogOpen] = useState(false);

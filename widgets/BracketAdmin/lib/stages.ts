@@ -1,13 +1,13 @@
-import type { BracketDto, FightDto, MatDto, JudgeDto } from "@/entities/bracket";
+import type {
+  BracketDto,
+  FightDto,
+  MatDto,
+  JudgeDto,
+} from "@/entities/bracket";
 import type { EventDto } from "@/entities/event";
 
 export type StageId =
-  | "management"
-  | "weighing"
-  | "mats"
-  | "brackets"
-  | "fights"
-  | "finish";
+  "management" | "weighing" | "mats" | "brackets" | "fights" | "finish";
 
 export type StageState = "done" | "available" | "blocked" | "locked";
 
@@ -73,31 +73,33 @@ export function isWeighingComplete(input: {
 }
 
 /** Visual checklist for the brackets page: both completed and remaining steps. */
-  export function bracketCheckItems(input: AdminStageInput): BracketCheckItem[] {
-    const allWeighed = isWeighingComplete(input);
-    return [
-      {
-        label: "Добавьте ковры в разделе «Управление».",
-        done: input.mats.length > 0,
-      },
-      {
-        label: "Назначьте судей на ковры в разделе «Судьи».",
-        done: hasJudgeOnAnyMat(input.mats),
-      },
-      {
-        label:
-          input.weighingConfirmed && input.weighed === 0
-            ? "Взвешивание подтверждено вручную."
-            : input.registrations === 0
-              ? "Добавьте спортсменов на взвешивании или подтвердите взвешивание вручную."
-              : "Завершите взвешивание спортсменов.",
-        done: allWeighed || Boolean(input.weighingConfirmed),
-      },
-    ];
-  }
+export function bracketCheckItems(input: AdminStageInput): BracketCheckItem[] {
+  const allWeighed = isWeighingComplete(input);
+  return [
+    {
+      label: "Добавьте ковры в разделе «Управление».",
+      done: input.mats.length > 0,
+    },
+    {
+      label: "Назначьте судей на ковры в разделе «Судьи».",
+      done: hasJudgeOnAnyMat(input.mats),
+    },
+    {
+      label:
+        input.weighingConfirmed && input.weighed === 0
+          ? "Взвешивание подтверждено вручную."
+          : input.registrations === 0
+            ? "Добавьте спортсменов на взвешивании или подтвердите взвешивание вручную."
+            : "Завершите взвешивание спортсменов.",
+      done: allWeighed || Boolean(input.weighingConfirmed),
+    },
+  ];
+}
 
 export function allFightsCompleted(fights: FightDto[]): boolean {
-  return fights.length > 0 && fights.every((fight) => fight.status === "COMPLETED");
+  return (
+    fights.length > 0 && fights.every((fight) => fight.status === "COMPLETED")
+  );
 }
 
 export function countCompletedFights(fights: FightDto[]): number {
@@ -108,7 +110,10 @@ export function countCompletedFights(fights: FightDto[]): number {
 export function bracketPreconditions(input: AdminStageInput): string[] {
   return bracketCheckItems(input)
     .filter((item) => !item.done)
-    .map((item) => `Сначала ${item.label.charAt(0).toLowerCase()}${item.label.slice(1)}`);
+    .map(
+      (item) =>
+        `Сначала ${item.label.charAt(0).toLowerCase()}${item.label.slice(1)}`,
+    );
 }
 
 export const WEIGHING_CONFIRM_KEY = (eventId: string) =>
@@ -127,8 +132,7 @@ export function buildStages(input: AdminStageInput): StageInfo[] {
   const isFinished = Boolean(input.event?.isOver || input.event?.archivedAt);
 
   const judgesOnMats = hasJudgeOnAnyMat(input.mats);
-  const managementDone =
-    input.mats.length > 0 && input.eventJudges.length > 0;
+  const managementDone = input.mats.length > 0 && input.eventJudges.length > 0;
 
   const weighingStageDone =
     isWeighingComplete(input) || Boolean(input.weighingConfirmed);
@@ -192,16 +196,17 @@ export function buildStages(input: AdminStageInput): StageInfo[] {
           ? [
               "Нет зарегистрированных участников — добавьте спортсменов на взвешивании или подтвердите взвешивание вручную.",
             ]
-            : input.weighed === 0
-              ? ["Взвешивание не проводилось."]
-              : !isWeighingComplete(input)
-                ? [
-                    `Взвешивание не завершено: ${
-                      input.registrations -
-                      (input.pendingWeigh ?? Math.max(0, input.registrations - input.weighed))
-                    } из ${input.registrations} спортсменов.`,
-                  ]
-                : [],
+          : input.weighed === 0
+            ? ["Взвешивание не проводилось."]
+            : !isWeighingComplete(input)
+              ? [
+                  `Взвешивание не завершено: ${
+                    input.registrations -
+                    (input.pendingWeigh ??
+                      Math.max(0, input.registrations - input.weighed))
+                  } из ${input.registrations} спортсменов.`,
+                ]
+              : [],
       ctaLabel: "К взвешиванию",
       parallel: true,
       parallelWith: "management",
@@ -247,9 +252,7 @@ export function buildStages(input: AdminStageInput): StageInfo[] {
         "Проведение боёв по сформированным турнирным сеткам. Бои проходят на странице «Ковры» и могут идти одновременно на нескольких коврах.",
       href: `/admin/${eventId}/mats`,
       state: state(allFightsDone, !bracketsReady, isCancelled),
-      missing: !bracketsReady
-        ? ["Сначала сформируйте турнирные сетки."]
-        : [],
+      missing: !bracketsReady ? ["Сначала сформируйте турнирные сетки."] : [],
       ctaLabel:
         bracketsReady && !competitionStarted
           ? "Начать соревнование"
@@ -264,7 +267,8 @@ export function buildStages(input: AdminStageInput): StageInfo[] {
       href: `/admin/${eventId}`,
       state: state(
         isFinished,
-        !isFinished && (!bracketsReady || !competitionStarted || !allFightsDone),
+        !isFinished &&
+          (!bracketsReady || !competitionStarted || !allFightsDone),
         isCancelled,
       ),
       missing: isFinished
@@ -276,7 +280,9 @@ export function buildStages(input: AdminStageInput): StageInfo[] {
             : !allFightsDone
               ? [`Завершены бои: ${completedFights} из ${totalFights}.`]
               : [],
-      ctaLabel: isFinished ? "Соревнование завершено" : "Завершить соревнование",
+      ctaLabel: isFinished
+        ? "Соревнование завершено"
+        : "Завершить соревнование",
     },
   ];
 

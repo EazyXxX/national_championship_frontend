@@ -3,7 +3,14 @@
 import type { RefObject } from "react";
 import { ChevronRight, Pencil } from "lucide-react";
 import { Button } from "@/shared/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/shared/ui/table";
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
 import type { CompetitionRegistrationDto as CompetitionRegistration } from "@/entities/participant";
 import type { EventRegistrationWithUser as EventRegistration } from "@/entities/event";
@@ -176,7 +183,9 @@ export function WeighedTable({
               const categoryShort = [
                 `${registration.weightCategory.label} кг`,
                 registration.weightCategory.ageGroup.name || null,
-                disciplineLabel(registration.weightCategory.discipline.displayName),
+                disciplineLabel(
+                  registration.weightCategory.discipline.displayName,
+                ),
               ]
                 .filter(Boolean)
                 .join(" · ");

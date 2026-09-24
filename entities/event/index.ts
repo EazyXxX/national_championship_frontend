@@ -37,10 +37,7 @@ export type {
 export type { EventDto, EventParticipant, EventCardProps } from "./model/types";
 export type { EventStatus, EventStatusSource } from "./lib/eventStatus";
 export { eventStageLock, eventLockHeadline } from "./lib/eventStageLock";
-export type {
-  EventStageLock,
-  EventStageSource,
-} from "./lib/eventStageLock";
+export type { EventStageLock, EventStageSource } from "./lib/eventStageLock";
 export {
   getEventStatus,
   isEventRegistrationClosed,
@@ -50,9 +47,7 @@ export { useEvent } from "./model/useEvent";
 export { useEventLocked } from "./model/useEventLocked";
 export { useEvents } from "./model/useEvents";
 export { prefetchEvent, prefetchEventData } from "./model/prefetchEvent";
-export {
-  usePublicEventParticipantsCount,
-} from "./model/usePublicEventParticipantsCount";
+export { usePublicEventParticipantsCount } from "./model/usePublicEventParticipantsCount";
 export { useEventParticipantSummaries } from "./model/useEventParticipantSummaries";
 export { useMyEventRegistration } from "./model/useMyEventRegistration";
 export { useEventRegistrations } from "./model/useEventRegistrations";
@@ -76,4 +71,8 @@ export {
   isAlreadyRegisteredError,
   eventRegistrationErrorMessage,
 } from "./lib/registrationError";
-export { withCoverFirst, eventImageSrcs, eventCoverSrc } from "./lib/orderEventGallery";
+export {
+  withCoverFirst,
+  eventImageSrcs,
+  eventCoverSrc,
+} from "./lib/orderEventGallery";

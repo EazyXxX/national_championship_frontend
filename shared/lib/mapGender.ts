@@ -7,8 +7,6 @@ export function mapGender(value?: string | null): "MALE" | "FEMALE" {
 }
 
 /** UI MALE/FEMALE → Nest `male` | `female`. */
-export function toApiGender(
-  value?: string | null,
-): "male" | "female" {
+export function toApiGender(value?: string | null): "male" | "female" {
   return mapGender(value) === "FEMALE" ? "female" : "male";
 }

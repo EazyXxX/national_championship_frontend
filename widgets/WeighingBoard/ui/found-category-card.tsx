@@ -14,7 +14,9 @@ export function FoundCategoryCard({ category }: { category: WeightCategory }) {
           <dd className="font-medium">
             {category.label} кг
             {category.isOpen && (
-              <span className="ml-1 text-xs text-muted-foreground">(открытая)</span>
+              <span className="ml-1 text-xs text-muted-foreground">
+                (открытая)
+              </span>
             )}
           </dd>
         </div>
@@ -24,11 +26,15 @@ export function FoundCategoryCard({ category }: { category: WeightCategory }) {
         </div>
         <div>
           <dt className="text-xs text-muted-foreground">Дисциплина</dt>
-          <dd className="font-medium">{disciplineLabel(category.discipline.displayName)}</dd>
+          <dd className="font-medium">
+            {disciplineLabel(category.discipline.displayName)}
+          </dd>
         </div>
         <div>
           <dt className="text-xs text-muted-foreground">Пол</dt>
-          <dd className="font-medium">{category.gender === "MALE" ? "Мужской" : "Женский"}</dd>
+          <dd className="font-medium">
+            {category.gender === "MALE" ? "Мужской" : "Женский"}
+          </dd>
         </div>
       </dl>
     </div>

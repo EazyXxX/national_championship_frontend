@@ -41,7 +41,11 @@ export function mapEvent(
   const unorderedUrls =
     fromField.length > 0 ? fromField : images.map((image) => image.imageUrl);
   const cover = raw.imageUrl || unorderedUrls[0] || null;
-  const orderedImages = withCoverFirst(images, cover, (image) => image.imageUrl);
+  const orderedImages = withCoverFirst(
+    images,
+    cover,
+    (image) => image.imageUrl,
+  );
   const imageUrls = withCoverFirst(unorderedUrls, cover, (url) => url);
   return {
     ...raw,

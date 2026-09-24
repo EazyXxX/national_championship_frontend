@@ -477,9 +477,7 @@ export function AdminUsers() {
       return true;
     } catch (error) {
       const message =
-        error instanceof ApiError
-          ? error.message
-          : "Не удалось обновить роли";
+        error instanceof ApiError ? error.message : "Не удалось обновить роли";
       notify.error(message);
       return false;
     } finally {
@@ -538,10 +536,7 @@ export function AdminUsers() {
         </div>
       ) : (
         <div
-          className={cn(
-            "overflow-hidden rounded-xl",
-            EVENT_PAGE_SURFACE_CLASS,
-          )}
+          className={cn("overflow-hidden rounded-xl", EVENT_PAGE_SURFACE_CLASS)}
         >
           <div
             className={cn(

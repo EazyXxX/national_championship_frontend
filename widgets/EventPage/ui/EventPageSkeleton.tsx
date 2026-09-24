@@ -12,7 +12,9 @@ export function EventPageSkeleton() {
       aria-label="Загрузка события"
     >
       <div className={`overflow-hidden rounded-lg ${EVENT_PAGE_SURFACE_CLASS}`}>
-        <div className={`animate-pulse bg-foreground/10 ${EVENT_PAGE_HERO_CLASS}`} />
+        <div
+          className={`animate-pulse bg-foreground/10 ${EVENT_PAGE_HERO_CLASS}`}
+        />
         <div className="flex w-full flex-col p-4 sm:p-6 lg:p-8">
           <div className="mb-4 h-8 w-3/4 animate-pulse rounded bg-foreground/10 sm:h-10" />
           <div className="mb-6 space-y-3">

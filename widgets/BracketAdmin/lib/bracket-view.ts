@@ -11,9 +11,7 @@ export type CategoryOption = {
 
 /** Есть ли в соревновании несколько дисциплин (тогда её показываем в метке). */
 export function hasMultipleDisciplines(list: BracketDto[]): boolean {
-  const set = new Set(
-    list.map((b) => b.weightCategory.discipline.displayName),
-  );
+  const set = new Set(list.map((b) => b.weightCategory.discipline.displayName));
   return set.size > 1;
 }
 
@@ -67,8 +65,7 @@ export function filterBrackets(
     categoryFilter === "all"
       ? list
       : list.filter(
-          (b) =>
-            categories.find((c) => c.id === b.id)?.key === categoryFilter,
+          (b) => categories.find((c) => c.id === b.id)?.key === categoryFilter,
         );
 
   // Поиск спортсмена не скрывает категории: он подсвечивает совпадения

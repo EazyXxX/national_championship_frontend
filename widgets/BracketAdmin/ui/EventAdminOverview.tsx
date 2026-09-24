@@ -1,38 +1,41 @@
-﻿'use client';
+﻿"use client";
 
-import { useParams, useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { useState, useEffect, useMemo } from 'react';
-import { ArrowLeft, Ban, CircleAlert } from 'lucide-react';
-import { Button } from '@/shared/ui/button';
-import { ConfirmModal } from '@/shared/ui/confirm-modal';
-import { CancelEventModal } from '@/features/manage-event';
-import { notify } from '@/shared/ui/notify';
+import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
+import { useState, useEffect, useMemo } from "react";
+import { ArrowLeft, Ban, CircleAlert } from "lucide-react";
+import { Button } from "@/shared/ui/button";
+import { ConfirmModal } from "@/shared/ui/confirm-modal";
+import { CancelEventModal } from "@/features/manage-event";
+import { notify } from "@/shared/ui/notify";
 import {
   eventStageLock,
   useEvent,
   endEvent,
   startEvent,
-} from '@/entities/event';
+} from "@/entities/event";
 import {
   useEventFights,
   useMatsByEvent,
   useEventJudges,
   useBracketsByEvent,
-} from '@/entities/bracket';
-import { useEventRegistrations } from '@/entities/event';
-import { useCompetitionRegistrations, isSamePersonAsCompetitionReg } from '@/entities/participant';
-import { isPlatformAdmin, useMe } from '@/entities/user';
-import { notifyApiError } from '@/shared/api/notifyError';
-import { getQueryClient, queryKeys } from '@/shared/lib/query';
-import { Loader } from '@/shared/ui/loader';
-import { BoardError } from '@/shared/ui/board-error';
-import { buildStages } from '../lib/stages';
+} from "@/entities/bracket";
+import { useEventRegistrations } from "@/entities/event";
+import {
+  useCompetitionRegistrations,
+  isSamePersonAsCompetitionReg,
+} from "@/entities/participant";
+import { isPlatformAdmin, useMe } from "@/entities/user";
+import { notifyApiError } from "@/shared/api/notifyError";
+import { getQueryClient, queryKeys } from "@/shared/lib/query";
+import { Loader } from "@/shared/ui/loader";
+import { BoardError } from "@/shared/ui/board-error";
+import { buildStages } from "../lib/stages";
 import {
   StageChecklist,
   CancelledEventNotice,
   FinishedEventNotice,
-} from './StageChecklist';
+} from "./StageChecklist";
 
 export default function EventAdminOverview() {
   const params = useParams();
@@ -50,20 +53,39 @@ export default function EventAdminOverview() {
   useEffect(() => {
     if (meLoading) return;
     if (!canAccess) {
-      router.push(me?.isJudge && eventId ? `/admin/${eventId}/mats` : '/');
+      router.push(me?.isJudge && eventId ? `/admin/${eventId}/mats` : "/");
     }
   }, [meLoading, canAccess, me?.isJudge, eventId, router]);
 
-  const { data: eventData, refetch: refetchEvent, error: eventError } = useEvent(eventId);
-  const { data: eventRegistrations, error: eventRegistrationsError } = useEventRegistrations(eventId);
-  const { data: competitionRegistrations, error: competitionRegistrationsError } = useCompetitionRegistrations(eventId);
-  const { data: mats, refetch: refetchMats, error: matsError } = useMatsByEvent(eventId);
-  const { data: eventJudges, error: eventJudgesError } = useEventJudges(eventId, {
-    enabled: Boolean(eventId) && canAccess,
-  });
-  const { data: fights, error: fightsError } = useEventFights(eventId, undefined, {
-    enabled: Boolean(eventId) && canAccess,
-  });
+  const {
+    data: eventData,
+    refetch: refetchEvent,
+    error: eventError,
+  } = useEvent(eventId);
+  const { data: eventRegistrations, error: eventRegistrationsError } =
+    useEventRegistrations(eventId);
+  const {
+    data: competitionRegistrations,
+    error: competitionRegistrationsError,
+  } = useCompetitionRegistrations(eventId);
+  const {
+    data: mats,
+    refetch: refetchMats,
+    error: matsError,
+  } = useMatsByEvent(eventId);
+  const { data: eventJudges, error: eventJudgesError } = useEventJudges(
+    eventId,
+    {
+      enabled: Boolean(eventId) && canAccess,
+    },
+  );
+  const { data: fights, error: fightsError } = useEventFights(
+    eventId,
+    undefined,
+    {
+      enabled: Boolean(eventId) && canAccess,
+    },
+  );
   const { data: brackets, error: bracketsError } = useBracketsByEvent(eventId, {
     enabled: Boolean(eventId) && canAccess,
   });
@@ -71,9 +93,13 @@ export default function EventAdminOverview() {
   useEffect(() => {
     if (!eventId || !canAccess) return;
     const client = getQueryClient();
-    void client.invalidateQueries({ queryKey: queryKeys.mats.byEvent(eventId) });
+    void client.invalidateQueries({
+      queryKey: queryKeys.mats.byEvent(eventId),
+    });
     void client.invalidateQueries({ queryKey: queryKeys.fights.all });
-    void client.invalidateQueries({ queryKey: queryKeys.events.detail(eventId) });
+    void client.invalidateQueries({
+      queryKey: queryKeys.events.detail(eventId),
+    });
     void client.invalidateQueries({
       queryKey: queryKeys.eventRegistrations.byEvent(eventId),
     });
@@ -94,13 +120,18 @@ export default function EventAdminOverview() {
     [eventRegistrations, competitionRegistrations],
   );
 
-  const overviewError = eventError ?? eventRegistrationsError ?? competitionRegistrationsError ?? matsError ?? eventJudgesError ?? fightsError ?? bracketsError ?? null;
+  const overviewError =
+    eventError ??
+    eventRegistrationsError ??
+    competitionRegistrationsError ??
+    matsError ??
+    eventJudgesError ??
+    fightsError ??
+    bracketsError ??
+    null;
 
   const refetchOverview = async () => {
-    await Promise.all([
-      refetchEvent(),
-      refetchMats(),
-    ]);
+    await Promise.all([refetchEvent(), refetchMats()]);
   };
 
   if (meLoading) {
@@ -146,11 +177,11 @@ export default function EventAdminOverview() {
     setStartingEvent(true);
     try {
       await startEvent(eventId);
-      notify.success('Соревнование начато');
+      notify.success("Соревнование начато");
       setIsStartEventDialogOpen(false);
       await refetchEvent();
     } catch (error) {
-      notifyApiError(error, 'Не удалось начать соревнование');
+      notifyApiError(error, "Не удалось начать соревнование");
     } finally {
       setStartingEvent(false);
     }
@@ -160,11 +191,11 @@ export default function EventAdminOverview() {
     setEndingEvent(true);
     try {
       await endEvent(eventId);
-      notify.success('Соревнование завершено');
+      notify.success("Соревнование завершено");
       setIsEndEventDialogOpen(false);
       await refetchEvent();
     } catch (error) {
-      notifyApiError(error, 'Не удалось завершить соревнование');
+      notifyApiError(error, "Не удалось завершить соревнование");
     } finally {
       setEndingEvent(false);
     }
@@ -174,7 +205,7 @@ export default function EventAdminOverview() {
     return (
       <div>
         <h1 className="text-2xl font-bold sm:text-3xl">
-          {eventData?.title || 'Этапы соревнования'}
+          {eventData?.title || "Этапы соревнования"}
         </h1>
         <div className="mt-6">
           <CancelledEventNotice />
@@ -186,7 +217,7 @@ export default function EventAdminOverview() {
   return (
     <div>
       <h1 className="text-2xl font-bold sm:text-3xl">
-        {eventData?.title || 'Этапы соревнования'}
+        {eventData?.title || "Этапы соревнования"}
       </h1>
       <Link
         href={`/events/${eventId}`}

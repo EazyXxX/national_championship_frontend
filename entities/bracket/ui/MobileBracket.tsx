@@ -1,38 +1,42 @@
-import React, { useMemo } from 'react';
-import { Trophy } from 'lucide-react';
-import { cn } from '@/shared/lib/utils';
-import { pluralRu } from '@/shared/lib/plural';
-import { getFightStatusLabel } from '../lib/fightStatus';
-import type { BracketFight, BracketDto, BracketParticipant } from '../model/types';
+import React, { useMemo } from "react";
+import { Trophy } from "lucide-react";
+import { cn } from "@/shared/lib/utils";
+import { pluralRu } from "@/shared/lib/plural";
+import { getFightStatusLabel } from "../lib/fightStatus";
+import type {
+  BracketFight,
+  BracketDto,
+  BracketParticipant,
+} from "../model/types";
 
 interface MobileBracketProps {
-  bracket: Pick<BracketDto, 'id' | 'bracketSize' | 'fights'>;
+  bracket: Pick<BracketDto, "id" | "bracketSize" | "fights">;
   onFightClick?: (fightId: string) => void;
 }
 
-const ROUND_LABELS_FROM_FINAL = ['Финал', '1/2', '1/4', '1/8', '1/16'] as const;
+const ROUND_LABELS_FROM_FINAL = ["Финал", "1/2", "1/4", "1/8", "1/16"] as const;
 
 function roundLabel(round: number, totalRounds: number): string {
   return ROUND_LABELS_FROM_FINAL[totalRounds - round] ?? `Раунд ${round}`;
 }
 
 function shortName(p: BracketParticipant | null): string {
-  if (!p) return '—';
-  return [p.lastName, p.firstName].filter(Boolean).join(' ');
+  if (!p) return "";
+  return [p.lastName, p.firstName].filter(Boolean).join(" ");
 }
 
 function statusDotClass(status: string): string {
   switch (status) {
-    case 'COMPLETED':
-      return 'bg-emerald-600 dark:bg-emerald-400';
-    case 'IN_PROGRESS':
-      return 'bg-sky-600 dark:bg-sky-400 animate-pulse';
-    case 'PAUSED':
-      return 'bg-amber-600 dark:bg-amber-400';
-    case 'CANCELLED':
-      return 'bg-red-600 dark:bg-red-400';
+    case "COMPLETED":
+      return "bg-emerald-600 dark:bg-emerald-400";
+    case "IN_PROGRESS":
+      return "bg-sky-600 dark:bg-sky-400 animate-pulse";
+    case "PAUSED":
+      return "bg-amber-600 dark:bg-amber-400";
+    case "CANCELLED":
+      return "bg-red-600 dark:bg-red-400";
     default:
-      return 'bg-zinc-400 dark:bg-zinc-500';
+      return "bg-zinc-400 dark:bg-zinc-500";
   }
 }
 
@@ -40,31 +44,26 @@ function ParticipantLine({
   name,
   score,
   isWinner,
-  isBye,
 }: {
   name: string;
   score: number | null;
   isWinner: boolean;
-  isBye: boolean;
 }) {
-  if (isBye) {
-    return (
-      <div className="flex min-h-8 items-center px-1 py-1 text-[13px] italic leading-tight text-muted-foreground">
-        Автоматический проход
-      </div>
-    );
-  }
   return (
     <div
       className={cn(
-        'flex min-h-8 items-center justify-between gap-2 px-1 py-1 text-[13px] leading-tight',
+        "flex min-h-8 items-center justify-between gap-2 px-1 py-1 text-[13px] leading-tight",
         isWinner
-          ? 'font-semibold text-amber-700 dark:text-amber-300'
-          : 'text-foreground',
+          ? "font-semibold text-amber-700 dark:text-amber-300"
+          : "text-foreground",
       )}
     >
       <span className="min-w-0 break-words">{name}</span>
-      <ScoreBadge score={score} isWinner={isWinner} />
+      {name.trim().length > 0 ? (
+        <ScoreBadge score={score} isWinner={isWinner} />
+      ) : (
+        <span className="w-6 shrink-0" aria-hidden />
+      )}
     </div>
   );
 }
@@ -83,10 +82,10 @@ function ScoreBadge({
   return (
     <span
       className={cn(
-        'shrink-0 text-[13px] font-semibold tabular-nums',
+        "shrink-0 text-[13px] font-semibold tabular-nums",
         isWinner
-          ? 'text-amber-700 dark:text-amber-300'
-          : 'text-muted-foreground',
+          ? "text-amber-700 dark:text-amber-300"
+          : "text-muted-foreground",
       )}
     >
       {score}
@@ -106,16 +105,16 @@ function MobileFightCard({
   scoreOf: (fight: BracketFight, side: 1 | 2) => number | null;
 }) {
   const time = fight.scheduledTime
-    ? new Date(fight.scheduledTime).toLocaleTimeString('ru-RU', {
-        hour: '2-digit',
-        minute: '2-digit',
+    ? new Date(fight.scheduledTime).toLocaleTimeString("ru-RU", {
+        hour: "2-digit",
+        minute: "2-digit",
       })
     : null;
 
   return (
     <div
       data-fight-id={fight.id}
-      role={clickable ? 'button' : undefined}
+      role={clickable ? "button" : undefined}
       tabIndex={clickable ? 0 : undefined}
       aria-label={
         clickable
@@ -126,7 +125,7 @@ function MobileFightCard({
       onKeyDown={
         clickable
           ? (e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
+              if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
                 onOpen?.();
               }
@@ -134,57 +133,87 @@ function MobileFightCard({
           : undefined
       }
       className={cn(
-        'px-2.5 py-2',
+        "px-2.5 py-2",
         clickable &&
-          'cursor-pointer active:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          "cursor-pointer active:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
       )}
     >
-      <ParticipantLine
-        name={shortName(fight.participant1)}
-        score={scoreOf(fight, 1)}
-        isWinner={Boolean(fight.winner && fight.winner.id === fight.participant1?.id)}
-        isBye={fight.isBye && !fight.participant1}
-      />
-      <ParticipantLine
-        name={shortName(fight.participant2)}
-        score={scoreOf(fight, 2)}
-        isWinner={Boolean(fight.winner && fight.winner.id === fight.participant2?.id)}
-        isBye={fight.isBye && !fight.participant2}
-      />
-
-      <div className="mt-1.5 flex items-center justify-between gap-2 border-t border-border/50 pt-1.5 text-[11px] leading-none text-muted-foreground">
-        <span className="flex min-w-0 items-center gap-1.5">
-          <span
-            className={cn('h-1.5 w-1.5 shrink-0 rounded-full', statusDotClass(fight.status))}
-            aria-hidden
-          />
-          <span className="truncate">{getFightStatusLabel(fight.status)}</span>
-        </span>
-        {fight.mat || time ? (
-          <span className="flex shrink-0 items-center gap-2">
-            {fight.mat ? (
-              <span className="truncate font-medium text-foreground/80">
-                {fight.mat.name}
+      {(() => {
+        // «Автоматический проход» только когда BYE фактически определён:
+        // в матче есть конкретный участник. Иначе — обычный запланированный.
+        const hasDeterminedBye =
+          fight.isBye && Boolean(fight.participant1 || fight.participant2);
+        if (hasDeterminedBye) {
+          return (
+            <>
+              <ParticipantLine
+                name={shortName(fight.participant1)}
+                score={fight.participant1Score ?? null}
+                isWinner={false}
+              />
+              <div
+                className="flex min-h-6 items-center px-1 text-[13px] leading-none text-muted-foreground"
+                aria-label="Автоматический проход"
+              >
+                —
+              </div>
+              <div className="mt-1.5 flex items-center gap-1.5 border-t border-border/50 px-1 pt-1.5 text-[11px] leading-none text-muted-foreground">
+                <span className="truncate">Автоматический проход</span>
+              </div>
+            </>
+          );
+        }
+        return (
+          <>
+            <ParticipantLine
+              name={shortName(fight.participant1)}
+              score={scoreOf(fight, 1)}
+              isWinner={Boolean(
+                fight.winner && fight.winner.id === fight.participant1?.id,
+              )}
+            />
+            <ParticipantLine
+              name={shortName(fight.participant2)}
+              score={scoreOf(fight, 2)}
+              isWinner={Boolean(
+                fight.winner && fight.winner.id === fight.participant2?.id,
+              )}
+            />
+            <div className="mt-1.5 flex items-center justify-between gap-2 border-t border-border/50 pt-1.5 text-[11px] leading-none text-muted-foreground">
+              <span className="flex min-w-0 items-center gap-1.5">
+                <span
+                  className={cn(
+                    "h-1.5 w-1.5 shrink-0 rounded-full",
+                    statusDotClass(fight.status),
+                  )}
+                  aria-hidden
+                />
+                <span className="truncate">
+                  {getFightStatusLabel(fight.status)}
+                </span>
               </span>
-            ) : null}
-            {time ? <span className="tabular-nums">{time}</span> : null}
-          </span>
-        ) : null}
-      </div>
+              {fight.mat || time ? (
+                <span className="flex shrink-0 items-center gap-2">
+                  {fight.mat ? (
+                    <span className="truncate font-medium text-foreground/80">
+                      {fight.mat.name}
+                    </span>
+                  ) : null}
+                  {time ? <span className="tabular-nums">{time}</span> : null}
+                </span>
+              ) : null}
+            </div>
+          </>
+        );
+      })()}
     </div>
   );
 }
 
-export function MobileBracket({
-  bracket,
-  onFightClick,
-}: MobileBracketProps) {
+export function MobileBracket({ bracket, onFightClick }: MobileBracketProps) {
   const { fights, bracketSize } = bracket;
   const maxRound = fights.reduce((acc, f) => Math.max(acc, f.round), 0);
-  const totalRounds = Math.max(
-    maxRound,
-    Math.round(Math.log2(bracketSize)),
-  );
+  const totalRounds = Math.max(maxRound, Math.ceil(Math.log2(bracketSize)));
 
   const fightsByRound = useMemo(() => {
     const map = new Map<number, BracketFight[]>();
@@ -201,7 +230,7 @@ export function MobileBracket({
 
   const scoreOf = (fight: BracketFight, side: 1 | 2): number | null => {
     const raw = side === 1 ? fight.participant1Score : fight.participant2Score;
-    return typeof raw === 'number' ? raw : null;
+    return typeof raw === "number" ? raw : null;
   };
 
   return (
@@ -209,6 +238,8 @@ export function MobileBracket({
       <div className="mx-auto w-full max-w-md space-y-4 py-2">
         {Array.from({ length: totalRounds }, (_, i) => i + 1).map((round) => {
           const roundFights = fightsByRound.get(round) ?? [];
+          // Считаем только реальные бои: автопроходы (bye) — не бои.
+          const realCount = roundFights.filter((fight) => !fight.isBye).length;
 
           return (
             <section key={round}>
@@ -221,18 +252,17 @@ export function MobileBracket({
                 ) : null}
                 <h3
                   className={cn(
-                    'shrink-0 text-[11px] font-semibold uppercase tracking-wider',
+                    "shrink-0 text-[11px] font-semibold uppercase tracking-wider",
                     round === totalRounds
-                      ? 'text-amber-700 dark:text-amber-300'
-                      : 'text-muted-foreground',
+                      ? "text-amber-700 dark:text-amber-300"
+                      : "text-muted-foreground",
                   )}
                 >
                   {roundLabel(round, totalRounds)}
                 </h3>
                 <span className="h-px min-w-2 flex-1 bg-border" aria-hidden />
                 <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground/70">
-                  {roundFights.length}{' '}
-                  {pluralRu(roundFights.length, 'бой', 'боя', 'боёв')}
+                  {realCount} {pluralRu(realCount, "бой", "боя", "боёв")}
                 </span>
               </div>
 

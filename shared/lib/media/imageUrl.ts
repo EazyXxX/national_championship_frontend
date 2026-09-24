@@ -12,7 +12,10 @@ export const isValidImageUrl = (url: string): boolean => {
   }
   try {
     const parsedUrl = new URL(url);
-    return parsedUrl.protocol.startsWith("http") && hasValidImageExtension(parsedUrl.pathname);
+    return (
+      parsedUrl.protocol.startsWith("http") &&
+      hasValidImageExtension(parsedUrl.pathname)
+    );
   } catch {
     return false;
   }

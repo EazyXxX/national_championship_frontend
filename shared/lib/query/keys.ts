@@ -47,8 +47,7 @@ export const queryKeys = {
     all: ["judges"] as const,
     list: ["judges", "list"] as const,
     myEvents: ["judges", "my-events"] as const,
-    byEvent: (eventId: string) =>
-      ["judges", "event", eventId] as const,
+    byEvent: (eventId: string) => ["judges", "event", eventId] as const,
   },
   fights: {
     all: ["fights"] as const,
@@ -65,7 +64,6 @@ export const queryKeys = {
     profile: (userId: string) =>
       [...queryKeys.users.all, "profile", userId] as const,
     myAwards: ["users", "my-awards"] as const,
-    awards: (userId: string) =>
-      ["users", "awards", userId] as const,
+    awards: (userId: string) => ["users", "awards", userId] as const,
   },
 };

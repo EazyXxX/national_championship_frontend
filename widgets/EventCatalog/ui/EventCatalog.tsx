@@ -31,10 +31,7 @@ const toCardEvent = (event: EventDto) => ({
 const gridClassName =
   "grid w-full grid-cols-1 items-stretch gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 lg:gap-8 xl:grid-cols-4 2xl:grid-cols-5";
 
-function isOwnedBy(
-  event: EventDto,
-  userId: string | undefined,
-): boolean {
+function isOwnedBy(event: EventDto, userId: string | undefined): boolean {
   if (!userId) return false;
   return event.userId === userId || event.createdBy?.id === userId;
 }
@@ -47,9 +44,7 @@ export function EventCatalog() {
   const { me } = useMe();
   const { isAuth } = usePermissionsStore();
 
-  const isManager = Boolean(
-    me?.isRegistrar || me?.isAdmin || me?.isSuperAdmin,
-  );
+  const isManager = Boolean(me?.isRegistrar || me?.isAdmin || me?.isSuperAdmin);
   const isAdmin = Boolean(me?.isAdmin || me?.isSuperAdmin);
   const canCreateEvents = isManager;
   const showManagerFilters = Boolean(mounted && isAuth && isManager);
@@ -59,7 +54,10 @@ export function EventCatalog() {
     data: archivedData,
     loading: archivedLoading,
     refetch: refetchArchived,
-  } = useEvents({ archived: true, enabled: canSeeArchive && filter === "archive" });
+  } = useEvents({
+    archived: true,
+    enabled: canSeeArchive && filter === "archive",
+  });
 
   const emailUnverified = me?.emailVerified === false;
   const showCreateButton =
@@ -89,8 +87,7 @@ export function EventCatalog() {
     return activeEvents;
   }, [filter, activeEvents, archivedEvents, me?.id]);
 
-  const listLoading =
-    filter === "archive" ? archivedLoading : loading;
+  const listLoading = filter === "archive" ? archivedLoading : loading;
 
   const refreshCatalog = async () => {
     await Promise.all([refetch(), refetchArchived()]);
@@ -188,9 +185,7 @@ export function EventCatalog() {
           ) : null}
 
           {showCreateButton ? (
-            <CreateEventToolbarButton
-              onClick={() => setCreateOpen(true)}
-            />
+            <CreateEventToolbarButton onClick={() => setCreateOpen(true)} />
           ) : null}
         </div>
       ) : null}

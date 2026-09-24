@@ -1,6 +1,4 @@
-import type {
-  CompetitionRegistrationDto as CompetitionRegistration,
-} from "@/entities/participant";
+import type { CompetitionRegistrationDto as CompetitionRegistration } from "@/entities/participant";
 import type { EventRegistrationWithUser as EventRegistration } from "@/entities/event";
 import { disciplineLabel } from "./athlete";
 import { isSamePersonAsCompetitionReg } from "@/entities/participant";
@@ -15,7 +13,8 @@ export function filterWeighedRegistrations(
 
   return registrations.filter((registration) => {
     const p = registration.participant;
-    const fullName = `${p.lastName} ${p.firstName} ${p.middleName || ""}`.toLowerCase();
+    const fullName =
+      `${p.lastName} ${p.firstName} ${p.middleName || ""}`.toLowerCase();
     const weight = p.weight.toString();
     const organization = (p.organization || "").toLowerCase();
     const category = registration.weightCategory;

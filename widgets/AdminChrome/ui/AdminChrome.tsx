@@ -2,6 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect } from "react";
 import { ThemeToggle } from "@/features/theme";
 import { AuthButton } from "@/features/auth";
 import { useAuthStore } from "@/shared/lib/auth";
@@ -19,6 +21,58 @@ import {
   AdminSidebarHeader,
   AdminMobileNav,
 } from "@/widgets/AdminSidebar";
+import {
+  hideNavigationVeil,
+  isNavigationVeilVisible,
+  showNavigationVeil,
+} from "@/shared/ui/navigation-veil";
+
+/**
+ * Скрывает шторку при смене раздела, если её никто не держит и не снимет:
+ * экраны с данными снимают её сами (скелетон держит, готовность отпускает),
+ * а статичные страницы (настройки, форма события) — нет. Вызов идемпотентен.
+ */
+function useVeilOnPathChange(): void {
+  const pathname = usePathname();
+  useEffect(() => {
+    hideNavigationVeil();
+  }, [pathname]);
+}
+
+/**
+ * Показывает шторку на тап по любой внутренней ссылке админки (capture-фаза
+ * срабатывает до перехода) — до кадров переразметки разделов.
+ */
+function useVeilOnLinkClick(): void {
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+      const anchor = (
+        event.target as HTMLElement | null
+      )?.closest<HTMLAnchorElement>("a[href]");
+      if (!anchor) return;
+      const href = anchor.getAttribute("href") ?? "";
+      if (!href.startsWith("/") || href.startsWith("//")) return;
+      // Ссылка ведёт туда же, где мы уже находимся — перехода не будет.
+      if (anchor.pathname === window.location.pathname) return;
+      if (isNavigationVeilVisible()) return;
+      // Переход «вперёд»: заморозить страницу на текущей позиции — кадры до
+      // постановки шторки (уход обвязки) не должны сдвигать контент.
+      showNavigationVeil({ lockScroll: true });
+    };
+    document.addEventListener("click", onClick, { capture: true });
+    return () =>
+      document.removeEventListener("click", onClick, { capture: true });
+  }, []);
+}
 
 export default function AdminLayout({
   children,
@@ -33,6 +87,9 @@ export default function AdminLayout({
   const isPlatformAdmin = isAdmin || isSuperAdmin;
   // Judges without admin rights get flat pages, not the admin sidebar panel.
   const showAdminSidebar = ready && isPlatformAdmin;
+
+  useVeilOnLinkClick();
+  useVeilOnPathChange();
 
   const navItems: HeaderNavItem[] = ready
     ? getHeaderNavItems({

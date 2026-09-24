@@ -1,13 +1,10 @@
 import { ApiError } from "@/shared/api/http";
 
-const ALREADY_REGISTERED_RE =
-  /already registered|уже (запис|зарегистрирован)/i;
+const ALREADY_REGISTERED_RE = /already registered|уже (запис|зарегистрирован)/i;
 const COMPLETED_EVENT_RE = /completed event|заверш[её]нн/i;
 
 export function isAlreadyRegisteredError(error: unknown): boolean {
-  return (
-    error instanceof ApiError && ALREADY_REGISTERED_RE.test(error.message)
-  );
+  return error instanceof ApiError && ALREADY_REGISTERED_RE.test(error.message);
 }
 
 export function eventRegistrationErrorMessage(error: unknown): string {

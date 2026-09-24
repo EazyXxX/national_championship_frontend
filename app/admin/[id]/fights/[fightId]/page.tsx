@@ -1,5 +1,5 @@
-import { headers } from 'next/headers';
-import { FightDesk } from '@/widgets/FightDesk';
+import { headers } from "next/headers";
+import { FightDesk } from "@/widgets/FightDesk";
 
 /**
  * Мобильный ли это клиент. На сервере вьюпорт неизвестен, поэтому ширину не
@@ -9,9 +9,9 @@ import { FightDesk } from '@/widgets/FightDesk';
  * бой «разворачивался» только после гидратации.
  */
 function isMobileRequest(h: Headers): boolean {
-  const mobileHint = h.get('sec-ch-ua-mobile');
-  if (mobileHint) return mobileHint.includes('?1');
-  return /Android|iPhone|iPod|Mobile/i.test(h.get('user-agent') ?? '');
+  const mobileHint = h.get("sec-ch-ua-mobile");
+  if (mobileHint) return mobileHint.includes("?1");
+  return /Android|iPhone|iPod|Mobile/i.test(h.get("user-agent") ?? "");
 }
 
 export default async function FightPage() {

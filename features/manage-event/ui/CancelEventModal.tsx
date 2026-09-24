@@ -21,7 +21,6 @@ export const CancelEventModal = ({
   eventName,
   onSuccess,
 }: CancelEventModalProps) => {
-
   const handleCancelEvent = async () => {
     try {
       await cancelEvent(eventId);

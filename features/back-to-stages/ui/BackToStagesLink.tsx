@@ -29,8 +29,7 @@ export function BackToStagesLink({
         className,
       )}
     >
-      <ArrowLeft className="h-3.5 w-3.5" />
-      К этапам соревнования
+      <ArrowLeft className="h-3.5 w-3.5" />К этапам соревнования
     </Link>
   );
 }

@@ -19,8 +19,12 @@ function mapBracket(raw: BracketDto): BracketDto {
   };
 }
 
-export async function getBracketsByEvent(eventId: string): Promise<BracketDto[]> {
-  const list = await apiFetch<BracketDto[]>(endpoints.brackets.byEvent(eventId));
+export async function getBracketsByEvent(
+  eventId: string,
+): Promise<BracketDto[]> {
+  const list = await apiFetch<BracketDto[]>(
+    endpoints.brackets.byEvent(eventId),
+  );
   return (list ?? []).map(mapBracket);
 }
 

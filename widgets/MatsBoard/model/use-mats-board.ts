@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
-import { eventLockHeadline, useEventLocked } from '@/entities/event';
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { eventLockHeadline, useEventLocked } from "@/entities/event";
 import {
   assignJudgeToMat,
   removeJudgeFromMat,
@@ -12,11 +12,16 @@ import {
   useMatsByEvent,
   useMyMatsByEvent,
   type MatDto,
-} from '@/entities/bracket';
-import { notify } from '@/shared/ui/notify';
-import { notifyApiError } from '@/shared/api/notifyError';
-import { openFightDesk } from '@/features/open-fight';
-import { buildMatsWithFights } from './mat-fights';
+} from "@/entities/bracket";
+import { notify } from "@/shared/ui/notify";
+import { notifyApiError } from "@/shared/api/notifyError";
+import {
+  hideNavigationVeil,
+  holdNavigationVeil,
+  releaseNavigationVeil,
+} from "@/shared/ui/navigation-veil";
+import { openFightDesk } from "@/features/open-fight";
+import { buildMatsWithFights } from "./mat-fights";
 
 /**
  * Корневой хук экрана ковров: доступ, данные, назначение судей и навигация к бою.
@@ -24,7 +29,7 @@ import { buildMatsWithFights } from './mat-fights';
 export function useMatsBoard() {
   const params = useParams();
   const router = useRouter();
-  const eventId = (params?.id as string) || '';
+  const eventId = (params?.id as string) || "";
 
   const access = useJudgeEventAccess(eventId);
   // Одна подписка на событие: гейт загрузки и блокировки.
@@ -45,11 +50,11 @@ export function useMatsBoard() {
   useEffect(() => {
     if (access.loading || eventLoading) return;
     if (!isAuth) {
-      router.push('/');
+      router.push("/");
       return;
     }
     if (!canAccess) {
-      router.push(access.isJudgeOnly ? '/admin' : '/');
+      router.push(access.isJudgeOnly ? "/admin" : "/");
     }
   }, [
     access.loading,
@@ -61,10 +66,7 @@ export function useMatsBoard() {
   ]);
 
   const ready =
-    Boolean(eventId) &&
-    !access.loading &&
-    !eventLoading &&
-    canAccess;
+    Boolean(eventId) && !access.loading && !eventLoading && canAccess;
   const allMatsQuery = useMatsByEvent(seesAllMats ? eventId : undefined, {
     // Поллинг: админ назначил судью/создал ковёр — судья увидит за ≤10 с.
     refetchInterval: seesAllMats && eventId ? 10_000 : false,
@@ -140,6 +142,18 @@ export function useMatsBoard() {
     access.loading || eventLoading || matsLoading || fightsLoading;
   const error = matsError || fightsError;
 
+  // Данные ковров готовы — снимаем переходную шторку (ставится в openFight/
+  // openFightDesk при тапе «Судить» и в closeDesk при закрытии пульта). Пока
+  // грузимся — держим (hold): скелетон не мелькает под шторкой.
+  useEffect(() => {
+    if (!loading) {
+      hideNavigationVeil();
+      return;
+    }
+    holdNavigationVeil();
+    return () => releaseNavigationVeil();
+  }, [loading]);
+
   const matJudgesDirty = useMemo(() => {
     if (selectedMatJudges.length !== initialMatJudges.length) return true;
     const initial = new Set(initialMatJudges);
@@ -148,7 +162,8 @@ export function useMatsBoard() {
 
   const openFight = (fightId: string) => {
     // На мобильных бой открывается сразу полноэкранным оверлеем — судья
-    // начинает бой с первого тапа, без промежуточной страницы.
+    // начинает бой с первого тапа, без промежуточной страницы. Шторку ставит
+    // openFightDesk синхронно, до навигации.
     openFightDesk(router, eventId, fightId);
   };
 
@@ -191,12 +206,12 @@ export function useMatsBoard() {
           await removeJudgeFromMat(selectedMat.id, judgeId);
         }
       }
-      notify.success('Судьи назначены на ковёр');
+      notify.success("Судьи назначены на ковёр");
       setJudgesMatDialogOpen(false);
       setSelectedMat(null);
       await refetchMats();
     } catch (error: unknown) {
-      notifyApiError(error, 'Не удалось назначить судей на ковёр');
+      notifyApiError(error, "Не удалось назначить судей на ковёр");
     } finally {
       setSavingJudges(false);
     }

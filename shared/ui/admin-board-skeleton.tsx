@@ -1,12 +1,30 @@
+"use client";
+
+import { useEffect } from "react";
 import { Skeleton } from "@/shared/ui/skeleton";
+import {
+  holdNavigationVeil,
+  releaseNavigationVeil,
+} from "@/shared/ui/navigation-veil";
 
 /**
  * Каркас рабочей доски админ-панели (этапы/бои/ковры/взвешивание/сетки/
  * статистика/награждение): заголовок + подсказка + панель действий + таблица
  * (на мобильных — карточки). Рисуется вместо центрированного спиннера, чтобы
  * убрать резкий перескок «спиннер → контент».
+ *
+ * Пока скелетон смонтирован, данные раздела ещё грузятся — он держит переходную
+ * шторку (hold), чтобы пользователь не видел промежуточные кадры. Готовность
+ * контента снимает шторку: скелетон размонтируется (release в cleanup-е) и
+ * раздел вызывает hideNavigationVeil() — прямой или через VeilGate. Пару
+ * hold/release можно вызвать и без видимой шторки — это безопасно.
  */
 export function AdminBoardSkeleton() {
+  useEffect(() => {
+    holdNavigationVeil();
+    return () => releaseNavigationVeil();
+  }, []);
+
   return (
     <div aria-busy="true" aria-label="Загрузка">
       <div className="mb-6">

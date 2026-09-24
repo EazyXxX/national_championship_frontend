@@ -4,8 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 export const CROSSFADE_MS = 500;
 
-export const CROSSFADE_CLASS =
-  "transition-opacity duration-500 ease-in-out";
+export const CROSSFADE_CLASS = "transition-opacity duration-500 ease-in-out";
 
 export function useCrossfadeSrc(src: string) {
   const [base, setBase] = useState(src);

@@ -7,11 +7,7 @@ import { Checkbox } from "@/shared/ui/checkbox";
 import { SearchInput } from "@/shared/ui/search-input";
 import { thinScroll } from "@/shared/ui/thin-scroll";
 
-export function JudgeNameBadge({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export function JudgeNameBadge({ children }: { children: React.ReactNode }) {
   return (
     <span className="inline-flex max-w-full truncate rounded-full border border-[var(--main-blue)]/25 bg-[var(--main-blue)]/15 px-2.5 py-0.5 text-xs font-semibold text-[var(--main-blue)] dark:border-blue-400/35 dark:bg-blue-500/20 dark:text-blue-100">
       {children}
@@ -93,9 +89,8 @@ export function JudgeSelectChips<T extends { id: string }>({
         </div>
         <div
           className={thinScroll(
-            // Одна высота на всех ширинах (5.5rem = 88px): прежде на телефоне
-            // контейнер был 64px и 2–3 строки мелких чипов в него не
-            // помещались — прокрутка обрезала выбранных судей.
+            // Одна высота на всех ширинах (5.5rem = 88px): вмещает 2–3 строки
+            // мелких чипов — прокрутка не обрезает выбранных судей.
             "h-[5.5rem] overflow-y-auto rounded-md border border-dashed border-border/80 px-2.5 py-2",
           )}
         >

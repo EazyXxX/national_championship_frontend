@@ -70,7 +70,6 @@ export function ProfileAvatar({
             <Pencil className="h-5 w-5 text-white sm:h-6 sm:w-6" />
           </div>
         </button>
-
       </div>
       <div className="min-w-0">
         <h1 className="text-xl font-bold break-words sm:text-2xl">{name}</h1>

@@ -7,10 +7,7 @@ import { AuthButton } from "@/features/auth";
 import { useAuthStore } from "@/shared/lib/auth";
 import { useAuthReady, usePermissionsStore } from "@/entities/user";
 import MainNavigation from "./ui/MainNavigation";
-import {
-  getHeaderNavItems,
-  headerNavHasExtras,
-} from "./lib/headerNavItems";
+import { getHeaderNavItems, headerNavHasExtras } from "./lib/headerNavItems";
 
 export { default as MainNavigation } from "./ui/MainNavigation";
 export {

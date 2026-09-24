@@ -95,10 +95,16 @@ export function GalleryContainFrame({
   onError,
   children,
 }: GalleryContainFrameProps) {
-  const { base, incoming, showIncoming, onIncomingReady } = useCrossfadeSrc(src);
+  const { base, incoming, showIncoming, onIncomingReady } =
+    useCrossfadeSrc(src);
 
   return (
-    <MediaFrame className={cn("aspect-[3/2] w-full bg-black/[0.06] dark:bg-white/[0.06]", className)}>
+    <MediaFrame
+      className={cn(
+        "aspect-[3/2] w-full bg-black/[0.06] dark:bg-white/[0.06]",
+        className,
+      )}
+    >
       <ContainLayer
         src={base}
         alt={alt}

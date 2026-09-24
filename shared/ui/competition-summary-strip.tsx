@@ -50,10 +50,7 @@ export function CompetitionSummaryStrip({
         <span key={item.label} className="text-muted-foreground">
           {item.label}:{" "}
           <span
-            className={cn(
-              "font-semibold",
-              toneClass[item.tone ?? "default"],
-            )}
+            className={cn("font-semibold", toneClass[item.tone ?? "default"])}
           >
             {item.value}
           </span>
@@ -79,7 +76,11 @@ export function CompetitionSummaryStrip({
 
   if (href) {
     return (
-      <Link href={href} className={box} aria-label="Открыть статистику соревнования">
+      <Link
+        href={href}
+        className={box}
+        aria-label="Открыть статистику соревнования"
+      >
         {body}
       </Link>
     );

@@ -16,7 +16,7 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
         "[&:-webkit-autofill]:[-webkit-text-fill-color:var(--foreground)] [&:-webkit-autofill]:[caret-color:var(--foreground)]",
         "[&:-webkit-autofill]:!shadow-[inset_0_0_0_1000px_var(--background)]",
         "[&:-webkit-autofill:hover]:!shadow-[inset_0_0_0_1000px_var(--background)] [&:-webkit-autofill:focus]:!shadow-[inset_0_0_0_1000px_var(--background)] [&:-webkit-autofill:active]:!shadow-[inset_0_0_0_1000px_var(--background)]",
-        className
+        className,
       )}
       {...props}
     />

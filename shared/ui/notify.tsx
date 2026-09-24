@@ -2,7 +2,10 @@
 
 import { toast, type ExternalToast } from "sonner";
 
-type NotifyOptions = Pick<ExternalToast, "description" | "duration" | "position">;
+type NotifyOptions = Pick<
+  ExternalToast,
+  "description" | "duration" | "position"
+>;
 
 export const notify = {
   success(message: string, options?: NotifyOptions) {

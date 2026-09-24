@@ -3,8 +3,10 @@
 import { useParams } from "next/navigation";
 import Image from "next/image";
 import { Building2, Trophy, User } from "lucide-react";
+import { useEffect, useState } from "react";
 import { EVENT_PAGE_SURFACE_CLASS } from "@/entities/event";
 import {
+  getIdDocStatus,
   isPlatformAdmin,
   useMe,
   usePublicProfile,
@@ -22,6 +24,24 @@ const UserProfile = () => {
   const isAdmin = isPlatformAdmin(me);
 
   const { data: user, loading, error, refetch } = usePublicProfile(userId);
+  // Ссылка на сам документ из публичного профиля больше не приходит (152-ФЗ):
+  // админу достаточно булева статуса из отдельной ручки.
+  const [hasIdDoc, setHasIdDoc] = useState(false);
+
+  useEffect(() => {
+    if (!isAdmin || !userId) return;
+    let cancelled = false;
+    getIdDocStatus(userId)
+      .then((status) => {
+        if (!cancelled) setHasIdDoc(status.hasIdDoc);
+      })
+      .catch(() => {
+        if (!cancelled) setHasIdDoc(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isAdmin, userId]);
 
   if (loading) {
     return (
@@ -92,7 +112,7 @@ const UserProfile = () => {
             </div>
           </div>
 
-          {isAdmin && <ProfileMetaList user={user} />}
+          {isAdmin && <ProfileMetaList user={user} hasIdDoc={hasIdDoc} />}
         </div>
       </div>
 

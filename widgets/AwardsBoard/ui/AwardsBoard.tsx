@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { useParams, useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
-import { canAccessEventAdmin, useMe } from '@/entities/user';
-import { useEvent } from '@/entities/event';
+import { useParams, useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { canAccessEventAdmin, useMe } from "@/entities/user";
+import { useEvent } from "@/entities/event";
 import {
   athleteDisplayName,
   formatPlaceLabel,
@@ -11,17 +11,21 @@ import {
   rankingFromFights,
   type BracketDto,
   type RankedAthlete,
-} from '@/entities/bracket';
-import { formatDate } from '@/shared/lib/date/formatDate';
-import { cn } from '@/shared/lib/utils';
-import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
-import { AdminBoardSkeleton } from '@/shared/ui/admin-board-skeleton';
-import { BoardError } from '@/shared/ui/board-error';
-import { BackToStagesLink } from '@/features/back-to-stages';
-import { StatsLink } from '@/features/stats-link';
-import { Button } from '@/shared/ui/button';
-import { Modal, MODAL_CANCEL_CLASS, MODAL_CONFIRM_CLASS } from '@/shared/ui/modal';
-import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+} from "@/entities/bracket";
+import { formatDate } from "@/shared/lib/date/formatDate";
+import { cn } from "@/shared/lib/utils";
+import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
+import { AdminBoardSkeleton } from "@/shared/ui/admin-board-skeleton";
+import { BoardError } from "@/shared/ui/board-error";
+import { BackToStagesLink } from "@/features/back-to-stages";
+import { StatsLink } from "@/features/stats-link";
+import { Button } from "@/shared/ui/button";
+import {
+  Modal,
+  MODAL_CANCEL_CLASS,
+  MODAL_CONFIRM_CLASS,
+} from "@/shared/ui/modal";
+import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import {
   Table,
   TableBody,
@@ -29,24 +33,17 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/shared/ui/table';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/shared/ui/tooltip';
-import { Download, Eye, Printer, Trophy } from 'lucide-react';
-import { notify } from '@/shared/ui/notify';
+} from "@/shared/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
+import { Download, Eye, Printer, Trophy } from "lucide-react";
+import { notify } from "@/shared/ui/notify";
 import {
   awardCategoryLabel,
   documentsForRanking,
   type AwardDocumentModel,
-} from '../lib/awardDocuments';
-import {
-  downloadAwardPdf,
-  printAwardDocuments,
-} from '../lib/downloadAwardPdf';
-import { AwardSheet } from './AwardSheet';
+} from "../lib/awardDocuments";
+import { downloadAwardPdf, printAwardDocuments } from "../lib/downloadAwardPdf";
+import { AwardSheet } from "./AwardSheet";
 
 type CategoryRanking = {
   bracket: BracketDto;
@@ -62,10 +59,10 @@ type DisciplineSection = {
 };
 
 function placeTone(place: number): string {
-  if (place === 1) return 'font-bold text-amber-500 dark:text-amber-400';
-  if (place === 2) return 'font-bold text-zinc-500 dark:text-[#c9d1dc]';
-  if (place === 3) return 'font-semibold text-orange-700 dark:text-orange-400';
-  return 'font-medium text-muted-foreground';
+  if (place === 1) return "font-bold text-amber-500 dark:text-amber-400";
+  if (place === 2) return "font-bold text-zinc-500 dark:text-[#c9d1dc]";
+  if (place === 3) return "font-semibold text-orange-700 dark:text-orange-400";
+  return "font-medium text-muted-foreground";
 }
 
 function tiedCounts(ranking: RankedAthlete[]): Map<number, number> {
@@ -81,8 +78,8 @@ function AwardPreviewFrame({ doc }: { doc: AwardDocumentModel }) {
     <div
       className="shrink-0 overflow-hidden rounded-sm shadow-md"
       style={{
-        width: 'min(100cqw, calc(100cqh * 297 / 210))',
-        height: 'min(100cqh, calc(100cqw * 210 / 297))',
+        width: "min(100cqw, calc(100cqh * 297 / 210))",
+        height: "min(100cqh, calc(100cqw * 210 / 297))",
       }}
     >
       <AwardSheet doc={doc} />
@@ -104,7 +101,7 @@ export default function AwardsPage() {
   // (мобильные браузеры/WebView часто не умеют показывать PDF во встроенном
   // просмотрщике) — кнопка «Печатать» там сбивает с толку, честнее сразу
   // предлагать «Скачать».
-  const isPhone = useMediaQuery('(max-width: 767px)');
+  const isPhone = useMediaQuery("(max-width: 767px)");
 
   const [preview, setPreview] = useState<{
     title: string;
@@ -120,15 +117,15 @@ export default function AwardsPage() {
   useEffect(() => {
     if (meLoading || eventLoading) return;
     if (!isAuth || !canAccess) {
-      router.push('/');
+      router.push("/");
     }
   }, [meLoading, eventLoading, isAuth, canAccess, router]);
 
   const eventInfo = useMemo(
     () => ({
-      title: event?.title ?? 'Соревнование',
-      date: event?.date ? formatDate(event.date) : '',
-      location: event?.location ?? '',
+      title: event?.title ?? "Соревнование",
+      date: event?.date ? formatDate(event.date) : "",
+      location: event?.location ?? "",
     }),
     [event],
   );
@@ -141,7 +138,8 @@ export default function AwardsPage() {
       const ranking = rankingFromFights(bracket.fights ?? []);
       if (!ranking) continue;
       const wc = bracket.weightCategory;
-      const title = wc.discipline?.displayName || wc.discipline?.name || 'Направление';
+      const title =
+        wc.discipline?.displayName || wc.discipline?.name || "Направление";
       const key = wc.discipline?.id || title;
       const label = awardCategoryLabel(bracket.weightCategory);
       const documents = documentsForRanking(ranking, tiedCounts(ranking), {
@@ -159,13 +157,13 @@ export default function AwardsPage() {
         const title =
           categories[0]?.bracket.weightCategory.discipline?.displayName ||
           categories[0]?.bracket.weightCategory.discipline?.name ||
-          'Направление';
+          "Направление";
         const sorted = [...categories].sort((a, b) =>
-          a.label.localeCompare(b.label, 'ru'),
+          a.label.localeCompare(b.label, "ru"),
         );
         return { key, title, categories: sorted };
       })
-      .sort((a, b) => a.title.localeCompare(b.title, 'ru'));
+      .sort((a, b) => a.title.localeCompare(b.title, "ru"));
   }, [data, eventInfo]);
 
   const printDocs = async (key: string, docs: AwardDocumentModel[]) => {
@@ -175,9 +173,9 @@ export default function AwardsPage() {
       await printAwardDocuments(docs);
     } catch (err) {
       notify.error(
-        err instanceof Error && err.message === 'popup-blocked'
-          ? 'Разрешите всплывающие окна, чтобы печатать грамоты.'
-          : 'Не удалось открыть печать. Попробуйте ещё раз.',
+        err instanceof Error && err.message === "popup-blocked"
+          ? "Разрешите всплывающие окна, чтобы печатать грамоты."
+          : "Не удалось открыть печать. Попробуйте ещё раз.",
       );
     } finally {
       setPrinting(null);
@@ -194,7 +192,7 @@ export default function AwardsPage() {
     try {
       await downloadAwardPdf(docs, filename);
     } catch {
-      notify.error('Не удалось скачать грамоту. Попробуйте ещё раз.');
+      notify.error("Не удалось скачать грамоту. Попробуйте ещё раз.");
     } finally {
       setPrinting(null);
     }
@@ -206,7 +204,7 @@ export default function AwardsPage() {
     try {
       await downloadAwardPdf(preview.docs, preview.filename);
     } catch {
-      notify.error('Не удалось скачать PDF. Попробуйте ещё раз.');
+      notify.error("Не удалось скачать PDF. Попробуйте ещё раз.");
     } finally {
       setDownloading(false);
     }
@@ -357,13 +355,11 @@ export default function AwardsPage() {
                                   variant="outline"
                                   size="icon"
                                   className="h-8 w-8"
-                                  disabled={
-                                    !certificate || printing === rowKey
-                                  }
+                                  disabled={!certificate || printing === rowKey}
                                   aria-label={
                                     isPhone
-                                      ? 'Скачать грамоту'
-                                      : 'Печатать грамоту'
+                                      ? "Скачать грамоту"
+                                      : "Печатать грамоту"
                                   }
                                   onClick={() => {
                                     if (!certificate) return;
@@ -401,8 +397,7 @@ export default function AwardsPage() {
                             {category.ranking.map((row) => {
                               const certificate = category.documents.find(
                                 (d) =>
-                                  d.id ===
-                                  `${row.participant.id}-certificate`,
+                                  d.id === `${row.participant.id}-certificate`,
                               );
                               const rowKey = `${category.bracket.id}-${row.participant.id}`;
                               return (
@@ -417,7 +412,7 @@ export default function AwardsPage() {
                                     {athleteDisplayName(row.participant)}
                                   </TableCell>
                                   <TableCell className="text-gray-600 dark:text-gray-400">
-                                    {row.participant.organization || '—'}
+                                    {row.participant.organization || "—"}
                                   </TableCell>
                                   <TableCell className="text-right">
                                     <div className="inline-flex items-center justify-end gap-1">
@@ -501,7 +496,7 @@ export default function AwardsPage() {
           if (!open) setPreview(null);
         }}
         pinEnd
-        title={preview?.title ?? 'Грамота'}
+        title={preview?.title ?? "Грамота"}
         contentClassName="!flex h-[min(94dvh,56rem)] max-h-[min(94dvh,56rem)] w-[min(calc(100%-1rem),52rem)] max-w-[52rem] !flex-col gap-2 overflow-hidden p-3 sm:p-4"
         headerClassName="shrink-0 pr-8"
         footer={
@@ -521,13 +516,13 @@ export default function AwardsPage() {
               <Button
                 type="button"
                 className={MODAL_CONFIRM_CLASS}
-                disabled={!preview?.docs.length || printing === 'preview'}
+                disabled={!preview?.docs.length || printing === "preview"}
                 onClick={() => {
-                  if (preview) void printDocs('preview', preview.docs);
+                  if (preview) void printDocs("preview", preview.docs);
                 }}
               >
                 <Printer className="h-4 w-4" />
-                {printing === 'preview' ? 'Печать…' : 'Печатать'}
+                {printing === "preview" ? "Печать…" : "Печатать"}
               </Button>
             ) : null}
             <Button
@@ -537,7 +532,7 @@ export default function AwardsPage() {
               onClick={() => void savePreviewPdf()}
             >
               <Download className="h-4 w-4" />
-              {downloading ? 'Скачивание…' : 'Скачать PDF'}
+              {downloading ? "Скачивание…" : "Скачать PDF"}
             </Button>
           </>
         }
@@ -546,13 +541,13 @@ export default function AwardsPage() {
           <div className="relative min-h-0 flex-1 overflow-hidden">
             <div
               className="absolute inset-0 overflow-auto"
-              style={{ containerType: 'size' }}
+              style={{ containerType: "size" }}
             >
               <div
                 className={
                   preview.docs.length === 1
-                    ? 'flex h-full min-h-0 w-full items-center justify-center p-1'
-                    : 'flex w-full flex-col items-center gap-4 p-1'
+                    ? "flex h-full min-h-0 w-full items-center justify-center p-1"
+                    : "flex w-full flex-col items-center gap-4 p-1"
                 }
               >
                 {preview.docs.map((doc) => (

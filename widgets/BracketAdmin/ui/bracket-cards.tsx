@@ -42,9 +42,8 @@ export function BracketSummaryCard({
     >
       <div className="flex items-center gap-3 px-3 py-3">
         <span className="min-w-0 flex-1">
-          {/* Название и победитель — каждый на своей строке: раньше делили
-              одну строку пополам и обрезались оба («Adult...», «Иванов...»)
-              на узких экранах. */}
+          {/* Название и победитель — каждый на своей строке, чтобы на узких
+              экранах обрезался только длинный текст своей строки. */}
           <span className="block truncate text-sm font-semibold leading-snug">
             {category?.shortLabel ?? category?.label ?? "Турнирная сетка"}
           </span>
@@ -137,8 +136,8 @@ export function BracketListCard({
             title={collapsed ? "Развернуть сетку" : "Свернуть сетку"}
             className="-m-1.5 flex min-w-0 flex-1 items-baseline gap-2 rounded-md p-1.5 text-left transition-colors hover:bg-muted/60"
           >
-            {/* Явная иконка-шеврон вместо ASCII ▸/▾: раньше сворачиваемость
-                заголовка была почти незаметна на десктопе. */}
+            {/* Явная иконка-шеврон — сворачиваемость заголовка заметнее,
+                чем у ASCII ▸/▾. */}
             <ChevronDown
               className={cn(
                 "h-4 w-4 shrink-0 self-center text-muted-foreground transition-transform",

@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import type { RefObject } from "react";
 
 import { usePinchZoom } from "@/shared/hooks/usePinchZoom";
@@ -33,10 +39,9 @@ type UseBracketViewportArgs = {
  * зум/пан, вписывание, нативный fullscreen, пересчёт при повороте и
  * «не прыгающее» появление.
  *
- * Почему вынесено в один хук: обе модалки используют одну и ту же логику,
- * и раньше она дублировалась — правки в одной не попадали в другую
- * (например, при повороте сетка «исчезала», потому что хук не снимал
- * `invisible` после перемонтирования дерева по key).
+ * Почему вынесено в один хук: обе модалки используют одну и ту же логику
+ * (зум/пан, fit, reveal после перемонтирования дерева по key) — правки
+ * достаточно вносить в одном месте.
  */
 export function useBracketViewport({
   rootRef,
@@ -83,17 +88,20 @@ export function useBracketViewport({
    * композитная операция, layout содержимого не пересчитывается. Холстер
    * задаёт размеры под скролл: w/h = базовые размеры × зум.
    */
-  const applyZoomDom = useCallback((z: number) => {
-    const holder = holderRef.current;
-    const inner = innerRef.current;
-    if (!holder || !inner) return;
-    const w = Number(holder.dataset.baseW ?? 0);
-    const h = Number(holder.dataset.baseH ?? 0);
-    holder.style.width = `${w * z}px`;
-    holder.style.height = `${h * z}px`;
-    inner.style.transform = `scale(${z})`;
-    zoomRef.current = z;
-  }, [holderRef, innerRef]);
+  const applyZoomDom = useCallback(
+    (z: number) => {
+      const holder = holderRef.current;
+      const inner = innerRef.current;
+      if (!holder || !inner) return;
+      const w = Number(holder.dataset.baseW ?? 0);
+      const h = Number(holder.dataset.baseH ?? 0);
+      holder.style.width = `${w * z}px`;
+      holder.style.height = `${h * z}px`;
+      inner.style.transform = `scale(${z})`;
+      zoomRef.current = z;
+    },
+    [holderRef, innerRef],
+  );
 
   /**
    * Показать холстер и разрешить применение зума. Идемпотентно и БЕЗ раннего
@@ -110,7 +118,14 @@ export function useBracketViewport({
     zoomRef.current = z;
   }, []);
 
-  usePinchZoom(viewRef, applyZoomDom, () => zoomRef.current, MIN_ZOOM, MAX_ZOOM, onGestureEnd);
+  usePinchZoom(
+    viewRef,
+    applyZoomDom,
+    () => zoomRef.current,
+    MIN_ZOOM,
+    MAX_ZOOM,
+    onGestureEnd,
+  );
 
   /** Доступная область вьюпорта внутри padding контейнера. */
   const measureViewport = useCallback(() => {
@@ -164,7 +179,16 @@ export function useBracketViewport({
       reveal();
       applyZoom(next);
     },
-    [applyZoom, applyZoomDom, clampZoom, fitMode, innerRef, measureViewport, reveal, syncBaseSize],
+    [
+      applyZoom,
+      applyZoomDom,
+      clampZoom,
+      fitMode,
+      innerRef,
+      measureViewport,
+      reveal,
+      syncBaseSize,
+    ],
   );
 
   const close = useCallback(() => {
@@ -276,7 +300,7 @@ export function useBracketViewport({
   // Поворот/ресайз: пересчитываем масштаб с задержками (вьюпорт меняет
   // размеры ПОСЛЕ анимации поворота). Reveal внутри fit гарантирует, что
   // после перемонтирования дерева (key при смене ориентации) оно снова
-  // станет видимым — раньше оно оставалось скрытым, и сетка «исчезала».
+  // станет видимым.
   useEffect(() => {
     let timers: ReturnType<typeof setTimeout>[] = [];
     const refit = () => fit(fitMode);
@@ -297,5 +321,14 @@ export function useBracketViewport({
     };
   }, [fit, fitMode]);
 
-  return { zoom, zoomRef, clampZoom, applyZoom, applyZoomDom, zoomBy, fit, reveal };
+  return {
+    zoom,
+    zoomRef,
+    clampZoom,
+    applyZoom,
+    applyZoomDom,
+    zoomBy,
+    fit,
+    reveal,
+  };
 }

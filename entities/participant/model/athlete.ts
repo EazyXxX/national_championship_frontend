@@ -1,6 +1,4 @@
-import type {
-  EventRegistrationWithUser as EventRegistration,
-} from "@/entities/event";
+import type { EventRegistrationWithUser as EventRegistration } from "@/entities/event";
 import type { CompetitionRegistrationDto } from "./types";
 
 export type { EventRegistration };
@@ -21,13 +19,19 @@ export function isSamePersonAsCompetitionReg(
   const userDateOfBirth = user.dateOfBirth;
   const participant = compReg.participant;
 
-  if (userEmail && participant.email && participant.email.toLowerCase() === userEmail) {
+  if (
+    userEmail &&
+    participant.email &&
+    participant.email.toLowerCase() === userEmail
+  ) {
     return true;
   }
 
   if (userDateOfBirth) {
     const userDob = new Date(userDateOfBirth).toISOString().split("T")[0];
-    const participantDob = new Date(participant.dateOfBirth).toISOString().split("T")[0];
+    const participantDob = new Date(participant.dateOfBirth)
+      .toISOString()
+      .split("T")[0];
 
     if (
       participant.lastName.toLowerCase() === userLastName.toLowerCase() &&

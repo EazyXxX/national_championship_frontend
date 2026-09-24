@@ -15,11 +15,7 @@ import { useFightsDisplay } from "./use-fights-display";
 
 /** Status filter values. */
 export type StatusFilter =
-  | "ALL"
-  | "SCHEDULED"
-  | "LIVE"
-  | "PAUSED"
-  | "COMPLETED";
+  "ALL" | "SCHEDULED" | "LIVE" | "PAUSED" | "COMPLETED";
 
 /** Status filter chips shown above the table. */
 export const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [

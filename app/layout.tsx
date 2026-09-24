@@ -5,6 +5,7 @@ import { Providers } from "@/app/Providers";
 import { Toaster } from "@/shared/ui/sonner";
 import { ScrollToTop } from "@/shared/ui/scroll-to-top";
 import { MePrefetcher } from "@/features/auth";
+import { CookieConsentBanner } from "@/widgets/LegalConsent";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -50,6 +51,7 @@ export default function RootLayout({
           <MePrefetcher />
           <ScrollToTop />
           {children}
+          <CookieConsentBanner />
           <Toaster />
         </Providers>
       </body>

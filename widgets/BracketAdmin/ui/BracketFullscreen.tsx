@@ -1,18 +1,18 @@
-'use client';
+"use client";
 
-import { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
 
-import { Maximize2, X } from 'lucide-react';
+import { Maximize2, X } from "lucide-react";
 
-import { BracketVisualization } from '@/entities/bracket';
-import type { BracketDto } from '@/entities/bracket';
-import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
-import { Button } from '@/shared/ui/button';
-import { useBracketViewport } from '../model/use-bracket-viewport';
-import { BracketZoomControls } from './BracketZoomControls';
+import { BracketVisualization } from "@/entities/bracket";
+import type { BracketDto } from "@/entities/bracket";
+import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
+import { Button } from "@/shared/ui/button";
+import { useBracketViewport } from "../model/use-bracket-viewport";
+import { BracketZoomControls } from "./BracketZoomControls";
 
 type BracketFullscreenProps = {
-  bracket: Pick<BracketDto, 'id' | 'bracketSize' | 'fights'>;
+  bracket: Pick<BracketDto, "id" | "bracketSize" | "fights">;
   title: string;
   meta?: string;
   highlightQuery?: string;
@@ -38,11 +38,11 @@ export function BracketFullscreen({
   const innerRef = useRef<HTMLDivElement>(null);
 
   // Расширяем до 1024px — включаем планшеты.
-  const isMobile = useMediaQuery('(max-width: 1024px)');
+  const isMobile = useMediaQuery("(max-width: 1024px)");
   // Отдельный, более узкий порог: переход на бой по тапу отключаем только
   // на телефонах — на планшетах и десктопе ссылка должна работать.
-  const isPhone = useMediaQuery('(max-width: 767px)');
-  const isPortrait = useMediaQuery('(orientation: portrait)');
+  const isPhone = useMediaQuery("(max-width: 767px)");
+  const isPortrait = useMediaQuery("(orientation: portrait)");
   // В портрете показываем вертикальную вёрстку сетки (раунды сверху вниз).
   const isVertical = isMobile && isPortrait;
   // Фиксированная ширина горизонтального дерева: карточки боя не меняют
@@ -53,23 +53,24 @@ export function BracketFullscreen({
     () =>
       Math.max(
         Math.max(0, ...bracket.fights.map((f) => f.round)),
-        Math.round(Math.log2(bracket.bracketSize)),
+        Math.ceil(Math.log2(bracket.bracketSize)),
       ),
     [bracket],
   );
   const treeWidth = 232 * totalRounds - 32;
 
   // На мобильных вписываем сетку ЦЕЛИКОМ, на десктопе — по ширине.
-  const fitMode = isMobile ? 'contain' : 'width';
-  const { zoom, zoomRef, applyZoomDom, zoomBy, fit, reveal } = useBracketViewport({
-    rootRef,
-    viewRef,
-    holderRef,
-    innerRef,
-    fitMode,
-    nativeFullscreen: true,
-    onClose,
-  });
+  const fitMode = isMobile ? "contain" : "width";
+  const { zoom, zoomRef, applyZoomDom, zoomBy, fit, reveal } =
+    useBracketViewport({
+      rootRef,
+      viewRef,
+      holderRef,
+      innerRef,
+      fitMode,
+      nativeFullscreen: true,
+      onClose,
+    });
 
   const close = useCallback(() => onClose(), [onClose]);
 
@@ -94,7 +95,7 @@ export function BracketFullscreen({
     const prevPaddingRight = body.style.paddingRight;
     const scrollbarWidth =
       window.innerWidth - document.documentElement.clientWidth;
-    body.style.overflow = 'hidden';
+    body.style.overflow = "hidden";
     if (scrollbarWidth > 0) {
       body.style.paddingRight = `${scrollbarWidth}px`;
     }
@@ -130,13 +131,13 @@ export function BracketFullscreen({
       // translateZ(0) выносит оверлей в отдельный GPU-слой: при повороте
       // браузер перерисовывает его целиком и не показывает остаточный кадр
       // предыдущего экрана из устаревшего композитного буфера.
-      style={{ visibility: 'visible', transform: 'translateZ(0)' }}
+      style={{ visibility: "visible", transform: "translateZ(0)" }}
     >
       {/* Единая компактная шапка в потоке: одна строка, не перекрывает сетку.
             На телефоне — только название + иконка закрытия, мета — от md. */}
       <header
         className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-1.5 md:px-4"
-        style={{ paddingTop: 'max(0.375rem, env(safe-area-inset-top, 0px))' }}
+        style={{ paddingTop: "max(0.375rem, env(safe-area-inset-top, 0px))" }}
       >
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-sm font-semibold leading-tight md:text-base">
@@ -174,7 +175,7 @@ export function BracketFullscreen({
           // Панель зума снизу — резервируем место, чтобы нижний ряд
           // не прятался за ней, плюс safe-area на телефонах.
           paddingBottom: isMobile
-            ? 'calc(4rem + max(0.5rem, env(safe-area-inset-bottom, 0px)))'
+            ? "calc(4rem + max(0.5rem, env(safe-area-inset-bottom, 0px)))"
             : undefined,
         }}
       >
@@ -188,7 +189,7 @@ export function BracketFullscreen({
             иначе первый кадр показывал сетку в 100% и она «прыгала» до
             вписанного масштаба. revealTree снимает класс после fit. */}
         <div
-          key={isVertical ? 'vertical' : 'horizontal'}
+          key={isVertical ? "vertical" : "horizontal"}
           ref={holderRef}
           className="invisible"
         >
@@ -197,7 +198,7 @@ export function BracketFullscreen({
             className="w-max"
             style={{
               width: isVertical ? undefined : treeWidth,
-              transformOrigin: 'top left',
+              transformOrigin: "top left",
             }}
           >
             {treeContent}
@@ -205,8 +206,8 @@ export function BracketFullscreen({
         </div>
       </div>
 
-      {/* Панель масштаба: приближать/отдалять удобно и на десктопе — раньше
-          показывалась только на мобильных, на десктопе зума не было вовсе. */}
+      {/* Панель масштаба: приближать/отдалять удобно и на десктопе, и на
+          мобильных. */}
       <BracketZoomControls
         zoom={zoom}
         onZoomBy={zoomBy}

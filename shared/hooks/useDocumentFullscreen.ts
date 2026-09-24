@@ -27,7 +27,11 @@ function getDocumentSnapshot() {
 
 /** Tracks native Fullscreen API state without waiting for a URL sync. */
 export function useDocumentFullscreen(): boolean {
-  return useSyncExternalStore(subscribeDocument, getDocumentSnapshot, () => false);
+  return useSyncExternalStore(
+    subscribeDocument,
+    getDocumentSnapshot,
+    () => false,
+  );
 }
 
 function subscribeAppLayout(onStoreChange: () => void) {
@@ -58,5 +62,9 @@ function getAppLayoutSnapshot() {
  * for router.replace to clear ?fullscreen=1.
  */
 export function useAppFullscreenLayout(): boolean {
-  return useSyncExternalStore(subscribeAppLayout, getAppLayoutSnapshot, () => false);
+  return useSyncExternalStore(
+    subscribeAppLayout,
+    getAppLayoutSnapshot,
+    () => false,
+  );
 }

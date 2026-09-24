@@ -63,7 +63,11 @@ export function ProgressIndicator({
 
   if (href) {
     return (
-      <Link href={href} className={classes} aria-label="Открыть статистику соревнования">
+      <Link
+        href={href}
+        className={classes}
+        aria-label="Открыть статистику соревнования"
+      >
         {body}
       </Link>
     );

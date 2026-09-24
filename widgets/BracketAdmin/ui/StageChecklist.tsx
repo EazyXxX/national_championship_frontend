@@ -104,9 +104,7 @@ export function StageChecklist({
       if (el) observer.observe(el);
     });
     window.addEventListener("resize", measure);
-    document.fonts?.ready
-      .then(() => measure())
-      .catch(() => {});
+    document.fonts?.ready.then(() => measure()).catch(() => {});
 
     return () => {
       observer.disconnect();
@@ -177,9 +175,13 @@ export function StageChecklist({
             "h-8 w-full shrink-0 gap-1 px-2.5 sm:w-48",
             (isDone || isBlocked) &&
               "border-zinc-300 bg-zinc-100 text-zinc-700 hover:bg-zinc-200 disabled:pointer-events-auto dark:border-zinc-600 dark:bg-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-600",
-            !isDone && !isBlocked && isFinish &&
+            !isDone &&
+              !isBlocked &&
+              isFinish &&
               "bg-[var(--main-red)] text-white hover:bg-[var(--secondary-red)]",
-            !isDone && !isBlocked && !isFinish &&
+            !isDone &&
+              !isBlocked &&
+              !isFinish &&
               "bg-[var(--main-blue)] text-white hover:bg-[var(--secondary-blue)]",
           );
           return (
@@ -239,10 +241,7 @@ export function StageChecklist({
                   {hasMissing ? (
                     <ul className="space-y-1 pb-1 text-xs text-amber-700 dark:text-amber-300">
                       {stage.missing.map((reason) => (
-                        <li
-                          key={reason}
-                          className="flex items-start gap-1.5"
-                        >
+                        <li key={reason} className="flex items-start gap-1.5">
                           <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                           <span className="whitespace-pre-line">{reason}</span>
                         </li>
@@ -265,9 +264,7 @@ export function StageChecklist({
                           type="button"
                           disabled={ctaDisabled}
                           onClick={
-                            ctaDisabled
-                              ? undefined
-                              : () => onCtaClick?.(stage)
+                            ctaDisabled ? undefined : () => onCtaClick?.(stage)
                           }
                           size="sm"
                           className={ctaButtonClasses}
@@ -320,8 +317,7 @@ export function CancelledEventNotice() {
       <div>
         <p className="font-semibold">Соревнование отменено</p>
         <p className="text-sm text-muted-foreground">
-          Управление этапами недоступно. Действия с событием — на его
-          странице.
+          Управление этапами недоступно. Действия с событием — на его странице.
         </p>
       </div>
     </div>

@@ -16,7 +16,7 @@ const linkStyles = cva(
     defaultVariants: {
       variant: "default",
     },
-  }
+  },
 );
 
 type LinkProps = ComponentPropsWithoutRef<"a"> &
@@ -35,7 +35,7 @@ const UnderlinedLink = forwardRef<HTMLAnchorElement, LinkProps>(
         </a>
       </Button>
     );
-  }
+  },
 );
 
 UnderlinedLink.displayName = "UnderlinedLink";

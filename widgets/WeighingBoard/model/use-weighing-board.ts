@@ -35,15 +35,16 @@ import {
   type AthleteFormData,
   type AthleteFormErrors,
 } from "./athlete";
-import { filterPendingRegistrations, filterWeighedRegistrations } from "./filter";
+import {
+  filterPendingRegistrations,
+  filterWeighedRegistrations,
+} from "./filter";
 import { useIdDocStatus } from "./use-id-doc-status";
 import { useInfiniteList } from "./use-infinite-list";
 
 /** Источник открытия мобильного шита взвешивания. */
 type CreateSheetState =
-  | { mode: "manual" }
-  | { mode: "pending"; pendingId: string }
-  | null;
+  { mode: "manual" } | { mode: "pending"; pendingId: string } | null;
 
 /**
  * Корневой хук экрана взвешивания: инкапсулирует всё состояние
@@ -106,20 +107,31 @@ export function useWeighingBoard() {
 
   // ---- Форма создания -----------------------------------------------------
   const [formData, setFormData] = useState<AthleteFormData>(emptyAthleteForm);
-  const [validationErrors, setValidationErrors] = useState<AthleteFormErrors>({});
-  const [foundCategory, setFoundCategory] = useState<WeightCategory | null>(null);
+  const [validationErrors, setValidationErrors] = useState<AthleteFormErrors>(
+    {},
+  );
+  const [foundCategory, setFoundCategory] = useState<WeightCategory | null>(
+    null,
+  );
   const [createSheet, setCreateSheet] = useState<CreateSheetState>(null);
 
   // ---- Форма редактирования ----------------------------------------------
-  const [editingRegistration, setEditingRegistration] = useState<CompetitionRegistration | null>(null);
-  const [editFormData, setEditFormData] = useState<AthleteFormData>(emptyAthleteForm);
+  const [editingRegistration, setEditingRegistration] =
+    useState<CompetitionRegistration | null>(null);
+  const [editFormData, setEditFormData] =
+    useState<AthleteFormData>(emptyAthleteForm);
   const [editErrors, setEditErrors] = useState<AthleteFormErrors>({});
-  const [editFoundCategory, setEditFoundCategory] = useState<WeightCategory | null>(null);
-  const [editInitialSnapshot, setEditInitialSnapshot] = useState<string | null>(null);
+  const [editFoundCategory, setEditFoundCategory] =
+    useState<WeightCategory | null>(null);
+  const [editInitialSnapshot, setEditInitialSnapshot] = useState<string | null>(
+    null,
+  );
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   // ---- Служебные состояния ------------------------------------------------
-  const [blockedByDoc, setBlockedByDoc] = useState<EventRegistration | null>(null);
+  const [blockedByDoc, setBlockedByDoc] = useState<EventRegistration | null>(
+    null,
+  );
   const [isConfirmWeighingOpen, setIsConfirmWeighingOpen] = useState(false);
   const [isRevokeWeighingOpen, setIsRevokeWeighingOpen] = useState(false);
   const [pending, setPending] = useState({
@@ -138,7 +150,8 @@ export function useWeighingBoard() {
 
   // ---- Поиск и постраничная подгрузка списков -----------------------------
   const [searchQuery, setSearchQuery] = useState("");
-  const [allRegistrationsSearchQuery, setAllRegistrationsSearchQuery] = useState("");
+  const [allRegistrationsSearchQuery, setAllRegistrationsSearchQuery] =
+    useState("");
 
   const filteredRegistrations = useMemo(
     () => filterWeighedRegistrations(registrations ?? [], searchQuery),
@@ -155,7 +168,11 @@ export function useWeighingBoard() {
     [eventRegistrations, registrations, allRegistrationsSearchQuery],
   );
 
-  const weighedList = useInfiniteList(filteredRegistrations.length, 10, searchQuery);
+  const weighedList = useInfiniteList(
+    filteredRegistrations.length,
+    10,
+    searchQuery,
+  );
   const pendingList = useInfiniteList(
     filteredAllRegistrations.length,
     10,
@@ -233,7 +250,9 @@ export function useWeighingBoard() {
       });
       onSuccess(category);
       notify.success(
-        category ? "Весовая категория найдена" : "Подходящая весовая категория не найдена",
+        category
+          ? "Весовая категория найдена"
+          : "Подходящая весовая категория не найдена",
       );
     } catch (error: unknown) {
       notifyApiError(error, "Не удалось найти весовую категорию");
@@ -435,7 +454,8 @@ export function useWeighingBoard() {
   // ---- Редактирование ------------------------------------------------------
   const isEditDirty =
     editInitialSnapshot !== null &&
-    serializeAthleteForm(editFormData, editFoundCategory?.id ?? null) !== editInitialSnapshot;
+    serializeAthleteForm(editFormData, editFoundCategory?.id ?? null) !==
+      editInitialSnapshot;
 
   /**
    * Изменились ли входные данные поиска категории (вес, дисциплина или что-то,
@@ -444,13 +464,15 @@ export function useWeighingBoard() {
    */
   const isEditCategoryInputDirty =
     editInitialSnapshot !== null &&
-    (
-      editFormData.weight !== editingRegistration?.participant.weight?.toString() ||
-      editFormData.disciplineName !== formDisciplineName(editingRegistration.weightCategory.discipline.name) ||
+    (editFormData.weight !==
+      editingRegistration?.participant.weight?.toString() ||
+      editFormData.disciplineName !==
+        formDisciplineName(
+          editingRegistration.weightCategory.discipline.name,
+        ) ||
       editFormData.gender !== editingRegistration.participant.gender ||
       editFormData.dateOfBirth?.toISOString() !==
-        new Date(editingRegistration.participant.dateOfBirth).toISOString()
-    );
+        new Date(editingRegistration.participant.dateOfBirth).toISOString());
 
   const handleEdit = (registration: CompetitionRegistration) => {
     if (setupLocked || weighingConfirmed) {
@@ -468,11 +490,15 @@ export function useWeighingBoard() {
       gender: participant.gender,
       weight: participant.weight.toString(),
       organization: participant.organization || "",
-      disciplineName: formDisciplineName(registration.weightCategory.discipline.name),
+      disciplineName: formDisciplineName(
+        registration.weightCategory.discipline.name,
+      ),
     };
     setEditFormData(initialForm);
     setEditFoundCategory(registration.weightCategory);
-    setEditInitialSnapshot(serializeAthleteForm(initialForm, registration.weightCategory.id));
+    setEditInitialSnapshot(
+      serializeAthleteForm(initialForm, registration.weightCategory.id),
+    );
     setEditErrors({});
   };
 
@@ -594,7 +620,8 @@ export function useWeighingBoard() {
 
   const isQuickEditWeightDirty = quickEditRegistration
     ? quickEditWeight !== quickEditRegistration.participant.weight.toString() ||
-      quickEditDisciplineName !== formDisciplineName(quickEditRegistration.weightCategory.discipline.name)
+      quickEditDisciplineName !==
+        formDisciplineName(quickEditRegistration.weightCategory.discipline.name)
     : false;
 
   const handleQuickFindCategory = async () => {
@@ -613,7 +640,9 @@ export function useWeighingBoard() {
     setPendingFlag("quickFind", true);
     try {
       const category = await findWeightCategory({
-        age: calculateAge(new Date(quickEditRegistration.participant.dateOfBirth)),
+        age: calculateAge(
+          new Date(quickEditRegistration.participant.dateOfBirth),
+        ),
         weight,
         gender: quickEditRegistration.participant.gender,
         disciplineName: quickEditDisciplineName,
@@ -675,7 +704,10 @@ export function useWeighingBoard() {
     try {
       const stored = localStorage.getItem(storageKey);
       if (stored) {
-        const parsed = JSON.parse(stored) as { gender?: string; disciplineName?: string };
+        const parsed = JSON.parse(stored) as {
+          gender?: string;
+          disciplineName?: string;
+        };
         setFormData((prev) => ({
           ...prev,
           gender: parsed.gender || "",
@@ -692,7 +724,10 @@ export function useWeighingBoard() {
     const storageKey = `weighing_form_${eventId}`;
     localStorage.setItem(
       storageKey,
-      JSON.stringify({ gender: formData.gender, disciplineName: formData.disciplineName }),
+      JSON.stringify({
+        gender: formData.gender,
+        disciplineName: formData.disciplineName,
+      }),
     );
   }, [formData.gender, formData.disciplineName, eventId]);
 
@@ -818,10 +853,7 @@ export function useWeighingBoard() {
     fillFormFromRegistration,
     error: registrationsError ?? eventRegistrationsError ?? null,
     refetch: async () => {
-      await Promise.all([
-        registrationsRefetch(),
-        eventRegistrationsRefetch(),
-      ]);
+      await Promise.all([registrationsRefetch(), eventRegistrationsRefetch()]);
     },
     // мобильный шит взвешивания
     isCompact,

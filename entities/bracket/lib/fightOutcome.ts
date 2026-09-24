@@ -7,8 +7,6 @@ type FightOutcomeSource = Pick<
   FightDto,
   | "status"
   | "isBye"
-  | "participant1"
-  | "participant2"
   | "participant1Score"
   | "participant2Score"
   | "participant1Submission"
@@ -28,7 +26,7 @@ export type FightOutcomeDetails = {
 };
 
 function isByeFight(fight: FightOutcomeSource): boolean {
-  return Boolean(fight.isBye && (!fight.participant1 || !fight.participant2));
+  return Boolean(fight.isBye);
 }
 
 /** Structured outcome for completed fights; null if not finished / N/A. */
@@ -62,9 +60,7 @@ export function getFightOutcomeDetails(
 }
 
 /** Compact one-line label for tables and mat lists. */
-export function getFightOutcomeLabel(
-  fight: FightOutcomeSource,
-): string | null {
+export function getFightOutcomeLabel(fight: FightOutcomeSource): string | null {
   const details = getFightOutcomeDetails(fight);
   if (!details) return null;
   if (details.reason) return `${details.method} · ${details.reason}`;

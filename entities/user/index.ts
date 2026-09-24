@@ -1,4 +1,10 @@
-export { signIn, signUp, verifyEmail, resendVerification, getMe } from "./api/auth";
+export {
+  signIn,
+  signUp,
+  verifyEmail,
+  resendVerification,
+  getMe,
+} from "./api/auth";
 export type { SignUpInput, UserProfile } from "./api/auth";
 export {
   getPublicProfile,
@@ -7,6 +13,8 @@ export {
   removeAvatar,
   uploadIdDoc,
   removeIdDoc,
+  getIdDocStatus,
+  fetchIdDocBlob,
 } from "./api/profile";
 export type { PublicUserProfile, UpdateProfileInput } from "./api/profile";
 export {

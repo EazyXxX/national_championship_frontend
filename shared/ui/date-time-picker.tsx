@@ -1,57 +1,53 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { format, startOfDay, startOfMonth } from "date-fns"
-import { ru } from "date-fns/locale"
-import { Calendar as CalendarIcon } from "lucide-react"
+import * as React from "react";
+import { format, startOfDay, startOfMonth } from "date-fns";
+import { ru } from "date-fns/locale";
+import { Calendar as CalendarIcon } from "lucide-react";
 
-import { useMediaQuery } from "@/shared/hooks/useMediaQuery"
-import { cn } from "@/shared/lib/utils"
-import { Button } from "@/shared/ui/button"
-import { Calendar } from "@/shared/ui/calendar"
-import { Label } from "@/shared/ui/label"
-import { Modal } from "@/shared/ui/modal"
+import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
+import { cn } from "@/shared/lib/utils";
+import { Button } from "@/shared/ui/button";
+import { Calendar } from "@/shared/ui/calendar";
+import { Label } from "@/shared/ui/label";
+import { Modal } from "@/shared/ui/modal";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/shared/ui/select"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/shared/ui/popover"
+} from "@/shared/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 
 interface DateTimePickerProps {
-  date?: Date
-  onSelect?: (date: Date | undefined) => void
-  placeholder?: string
-  className?: string
-  disabled?: boolean
-  error?: boolean
-  minDate?: Date
+  date?: Date;
+  onSelect?: (date: Date | undefined) => void;
+  placeholder?: string;
+  className?: string;
+  disabled?: boolean;
+  error?: boolean;
+  minDate?: Date;
 }
 
 function padTime(date: Date): string {
-  const hours = date.getHours().toString().padStart(2, "0")
-  const minutes = date.getMinutes().toString().padStart(2, "0")
-  return `${hours}:${minutes}`
+  const hours = date.getHours().toString().padStart(2, "0");
+  const minutes = date.getMinutes().toString().padStart(2, "0");
+  return `${hours}:${minutes}`;
 }
 
 const HOURS = Array.from({ length: 24 }, (_, hour) =>
   hour.toString().padStart(2, "0"),
-)
-const MINUTE_STEP = 5
+);
+const MINUTE_STEP = 5;
 const MINUTES = Array.from({ length: 60 / MINUTE_STEP }, (_, index) =>
   (index * MINUTE_STEP).toString().padStart(2, "0"),
-)
-const DEFAULT_TIME = "12:00"
+);
+const DEFAULT_TIME = "12:00";
 
 function minuteOptions(current: string): string[] {
-  if (!current || MINUTES.includes(current)) return MINUTES
-  return [...MINUTES, current].sort()
+  if (!current || MINUTES.includes(current)) return MINUTES;
+  return [...MINUTES, current].sort();
 }
 
 function TimeSelect({
@@ -62,19 +58,21 @@ function TimeSelect({
   hideLabel = false,
   onChange,
 }: {
-  label: string
-  value: string
-  options: string[]
-  disabled?: boolean
-  hideLabel?: boolean
-  onChange: (next: string) => void
+  label: string;
+  value: string;
+  options: string[];
+  disabled?: boolean;
+  hideLabel?: boolean;
+  onChange: (next: string) => void;
 }) {
-  const [listOpen, setListOpen] = React.useState(false)
+  const [listOpen, setListOpen] = React.useState(false);
 
   return (
     <div className="min-w-0">
       {!hideLabel && (
-        <p className="mb-1 text-xs font-medium text-muted-foreground">{label}</p>
+        <p className="mb-1 text-xs font-medium text-muted-foreground">
+          {label}
+        </p>
       )}
       <Select
         value={value || undefined}
@@ -103,18 +101,18 @@ function TimeSelect({
         </SelectContent>
       </Select>
     </div>
-  )
+  );
 }
 
 function combineDateAndTime(day: Date, time: string): Date {
-  const next = new Date(day)
+  const next = new Date(day);
   if (time) {
-    const [hours, minutes] = time.split(":").map(Number)
-    next.setHours(hours || 0, minutes || 0, 0, 0)
+    const [hours, minutes] = time.split(":").map(Number);
+    next.setHours(hours || 0, minutes || 0, 0, 0);
   } else {
-    next.setHours(0, 0, 0, 0)
+    next.setHours(0, 0, 0, 0);
   }
-  return next
+  return next;
 }
 
 export function DateTimePicker({
@@ -126,99 +124,101 @@ export function DateTimePicker({
   error = false,
   minDate,
 }: DateTimePickerProps) {
-  const isWide = useMediaQuery("(min-width: 768px)")
-  const [open, setOpen] = React.useState(false)
-  const [tempDay, setTempDay] = React.useState<Date | undefined>(date)
-  const [tempTime, setTempTime] = React.useState(date ? padTime(date) : "")
-  const [pendingTime, setPendingTime] = React.useState("")
+  const isWide = useMediaQuery("(min-width: 768px)");
+  const [open, setOpen] = React.useState(false);
+  const [tempDay, setTempDay] = React.useState<Date | undefined>(date);
+  const [tempTime, setTempTime] = React.useState(date ? padTime(date) : "");
+  const [pendingTime, setPendingTime] = React.useState("");
   const [visibleMonth, setVisibleMonth] = React.useState<Date>(
     date ?? minDate ?? new Date(),
-  )
-  const wasOpenRef = React.useRef(false)
+  );
+  const wasOpenRef = React.useRef(false);
 
-  const minDateRef = React.useRef(minDate)
+  const minDateRef = React.useRef(minDate);
   React.useEffect(() => {
-    minDateRef.current = minDate
-  }, [minDate])
+    minDateRef.current = minDate;
+  }, [minDate]);
 
-  const dateRef = React.useRef(date)
+  const dateRef = React.useRef(date);
   React.useEffect(() => {
-    dateRef.current = date
-  }, [date])
+    dateRef.current = date;
+  }, [date]);
 
-  const pendingTimeRef = React.useRef(pendingTime)
+  const pendingTimeRef = React.useRef(pendingTime);
   React.useEffect(() => {
-    pendingTimeRef.current = pendingTime
-  }, [pendingTime])
+    pendingTimeRef.current = pendingTime;
+  }, [pendingTime]);
 
-  const timeValue = date ? padTime(date) : pendingTime
-  const sheetTime = tempTime || timeValue
-  const [formHour = "", formMinute = ""] = timeValue.split(":")
-  const [sheetHour = "", sheetMinute = ""] = sheetTime.split(":")
+  const timeValue = date ? padTime(date) : pendingTime;
+  const sheetTime = tempTime || timeValue;
+  const [formHour = "", formMinute = ""] = timeValue.split(":");
+  const [sheetHour = "", sheetMinute = ""] = sheetTime.split(":");
 
   const commit = (day: Date | undefined, time: string) => {
     if (!day) {
-      onSelect?.(undefined)
-      return
+      onSelect?.(undefined);
+      return;
     }
-    onSelect?.(combineDateAndTime(day, time || DEFAULT_TIME))
-  }
+    onSelect?.(combineDateAndTime(day, time || DEFAULT_TIME));
+  };
 
   // Reset the sheet state only on the closed → open transition. Re-running
   // this while open (e.g. because of an unrelated parent re-render) would
   // discard the user's in-progress day/time selection.
   React.useEffect(() => {
-    if (wasOpenRef.current === open) return
-    wasOpenRef.current = open
+    if (wasOpenRef.current === open) return;
+    wasOpenRef.current = open;
     if (!open) {
-      setTempDay(dateRef.current)
-      return
+      setTempDay(dateRef.current);
+      return;
     }
-    setTempDay(dateRef.current)
-    setTempTime(dateRef.current ? padTime(dateRef.current) : pendingTimeRef.current)
-    setVisibleMonth(dateRef.current ?? minDateRef.current ?? new Date())
-  }, [open])
+    setTempDay(dateRef.current);
+    setTempTime(
+      dateRef.current ? padTime(dateRef.current) : pendingTimeRef.current,
+    );
+    setVisibleMonth(dateRef.current ?? minDateRef.current ?? new Date());
+  }, [open]);
 
   const handleDaySelect = (newDate: Date | undefined) => {
     if (!newDate) {
-      setTempDay(undefined)
-      return
+      setTempDay(undefined);
+      return;
     }
-    if (minDate && startOfDay(newDate) < startOfDay(minDate)) return
-    setTempDay(newDate)
+    if (minDate && startOfDay(newDate) < startOfDay(minDate)) return;
+    setTempDay(newDate);
     // Follow the picked day so clicking a day from an adjacent month
     // (visible because of the 6-week grid) moves the calendar there.
-    setVisibleMonth(newDate)
+    setVisibleMonth(newDate);
     if (isWide) {
-      commit(newDate, timeValue || DEFAULT_TIME)
-      setOpen(false)
-      return
+      commit(newDate, timeValue || DEFAULT_TIME);
+      setOpen(false);
+      return;
     }
     if (!tempTime && !timeValue) {
-      setTempTime(DEFAULT_TIME)
+      setTempTime(DEFAULT_TIME);
     }
-  }
+  };
 
   const handleTimeChange = (time: string) => {
-    setPendingTime(time)
-    if (date) commit(date, time)
-  }
+    setPendingTime(time);
+    if (date) commit(date, time);
+  };
 
   const handleApply = () => {
-    if (!tempDay) return
-    commit(tempDay, tempTime || timeValue || DEFAULT_TIME)
-    setOpen(false)
-  }
+    if (!tempDay) return;
+    commit(tempDay, tempTime || timeValue || DEFAULT_TIME);
+    setOpen(false);
+  };
 
   const handleCancel = () => {
-    setTempDay(dateRef.current)
-    setOpen(false)
-  }
+    setTempDay(dateRef.current);
+    setOpen(false);
+  };
 
   const handleOpenChange = (next: boolean) => {
-    setOpen(next)
-    if (!next) setTempDay(dateRef.current)
-  }
+    setOpen(next);
+    if (!next) setTempDay(dateRef.current);
+  };
 
   const calendar = (
     <Calendar
@@ -234,7 +234,7 @@ export function DateTimePicker({
       startMonth={minDate ? startOfMonth(minDate) : undefined}
       className={cn("bg-transparent", !isWide && "h-full min-h-0")}
     />
-  )
+  );
 
   const dateTrigger = (
     <Button
@@ -255,11 +255,9 @@ export function DateTimePicker({
       <CalendarIcon className="mr-2 h-4 w-4 shrink-0" />
       {date ? (
         <span className="truncate">
-          {format(
-            date,
-            isWide ? "d MMMM yyyy" : "d MMMM yyyy, HH:mm",
-            { locale: ru },
-          )}
+          {format(date, isWide ? "d MMMM yyyy" : "d MMMM yyyy, HH:mm", {
+            locale: ru,
+          })}
         </span>
       ) : (
         <span className="truncate">
@@ -267,7 +265,7 @@ export function DateTimePicker({
         </span>
       )}
     </Button>
-  )
+  );
 
   const renderTimeFields = (
     hour: string,
@@ -293,13 +291,11 @@ export function DateTimePicker({
           options={minuteOptions(minute)}
           disabled={disabled || locked}
           hideLabel={!withHeading}
-          onChange={(nextMinute) =>
-            onChange(`${hour || "12"}:${nextMinute}`)
-          }
+          onChange={(nextMinute) => onChange(`${hour || "12"}:${nextMinute}`)}
         />
       </div>
     </div>
-  )
+  );
 
   return (
     <div className="grid min-w-0 gap-1.5">
@@ -346,7 +342,12 @@ export function DateTimePicker({
             onOpenAutoFocus={(event) => event.preventDefault()}
             footer={
               <div className="flex w-full flex-col gap-2 max-sm:gap-1.5">
-                {renderTimeFields(sheetHour, sheetMinute, setTempTime, !tempDay)}
+                {renderTimeFields(
+                  sheetHour,
+                  sheetMinute,
+                  setTempTime,
+                  !tempDay,
+                )}
                 {/* Fixed-height hint slot: reserves space so the sheet keeps
                     the same size whether or not the hint is shown. */}
                 <p
@@ -385,5 +386,5 @@ export function DateTimePicker({
         </>
       )}
     </div>
-  )
+  );
 }

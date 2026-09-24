@@ -5,7 +5,10 @@ type DateFormatOptions = {
   day?: "numeric" | "2-digit";
 };
 
-export const formatDate = (dateString: string, options: DateFormatOptions = {}) => {
+export const formatDate = (
+  dateString: string,
+  options: DateFormatOptions = {},
+) => {
   const date = new Date(dateString);
 
   if (isNaN(date.getTime())) {
@@ -13,22 +16,25 @@ export const formatDate = (dateString: string, options: DateFormatOptions = {}) 
   }
 
   const defaultOptions: DateFormatOptions = {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric'
+    year: "numeric",
+    month: "long",
+    day: "numeric",
   };
 
   const formatOptions = { ...defaultOptions, ...options };
 
-  return new Intl.DateTimeFormat('ru-RU', formatOptions).format(date);
+  return new Intl.DateTimeFormat("ru-RU", formatOptions).format(date);
 };
 
 export const formatDateTimeRu = (dateString: string) => {
   const date = new Date(dateString);
   if (isNaN(date.getTime())) {
-    return { date: dateString, time: '' };
+    return { date: dateString, time: "" };
   }
-  const datePart = date.toLocaleDateString('ru-RU');
-  const timePart = date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  const datePart = date.toLocaleDateString("ru-RU");
+  const timePart = date.toLocaleTimeString("ru-RU", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
   return { date: datePart, time: timePart };
 };

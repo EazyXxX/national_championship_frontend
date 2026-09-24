@@ -48,8 +48,8 @@ export const ArchiveEventModal = ({
       description={
         <>
           Событие «
-          <span className="font-medium text-foreground">{eventName}</span>» будет
-          скрыто из каталога. История, сетки и награды сохранятся.
+          <span className="font-medium text-foreground">{eventName}</span>»
+          будет скрыто из каталога. История, сетки и награды сохранятся.
         </>
       }
       confirmLabel="Архивировать"

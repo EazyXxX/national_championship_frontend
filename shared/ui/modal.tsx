@@ -145,7 +145,9 @@ export const Modal = ({
   const sheetUntilLg = sheetUntil === "lg";
   const resolvedSheetHeight =
     sheetHeightClassName ??
-    (sheetUntilLg ? MODAL_SHEET_UNTIL_LG_HEIGHT_CLASS : MODAL_SHEET_HEIGHT_CLASS);
+    (sheetUntilLg
+      ? MODAL_SHEET_UNTIL_LG_HEIGHT_CLASS
+      : MODAL_SHEET_HEIGHT_CLASS);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange} defaultOpen={defaultOpen}>
@@ -180,24 +182,30 @@ export const Modal = ({
               headerClassName,
             )}
           >
-            <DialogTitle className="text-xl tracking-tight">{title}</DialogTitle>
-            {description && <DialogDescription>{description}</DialogDescription>}
+            <DialogTitle className="text-xl tracking-tight">
+              {title}
+            </DialogTitle>
+            {description && (
+              <DialogDescription>{description}</DialogDescription>
+            )}
           </DialogHeader>
           {hasBody && (
-             <div
-               data-sheet-scroll={!pinEnd ? "" : undefined}
-               className={cn(
-                 pinEnd
-                   ? "flex min-h-0 flex-1 flex-col overflow-hidden"
-                   : cn("min-h-0 flex-1", BODY_SCROLL_CLASS),
-                 bodyClassName,
-               )}
-             >
+            <div
+              data-sheet-scroll={!pinEnd ? "" : undefined}
+              className={cn(
+                pinEnd
+                  ? "flex min-h-0 flex-1 flex-col overflow-hidden"
+                  : cn("min-h-0 flex-1", BODY_SCROLL_CLASS),
+                bodyClassName,
+              )}
+            >
               <div
                 className={cn(
                   "w-full min-w-0",
-                  pinEnd ? "flex h-full min-h-0 flex-col overflow-hidden" : "px-5",
-                  bodyClassName,
+                  pinEnd
+                    ? "flex h-full min-h-0 flex-col overflow-hidden"
+                    : "px-5",
+                  bodyInnerClassName,
                 )}
               >
                 {children}

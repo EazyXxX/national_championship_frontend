@@ -5,7 +5,10 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { IdDocumentUploader, useMe } from "@/entities/user";
 import { Loader } from "@/shared/ui/loader";
-import { NoticeBanner, noticeBannerLinkClassName } from "@/shared/ui/notice-banner";
+import {
+  NoticeBanner,
+  noticeBannerLinkClassName,
+} from "@/shared/ui/notice-banner";
 import { BoardError } from "@/shared/ui/board-error";
 import { ConfirmModal } from "@/shared/ui/confirm-modal";
 import {
@@ -80,9 +83,7 @@ export default function Account() {
   return (
     <main>
       <div className="w-full space-y-6 sm:space-y-8">
-        {me.emailVerified === false && (
-          <VerifyEmailNotice email={email} />
-        )}
+        {me.emailVerified === false && <VerifyEmailNotice email={email} />}
         {me.emailVerified && (profileIncomplete || returnTo) && (
           <NoticeBanner
             variant="recommended"
@@ -121,6 +122,7 @@ export default function Account() {
         <MyRegistrations userId={me.id} />
         <IdDocumentUploader
           currentUrl={idDoc}
+          userId={me.id}
           disabled={me.emailVerified === false}
           onUpdated={() => {
             void refetch();

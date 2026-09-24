@@ -54,11 +54,15 @@ export function useJudgeEventAccess(eventId: string) {
     [myMats.data],
   );
 
-  const eventsReady = !isJudgeOnly || (!myEvents.loading && myEvents.data != null);
+  const eventsReady =
+    !isJudgeOnly || (!myEvents.loading && myEvents.data != null);
   const matsReady =
-    !isJudgeOnly || !assignedToEvent || (!myMats.loading && myMats.data != null);
+    !isJudgeOnly ||
+    !assignedToEvent ||
+    (!myMats.loading && myMats.data != null);
 
-  const loading = meLoading || (Boolean(eventId) && isJudgeOnly && !eventsReady);
+  const loading =
+    meLoading || (Boolean(eventId) && isJudgeOnly && !eventsReady);
 
   const canAccessEvent = Boolean(
     isAuth && (isAdmin || (isJudgeOnly && assignedToEvent)),
@@ -80,7 +84,8 @@ export function useJudgeEventAccess(eventId: string) {
     isJudge,
     isJudgeOnly,
     loading,
-    fightAccessLoading: loading || (isJudgeOnly && assignedToEvent && !matsReady),
+    fightAccessLoading:
+      loading || (isJudgeOnly && assignedToEvent && !matsReady),
     assignedToEvent,
     canAccessEvent,
     myMatIds,

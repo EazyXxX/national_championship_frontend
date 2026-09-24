@@ -1,17 +1,21 @@
 import { useEffect, useState } from "react";
 import type { EventRegistrationWithUser as EventRegistration } from "@/entities/event";
-import { getPublicProfile } from "@/entities/user";
+import { getIdDocStatus } from "@/entities/user";
 
 /**
  * Загружает признак наличия документа, удостоверяющего личность,
  * для каждого участника из списка регистраций на событие.
  *
  * Без документа спортсмен к взвешиванию не допускается, поэтому
- * признак проверяется лениво и единожды на пользователя.
+ * признак проверяется лениво и единожды на пользователя. Сам файл
+ * документа не запрашивается: публичный профиль ссылку больше не отдаёт,
+ * статус выдаёт отдельная ручка `/users/:id/iddoc/status`.
  */
 export function useIdDocStatus(eventRegistrations?: EventRegistration[]) {
   /** userId -> есть ли документ; undefined = ещё не проверялся */
-  const [idDocStatus, setIdDocStatus] = useState<Record<string, boolean | undefined>>({});
+  const [idDocStatus, setIdDocStatus] = useState<
+    Record<string, boolean | undefined>
+  >({});
 
   useEffect(() => {
     if (!eventRegistrations) return;
@@ -25,10 +29,10 @@ export function useIdDocStatus(eventRegistrations?: EventRegistration[]) {
     void Promise.all(
       pending.map(async (registration) => {
         try {
-          const profile = await getPublicProfile(registration.user.id);
-          return [registration.user.id, Boolean(profile.idDoc)] as const;
+          const status = await getIdDocStatus(registration.user.id);
+          return [registration.user.id, status.hasIdDoc] as const;
         } catch {
-          // Не блокируем спортсмена, если профиль не удалось получить.
+          // Не блокируем спортсмена, если статус не удалось получить.
           return [registration.user.id, undefined] as const;
         }
       }),
