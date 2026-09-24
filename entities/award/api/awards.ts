@@ -1,5 +1,6 @@
 import { apiFetch } from "@/shared/api/http";
 import { endpoints } from "@/shared/api/endpoints";
+import { formatDate } from "@/shared/lib/date/formatDate";
 import type { AwardDocumentModel } from "../model/types";
 
 export type UserAwardDto = {
@@ -9,6 +10,7 @@ export type UserAwardDto = {
   organization: string | null;
   eventTitle: string;
   eventDate: string;
+  eventDateAt: string | null;
   eventLocation: string;
   categoryLabel: string;
   disciplineTitle: string;
@@ -23,7 +25,13 @@ function toAwardDocument(dto: UserAwardDto): AwardDocumentModel {
     athleteName: dto.athleteName,
     organization: dto.organization ?? "",
     eventTitle: dto.eventTitle,
-    eventDate: dto.eventDate,
+    // Готовая строка от бэкенда отформатирована в его таймзоне; для показа
+    // пользователю рендерим дату из ISO-значения в таймзоне браузера —
+    // как везде в приложении. Строка остаётся запасной для старых записей.
+    eventDate:
+      dto.eventDateAt && !isNaN(new Date(dto.eventDateAt).getTime())
+        ? formatDate(dto.eventDateAt)
+        : dto.eventDate,
     eventLocation: dto.eventLocation,
     categoryLabel: dto.categoryLabel,
     disciplineTitle: dto.disciplineTitle,
