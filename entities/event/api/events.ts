@@ -58,6 +58,17 @@ export function mapEvent(
 
 async function invalidateEventQueries() {
   await getQueryClient().invalidateQueries({ queryKey: queryKeys.events.all });
+  // ISR-страницы (каталог, детали) перерисовываются на сервере сразу,
+  // а не через 60 с: обложка/название меняются на первой же перезагрузке.
+  // Fire-and-forget: сбой ревалидации не мешает мутации (ISR догонит сам).
+  try {
+    await fetch("/api/revalidate", {
+      method: "POST",
+      headers: { "x-requested-with": "nc-frontend" },
+    });
+  } catch {
+    // игнорируем — см. комментарий выше
+  }
 }
 
 export async function getEvents(options?: {
