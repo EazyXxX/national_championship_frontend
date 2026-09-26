@@ -11,11 +11,7 @@ function uploadsRemotePatterns(): UploadsPattern[] {
   const patterns: UploadsPattern[] = [];
   const seen = new Set<string>();
 
-  const add = (
-    protocol: "http" | "https",
-    hostname: string,
-    port?: string,
-  ) => {
+  const add = (protocol: "http" | "https", hostname: string, port?: string) => {
     const key = `${protocol}://${hostname}:${port ?? ""}`;
     if (!hostname || seen.has(key)) return;
     seen.add(key);
@@ -60,15 +56,23 @@ function apiOrigin(): string | null {
   }
 }
 
+/** Origin хоста картинок (Supabase Storage) для CSP img-src. */
+function imageOriginHost(): string | null {
+  const host = process.env.NEXT_PUBLIC_IMAGE_HOST?.trim();
+  if (!host) return null;
+  return host.startsWith("http") ? host : `https://${host}`;
+}
+
 function contentSecurityPolicy(): string {
   const isDev = process.env.NODE_ENV !== "production";
   const origin = apiOrigin();
+  const imageOrigin = imageOriginHost();
 
   const scriptSrc = isDev
     ? "'self' 'unsafe-inline' 'unsafe-eval'"
     : "'self' 'unsafe-inline'";
 
-  const imgSrc = ["'self'", "data:", "blob:", origin]
+  const imgSrc = ["'self'", "data:", "blob:", origin, imageOrigin]
     .filter(Boolean)
     .join(" ");
   const connectSrc = ["'self'", origin].filter(Boolean).join(" ");

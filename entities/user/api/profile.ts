@@ -74,8 +74,8 @@ type IdDocStatus = { userId: string; hasIdDoc: boolean };
 
 /**
  * Признак «документ загружен» у произвольного пользователя (152-ФЗ).
- * Публичный профиль ссылку на документ больше не отдаёт, поэтому взвешивание
- * и карточки профиля спрашивают только булев статус.
+ * Взвешивание
+ * и карточки профиля спрашивают булев статус вместо ссылки на документ.
  */
 export async function getIdDocStatus(userId: string): Promise<IdDocStatus> {
   return apiFetch<IdDocStatus>(endpoints.users.idDocStatus(userId));

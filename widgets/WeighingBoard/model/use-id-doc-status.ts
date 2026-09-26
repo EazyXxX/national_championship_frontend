@@ -8,8 +8,8 @@ import { getIdDocStatus } from "@/entities/user";
  *
  * Без документа спортсмен к взвешиванию не допускается, поэтому
  * признак проверяется лениво и единожды на пользователя. Сам файл
- * документа не запрашивается: публичный профиль ссылку больше не отдаёт,
- * статус выдаёт отдельная ручка `/users/:id/iddoc/status`.
+ * документа не запрашивается: статус выдаёт отдельная ручка
+ * `/users/:id/iddoc/status`.
  */
 export function useIdDocStatus(eventRegistrations?: EventRegistration[]) {
   /** userId -> есть ли документ; undefined = ещё не проверялся */

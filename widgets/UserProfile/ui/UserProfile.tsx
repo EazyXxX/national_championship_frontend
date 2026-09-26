@@ -24,7 +24,7 @@ const UserProfile = () => {
   const isAdmin = isPlatformAdmin(me);
 
   const { data: user, loading, error, refetch } = usePublicProfile(userId);
-  // Ссылка на сам документ из публичного профиля больше не приходит (152-ФЗ):
+  // Ссылка на документ из публичного профиля не приходит (152-ФЗ):
   // админу достаточно булева статуса из отдельной ручки.
   const [hasIdDoc, setHasIdDoc] = useState(false);
 
