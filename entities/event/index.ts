@@ -75,4 +75,5 @@ export {
   withCoverFirst,
   eventImageSrcs,
   eventCoverSrc,
+  sameMedia,
 } from "./lib/orderEventGallery";

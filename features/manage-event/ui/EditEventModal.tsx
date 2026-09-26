@@ -8,6 +8,7 @@ import { Textarea } from "@/shared/ui/textarea";
 import { notify } from "@/shared/ui/notify";
 import { DateTimePicker } from "@/shared/ui/date-time-picker";
 import { toBrowserMediaUrl } from "@/shared/config/api";
+import { sameMedia } from "@/entities/event";
 import { DEFAULT_IMAGE } from "@/shared/lib/media/imageUrl";
 import { notifyApiError } from "@/shared/api/notifyError";
 import {
@@ -111,6 +112,9 @@ export const EditEventModal = ({
 
   const [selectedFiles, setSelectedFiles] = useState<EventImageFile[]>([]);
   const [initialImageIds, setInitialImageIds] = useState<string[]>([]);
+  const [initialImageFiles, setInitialImageFiles] = useState<EventImageFile[]>(
+    [],
+  );
   const [baseline, setBaseline] = useState<EditBaseline | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -126,6 +130,7 @@ export const EditEventModal = ({
     setFormData(nextForm);
     const files = galleryFromEvent(initialData);
     setSelectedFiles(files);
+    setInitialImageFiles(files);
     setInitialImageIds(
       files.map((file) => file.id).filter((id): id is string => Boolean(id)),
     );
@@ -181,14 +186,27 @@ export const EditEventModal = ({
 
     setIsSubmitting(true);
     try {
-      const remainingIds = new Set(
-        selectedFiles.filter((f) => f.id).map((f) => f.id!),
-      );
-      const removedIds = initialImageIds.filter((id) => !remainingIds.has(id));
+      // Удаляем только те старые картинки, которых больше НЕТ в списке —
+      // совпадение по id или по фактическому URL (sameMedia нормализует
+      // относительные/абсолютные формы одного файла). Идентичность по одной
+      // лишь строковой форме ненадёжна: URL старой картинки может прийти в
+      // другом виде (ISR-кэш, toBrowserMediaUrl), и её можно случайно стереть.
+      const stillPresent = (initial: EventImageFile) =>
+        selectedFiles.some(
+          (f) =>
+            (initial.id && f.id && initial.id === f.id) ||
+            sameMedia(initial.url, f.url) ||
+            (Boolean(initial.file) && initial.url === f.url),
+        );
+      const removedIds = initialImageIds.filter((id) => {
+        const initial = initialImageFiles.find((f) => f.id === id);
+        return !initial || !stillPresent(initial);
+      });
       for (const imageId of removedIds) {
         await removeEventImage(eventId, imageId);
       }
 
+      // Загружаем только новые файлы (blob-превью), не трогая существующие записи.
       const uploaded: EventImageDto[] = [];
       for (const imageFile of selectedFiles) {
         if (!imageFile.file || imageFile.hasError) continue;
