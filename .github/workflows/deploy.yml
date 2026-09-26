@@ -1,8 +1,10 @@
 name: Deploy Frontend
 
+# Сейчас фронт деплоит Netlify (GitHub-интеграция). Этот SSH-рецепт для VPS
+# (/var/www/... + pm2) оставлен выключенным до перехода на постоянный хостинг:
+# когда VPS снова станет целевым, верните триггер `push: branches: [develop]`
+# (секреты SSH_* настроены в окружении PROD) или запускайте вручную.
 on:
-  push:
-    branches: [develop]
   workflow_dispatch:
 
 jobs:
