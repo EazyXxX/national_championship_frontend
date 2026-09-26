@@ -3,22 +3,35 @@ import type { NextConfig } from "next";
 type UploadsPattern = {
   protocol: "http" | "https";
   hostname: string;
-  pathname: "/uploads/**";
+  pathname: string;
   port?: string;
 };
+
+// Маски путей, по которым лежат наши загрузки:
+// - "/uploads/**" — раздача с диска бэкендом (старые ссылки);
+// - "/storage/v1/object/public/uploads/**" — объекты в бакете Supabase Storage.
+const UPLOAD_PATHNAMES = [
+  "/uploads/**",
+  "/storage/v1/object/public/uploads/**",
+] as const;
 
 function uploadsRemotePatterns(): UploadsPattern[] {
   const patterns: UploadsPattern[] = [];
   const seen = new Set<string>();
 
-  const add = (protocol: "http" | "https", hostname: string, port?: string) => {
-    const key = `${protocol}://${hostname}:${port ?? ""}`;
+  const add = (
+    protocol: "http" | "https",
+    hostname: string,
+    pathname: string,
+    port?: string,
+  ) => {
+    const key = `${protocol}://${hostname}:${port ?? ""}${pathname}`;
     if (!hostname || seen.has(key)) return;
     seen.add(key);
     patterns.push({
       protocol,
       hostname,
-      pathname: "/uploads/**",
+      pathname,
       ...(port ? { port } : {}),
     });
   };
@@ -27,11 +40,10 @@ function uploadsRemotePatterns(): UploadsPattern[] {
   if (apiBase) {
     try {
       const parsed = new URL(apiBase);
-      add(
-        parsed.protocol === "https:" ? "https" : "http",
-        parsed.hostname,
-        parsed.port || undefined,
-      );
+      const protocol = parsed.protocol === "https:" ? "https" : "http";
+      for (const pathname of UPLOAD_PATHNAMES) {
+        add(protocol, parsed.hostname, pathname, parsed.port || undefined);
+      }
     } catch {
       // ignore invalid NEXT_PUBLIC_API_BASE_URL
     }
@@ -39,8 +51,8 @@ function uploadsRemotePatterns(): UploadsPattern[] {
 
   const imageHost = process.env.NEXT_PUBLIC_IMAGE_HOST;
   if (imageHost) {
-    add("http", imageHost);
-    add("https", imageHost);
+    add("https", imageHost, UPLOAD_PATHNAMES[1]);
+    add("http", imageHost, UPLOAD_PATHNAMES[0]);
   }
 
   return patterns;
