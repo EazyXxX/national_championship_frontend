@@ -1,8 +1,13 @@
 "use client";
 
-import { jsPDF } from "jspdf";
+import type { jsPDF } from "jspdf";
 import { awardFileName, type AwardDocumentModel } from "./awardDocuments";
 import { paintAwardSheet } from "./paintAwardSheet";
+
+// jsPDF (~360 КБ минифицированного кода) нужен только в момент скачивания или
+// печати грамот. Держим его в отдельном чанке через динамический импорт:
+// публичный профиль и админка наград грузятся без него, вместо этого он
+// скачивается по клику (lazy chunk из static/chunks).
 
 function blobToDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -25,7 +30,8 @@ async function buildAwardPdf(docs: AwardDocumentModel[]): Promise<jsPDF> {
   for (const doc of docs) {
     pages.push((await paintAwardSheet(doc)).blob);
   }
-  const pdf = new jsPDF({
+  const { jsPDF: JsPDF } = await import("jspdf");
+  const pdf = new JsPDF({
     orientation: "landscape",
     unit: "mm",
     format: "a4",
