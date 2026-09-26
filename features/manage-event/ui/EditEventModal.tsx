@@ -22,6 +22,9 @@ import { type EventImageFile } from "../model/eventImageFile";
 
 function toStoredImagePath(url: string): string {
   const trimmed = url.trim();
+  // Абсолютные URL (Supabase Storage) хранятся в БД как есть; нормализуем
+  // только относительные /uploads/... пути бэкенда.
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
   try {
     const parsed = new URL(trimmed);
     if (parsed.pathname.startsWith("/uploads/")) return parsed.pathname;
