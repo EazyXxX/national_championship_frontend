@@ -63,14 +63,22 @@ async function invalidateEventQueries() {
 export async function getEvents(options?: {
   archived?: boolean;
 }): Promise<EventDto[]> {
-  const list = await apiFetch<EventDto[]>(
+  const response = await apiFetch<EventDto[] | PaginatedEventsEnvelope>(
     endpoints.events.list(
       options?.archived === true ? { archived: true } : undefined,
     ),
     { auth: false },
   );
+  // Бэкенд исторически возвращал голый массив, теперь — конверт пагинации.
+  // Толерантность к обеим формам: порядок деплоя бэкенда и фронта не важен.
+  const list = Array.isArray(response) ? response : (response?.items ?? []);
   return (list ?? []).map(mapEvent);
 }
+
+/** Конверт пагинации `GET /events` (items/page/limit/total/hasMore). */
+export type PaginatedEventsEnvelope = {
+  items?: EventDto[] | null;
+};
 
 export async function getEvent(eventId: string): Promise<EventDto> {
   const event = await apiFetch<EventDto>(endpoints.events.byId(eventId), {
