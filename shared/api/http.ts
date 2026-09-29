@@ -1,5 +1,6 @@
 import { withApiBase } from "@/shared/config/api";
 import { getToken, useAuthStore } from "@/shared/lib/auth";
+import { sessionEndedReason } from "@/shared/lib/auth/session-ended";
 
 export class ApiError extends Error {
   status: number;
@@ -228,7 +229,10 @@ export async function apiFetch<T>(
     );
     const error = new ApiError(message, res.status, parsed);
     if (error.status === 401 && auth && getToken()) {
-      useAuthStore.getState().logout();
+      // Токен был, но сервер его отклонил: сессия оборвана, а не истекла
+      // сама по себе — UI покажет banner вместо молчаливого разлогина.
+      // Разбор по rawMessage: `error.message` уже переведён на русский.
+      useAuthStore.getState().endSession(sessionEndedReason(rawMessage));
     }
     throw error;
   }

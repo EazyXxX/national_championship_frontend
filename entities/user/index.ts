@@ -3,6 +3,8 @@ export {
   signUp,
   verifyEmail,
   resendVerification,
+  forgotPassword,
+  resetPassword,
   getMe,
 } from "./api/auth";
 export type { SignUpInput, UserProfile } from "./api/auth";

@@ -64,6 +64,31 @@ export async function resendVerification(email: string): Promise<void> {
   });
 }
 
+/**
+ * Запрос письма со ссылкой для восстановления пароля.
+ * Бэкенд отвечает одинаково независимо от того, существует ли аккаунт,
+ * чтобы нельзя было перебором узнавать, кто зарегистрирован.
+ */
+export async function forgotPassword(email: string): Promise<void> {
+  await apiFetch<{ ok: true }>(endpoints.auth.forgotPassword, {
+    method: "POST",
+    auth: false,
+    body: { email: email.trim().toLowerCase() },
+  });
+}
+
+/** Установка нового пароля по одноразовому токену из письма. */
+export async function resetPassword(
+  token: string,
+  password: string,
+): Promise<void> {
+  await apiFetch<{ ok: true }>(endpoints.auth.resetPassword, {
+    method: "POST",
+    auth: false,
+    body: { token, password },
+  });
+}
+
 export async function getMe(): Promise<UserProfile> {
   return apiFetch<UserProfile>(endpoints.auth.me);
 }

@@ -20,8 +20,10 @@ import { ApiError } from "@/shared/api/http";
 import { cn } from "@/shared/lib/utils";
 import {
   validateEmail,
+  validatePasswordRequired,
   validatePassword,
   validateRequiredNamePart,
+  passwordPolicyFieldError,
 } from "@/shared/lib/validation";
 import {
   formatResendWait,
@@ -29,6 +31,8 @@ import {
 } from "../model/useResendCooldown";
 import { PERSONAL_DATA_POLICY_VERSION } from "@/shared/config/legal";
 import { PersonalDataConsentCheckbox } from "@/shared/ui/personal-data-consent-checkbox";
+import { PasswordStrengthMeter } from "@/shared/ui/password-strength-meter";
+import { PasswordRequirements } from "@/shared/ui/password-requirements";
 
 enum AuthTabs {
   signIn = "sign-in",
@@ -149,6 +153,18 @@ function AuthFieldsCard({
                 required={isSignUp}
                 className={errors[field] ? "border-red-500" : ""}
               />
+              {field === "password" && isSignUp && (
+                <>
+                  <PasswordStrengthMeter
+                    password={form.password}
+                    className="pt-1"
+                  />
+                  <PasswordRequirements
+                    password={form.password}
+                    className="pt-0.5"
+                  />
+                </>
+              )}
               <div>
                 {errors[field] ? (
                   <p className="text-sm text-red-500">{errors[field]}</p>
@@ -256,7 +272,9 @@ export function AuthForm({
       return "";
     },
     email: validateEmail,
-    password: validatePassword,
+    // Для входа — только «не пусто»: старые аккаунты с короткими паролями
+    // должны уметь входить, полную политику бэкенд применяет на sign-up/reset.
+    password: isSignUp ? validatePassword : validatePasswordRequired,
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -327,13 +345,23 @@ export function AuthForm({
       setErrors(initialErrors);
     } catch (err) {
       setForm(liveValues);
+      // Отказ политики пароля от бэкенда — в ошибку поля; префикс валидатора
+      // DTO («password: ») снимает passwordPolicyFieldError.
+      const passwordPolicyMessage =
+        err instanceof ApiError && err.status === 400
+          ? passwordPolicyFieldError(err.message)
+          : null;
+      if (isSignUp && passwordPolicyMessage) {
+        setErrors((prev) => ({ ...prev, password: passwordPolicyMessage }));
+      }
       const description =
-        err instanceof ApiError &&
+        passwordPolicyMessage ??
+        (err instanceof ApiError &&
         (err.status === 401 || err.message === "Invalid credentials")
           ? "Неверный email или пароль"
           : err instanceof ApiError
             ? err.message
-            : "Проверьте введённые данные и попробуйте снова";
+            : "Проверьте введённые данные и попробуйте снова");
       notify.error(description);
       console.error(err);
     } finally {

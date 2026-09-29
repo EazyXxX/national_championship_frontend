@@ -31,6 +31,8 @@ export const endpoints = {
     me: "/auth/me",
     verifyEmail: "/auth/verify-email",
     resendVerification: "/auth/resend-verification",
+    forgotPassword: "/auth/forgot-password",
+    resetPassword: "/auth/reset-password",
   },
   users: {
     me: "/users/me",

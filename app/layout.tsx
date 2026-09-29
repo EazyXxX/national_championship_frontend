@@ -4,6 +4,7 @@ import "@/shared/config/globals.css";
 import { Providers } from "@/app/Providers";
 import { Toaster } from "@/shared/ui/sonner";
 import { ScrollToTop } from "@/shared/ui/scroll-to-top";
+import { SessionEndedBanner } from "@/shared/ui/session-ended-banner";
 import { MePrefetcher } from "@/features/auth";
 import { CookieConsentBanner } from "@/widgets/LegalConsent";
 
@@ -51,6 +52,7 @@ export default function RootLayout({
           <MePrefetcher />
           <ScrollToTop />
           {children}
+          <SessionEndedBanner />
           <CookieConsentBanner />
           <Toaster />
         </Providers>
