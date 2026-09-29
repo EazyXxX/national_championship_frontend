@@ -12,7 +12,9 @@ type DangerZoneSectionProps = {
  * о последствиях до открытия диалога. Состав текста согласован с разделом 8
  * политики обработки персональных данных.
  */
-export function DangerZoneSection({ onDeleteAccountClick }: DangerZoneSectionProps) {
+export function DangerZoneSection({
+  onDeleteAccountClick,
+}: DangerZoneSectionProps) {
   return (
     <section
       aria-labelledby="danger-zone-title"

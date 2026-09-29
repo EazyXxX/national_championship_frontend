@@ -99,10 +99,7 @@ function ParticipantRow({
       {/* Пустой слот — видимый прочерк: карточка читается как «место
           для двоих», а не как потерянная строка. */}
       <span
-        className={cn(
-          "truncate",
-          !hasName && "text-muted-foreground/60",
-        )}
+        className={cn("truncate", !hasName && "text-muted-foreground/60")}
         title={name || undefined}
       >
         {hasName ? name : "—"}
@@ -366,7 +363,9 @@ function FightCard({
           minute: "2-digit",
         })
       : null;
-  const showMat = Boolean(fight.mat && fight.participant1 && fight.participant2);
+  const showMat = Boolean(
+    fight.mat && fight.participant1 && fight.participant2,
+  );
 
   return (
     <div

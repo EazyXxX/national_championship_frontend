@@ -7,3 +7,4 @@ coverage
 .kilo
 .freebuff
 public/policy.pdf
+package-lock.json

@@ -15,7 +15,7 @@ entities/     → бизнес-сущности предметной облас�
 shared/       → переиспользуемый код без привязки к бизнес-логике (ui-kit, api, hooks, lib, config)
 ```
 
-**Ключевое правило импортов (межслойное):** слой может импортировать только из слоёв, *ниже* него:
+**Ключевое правило импортов (межслойное):** слой может импортировать только из слоёв, _ниже_ него:
 `app → widgets → features → entities → shared`. Импорты в обратную сторону и «вбок» запрещены.
 Внутри одного слоя сегменты не импортируют друг друга напрямую — только через публичный API (`index.ts`).
 
@@ -40,6 +40,7 @@ shared/       → переиспользуемый код без привязк�
 ## 3. Слои и ответственность
 
 ### `app/` — маршрутизация
+
 Содержит только файлы Next.js (`page.tsx`, `layout.tsx`). Страницы — тонкие обёртки:
 рендерят соответствующий widget. Бизнес-логики в `app` быть не должно.
 
@@ -50,6 +51,7 @@ app/admin/             администраторский layout с боковы
 ```
 
 ### `widgets/` — композиционные блоки интерфейса
+
 Каждый widget — папка со стандартной внутренней структурой:
 
 ```
@@ -65,17 +67,19 @@ widgets/WeighingBoard/
 `AccountProfile`.
 
 ### `features/` — пользовательские сценарии
+
 Переиспользуемые фичи с собственной моделью:
 
-| Фича | Ответственность |
-|---|---|
-| `features/auth` | вход, регистрация, восстановление сессии, hydrate токена |
-| `features/theme` | переключение и хранение темы (next-themes) |
-| `features/manage-event` | сценарий управления событием админом |
+| Фича                    | Ответственность                                          |
+| ----------------------- | -------------------------------------------------------- |
+| `features/auth`         | вход, регистрация, восстановление сессии, hydrate токена |
+| `features/theme`        | переключение и хранение темы (next-themes)               |
+| `features/manage-event` | сценарий управления событием админом                     |
 
 Структура аналогична widget'ам: `ui/`, `model/`, публичный `index.ts`.
 
 ### `entities/` — бизнес-сущности
+
 Инкапсулируют работу с одной сущностью API и её отображение:
 
 ```
@@ -94,14 +98,14 @@ entities/participant/
 
 ### `shared/` — переиспользуемая инфраструктура
 
-| Сегмент | Содержимое |
-|---|---|
-| `shared/ui` | UI-kit: button, card, modal, confirm-modal, table, select, date-picker, loader, notify (sonner), search-input, skeleton и т.д. |
-| `shared/api` | HTTP-клиент (`http.ts` c `ApiError`), реестр эндпоинтов (`endpoints.ts`) |
-| `shared/config` | Константы приложения: базовый URL API (`api.ts`), layout, org |
-| `shared/hooks` | Универсальные React-хуки: `useAsyncResource`, `useMediaQuery`, `useSwipeGallery`, drag-dismiss и др. |
-| `shared/lib` | Утилиты: `cn`, форматирование дат, валидация, `query/` (queryClient, ключи запросов, mapQuery), `auth/` (zustand-стор аутентификации, getToken, AuthHydrator), `media/` |
-| `shared/config/globals.css` | Дизайн-токены Tailwind 4 (тема, цвета) |
+| Сегмент                     | Содержимое                                                                                                                                                              |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shared/ui`                 | UI-kit: button, card, modal, confirm-modal, table, select, date-picker, loader, notify (sonner), search-input, skeleton и т.д.                                          |
+| `shared/api`                | HTTP-клиент (`http.ts` c `ApiError`), реестр эндпоинтов (`endpoints.ts`)                                                                                                |
+| `shared/config`             | Константы приложения: базовый URL API (`api.ts`), layout, org                                                                                                           |
+| `shared/hooks`              | Универсальные React-хуки: `useAsyncResource`, `useMediaQuery`, `useSwipeGallery`, drag-dismiss и др.                                                                    |
+| `shared/lib`                | Утилиты: `cn`, форматирование дат, валидация, `query/` (queryClient, ключи запросов, mapQuery), `auth/` (zustand-стор аутентификации, getToken, AuthHydrator), `media/` |
+| `shared/config/globals.css` | Дизайн-токены Tailwind 4 (тема, цвета)                                                                                                                                  |
 
 ## 4. Паттерны, применяемые в кодовой базе
 
@@ -146,6 +150,7 @@ widgets/SomeBoard/
 ```
 
 Правила:
+
 - **ui-файл не содержит бизнес-логики**: только рендер, передачу `props` и вызовы обработчиков.
 - **model-хук не знает о JSX**: возвращает данные и колбэки, не возвращает разметку.
 - Переиспользуемые «ниже widget'а» хуки (например, infinite scroll) поднимаются в `shared/hooks`,
@@ -176,7 +181,7 @@ widgets/SomeBoard/
 3. Если нужна новая сущность API — хуки и DTO в `entities/<entity>/{api,model}`,
    экспорт через `index.ts`.
 4. Универсальные хуки/утилиты — в `shared/hooks` / `shared/lib`; UI-kit элементы — в `shared/ui`.
-5. Проверить направление импортов (§1) и прогнать `yarn run lint` и `npx tsc --noEmit`.
+5. Проверить направление импортов (§1) и прогнать `npm run lint` и `npx tsc --noEmit`.
 
 ## 8. Актуальность данных (поллинг vs real-time)
 
@@ -185,6 +190,7 @@ TanStack Query фич, а не отдельным real-time слоем. Это �
 (один процесс, десятки одновременных зрителей на матч), не временная затычка.
 
 **Механизм:**
+
 1. **`refetchOnWindowFocus: true`** глобально (`shared/lib/query/queryClient.ts`) — данные
    подтягиваются при возврате фокуса на вкладку, без опроса в фоне.
 2. **`refetchInterval` точечно на "живых" досках**, интервал подобран под то, как быстро там
@@ -193,8 +199,8 @@ TanStack Query фич, а не отдельным real-time слоем. Это �
      узкий круг пользователей на конкретный ковёр);
    - `FightsBoard`/`MatsBoard` — бои/ковры 10с, событие 30с;
    - `WeighingBoard`/`EventStatsBoard` — заявки/событие/статистика 30с.
-   Хук — `useBracketsByEvent`/аналоги в `entities/*`, интервал передаётся как опция `useQuery`,
-   не собственный `setInterval` в компоненте.
+     Хук — `useBracketsByEvent`/аналоги в `entities/*`, интервал передаётся как опция `useQuery`,
+     не собственный `setInterval` в компоненте.
 3. **Бэкенд**: опрашиваемые GET-эндпоинты помечены `@SkipThrottle()` (`fights`, `events`, `mats`,
    `brackets`, `eventRegistrations`, `competitionRegistrations` — см. `nc_nest_backend`), иначе
    поллинг нескольких досок одновременно упирался бы в общий лимит троттлинга.

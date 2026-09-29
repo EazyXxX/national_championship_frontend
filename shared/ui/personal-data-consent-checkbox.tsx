@@ -53,8 +53,7 @@ export function PersonalDataConsentCheckbox({
           compact ? "text-xs leading-5" : "text-sm leading-5",
         )}
       >
-        {CONSENT_PLAIN_TEXT}{" "}
-        <PolicyLink>{CONSENT_LINK_TEXT}</PolicyLink>
+        {CONSENT_PLAIN_TEXT} <PolicyLink>{CONSENT_LINK_TEXT}</PolicyLink>
         <span id={`${id}-hint`} className="block text-xs leading-4">
           {CONSENT_HINT_TEXT}
         </span>
