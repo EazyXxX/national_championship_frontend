@@ -3,19 +3,34 @@
 import { Check, X } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { isCommonPassword } from "@/shared/lib/password-requirements";
+import {
+  PASSWORD_MAX_BYTES,
+  PASSWORD_MIN_LENGTH,
+  passwordByteLength,
+} from "@/shared/lib/validation";
 
 export type PasswordRequirementState = {
   minLength: boolean;
+  underByteLimit: boolean;
   notCommon: boolean;
 };
 
-/** Текущее состояние требований (переиспользуется формой при валидации). */
+/**
+ * Текущее состояние требований (переиспользуется формой при валидации).
+ *
+ * До первого символа не выполнен ни один пункт: пустая строка формально
+ * укладывается и в лимит байт (0 <= 72), и в словарь, но чек-лист не должен
+ * поздравлять с ничем — поэтому оба пункта гаснут вместе с длиной.
+ */
 export function passwordRequirementState(
   password: string,
 ): PasswordRequirementState {
+  const typed = password.length > 0;
+
   return {
-    minLength: password.length >= 8,
-    notCommon: password.length > 0 && !isCommonPassword(password),
+    minLength: password.length >= PASSWORD_MIN_LENGTH,
+    underByteLimit: typed && passwordByteLength(password) <= PASSWORD_MAX_BYTES,
+    notCommon: typed && !isCommonPassword(password),
   };
 }
 
@@ -38,7 +53,11 @@ export function PasswordRequirements({
   const items: Array<{ met: boolean; label: string }> = [
     {
       met: state.minLength,
-      label: "Не менее 8 символов",
+      label: `Не менее ${PASSWORD_MIN_LENGTH} символов`,
+    },
+    {
+      met: state.underByteLimit,
+      label: `Не длиннее ${PASSWORD_MAX_BYTES} байт (примерно ${PASSWORD_MAX_BYTES / 2} русских символов)`,
     },
     {
       met: state.notCommon,

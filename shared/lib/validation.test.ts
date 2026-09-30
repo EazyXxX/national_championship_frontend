@@ -105,7 +105,7 @@ describe("getPasswordStrength — длина и нормальные парол�
   });
 });
 
-describe("validatePassword — блокирующая политика (длина 8+, словарь на бэкенде)", () => {
+describe("validatePassword — блокирующая политика (длина 8+, байты, словарь на бэкенде)", () => {
   it("короче 8 символов — ошибка", () => {
     expect(validatePassword("Ab1!ab1")).toContain("8 символов");
   });
@@ -113,6 +113,16 @@ describe("validatePassword — блокирующая политика (длин
   it("8+ символов проходят локально, даже если словарные — решает бэкенд", () => {
     expect(validatePassword("qwerty123")).toBe("");
     expect(validatePassword("password1")).toBe("");
+  });
+
+  it("длиннее 72 байт — ошибка, потому что bcrypt обрежет хвост", () => {
+    expect(validatePassword("A".repeat(73))).toContain("72 байт");
+    expect(validatePassword("A".repeat(72))).toBe("");
+  });
+
+  it("для кириллицы предел наступает на 37 символах (2 байта на символ)", () => {
+    expect(validatePassword("я".repeat(36))).toBe("");
+    expect(validatePassword("я".repeat(37))).toContain("72 байт");
   });
 
   it("пустой пароль — обязательное поле", () => {

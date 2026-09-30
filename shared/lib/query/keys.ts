@@ -4,8 +4,11 @@ export const queryKeys = {
   },
   events: {
     all: ["events"] as const,
+    // Префикс обоих списков: `list(archived)` без аргумента совпадает только
+    // со своим вариантом, а не с обоими.
+    listAll: ["events", "list"] as const,
     list: (archived = false) =>
-      [...queryKeys.events.all, "list", archived] as const,
+      [...queryKeys.events.listAll, archived] as const,
     detail: (eventId: string) =>
       [...queryKeys.events.all, "detail", eventId] as const,
   },

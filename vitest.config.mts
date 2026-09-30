@@ -15,7 +15,7 @@ export default defineConfig({
     environment: "jsdom",
     globals: true, // auto-cleanup Testing Library после каждого теста
     setupFiles: ["./vitest.setup.ts"],
-    include: ["{shared,features,entities}/**/*.test.{ts,tsx}"],
+    include: ["{shared,features,entities,widgets}/**/*.test.{ts,tsx}"],
   },
   resolve: {
     alias: {

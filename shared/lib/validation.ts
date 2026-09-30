@@ -36,14 +36,32 @@ export const validatePasswordRequired = (password: string): string => {
   return "";
 };
 
+export const PASSWORD_MIN_LENGTH = 8;
+
 /**
- * Блокирующая проверка при СОЗДАНИИ пароля: только длина 8+. Словарь и HIBP
- * — на бэкенде (локальная копия отстаёт от серверной); его отказы форма
- * показывает как ошибку поля — см. passwordPolicyFieldError.
+ * Предел в байтах, а не символах: bcrypt игнорирует хвост после 72 байт.
+ *
+ * Проверяет его Nest-бэкенд (`nc_nest_backend`); GraphQL-бэкенд пароль не
+ * валидирует, поэтому лимит нужен здесь, чтобы отсечь лишнее до отправки.
+ */
+export const PASSWORD_MAX_BYTES = 72;
+
+export const passwordByteLength = (password: string): number =>
+  new TextEncoder().encode(password).length;
+
+/**
+ * Блокирующая проверка при СОЗДАНИИ пароля: длина 8+ и предел в байтах.
+ * Словарь и HIBP — на бэкенде (локальная копия отстаёт от серверной); его
+ * отказы форма показывает как ошибку поля — см. passwordPolicyFieldError.
  */
 export const validatePassword = (password: string): string => {
   if (!password) return "Обязательное поле";
-  if (password.length < 8) return "Пароль должен быть не менее 8 символов";
+  if (password.length < PASSWORD_MIN_LENGTH) {
+    return `Пароль должен быть не менее ${PASSWORD_MIN_LENGTH} символов`;
+  }
+  if (passwordByteLength(password) > PASSWORD_MAX_BYTES) {
+    return `Пароль слишком длинный: больше ${PASSWORD_MAX_BYTES} байт (примерно ${PASSWORD_MAX_BYTES} латинских или ${PASSWORD_MAX_BYTES / 2} русских символов) — лишнее не сохранится`;
+  }
   return "";
 };
 

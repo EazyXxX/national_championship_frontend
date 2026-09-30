@@ -5,6 +5,8 @@ import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { FieldError } from "@/shared/ui/field-error";
 import { notify } from "@/shared/ui/notify";
+import { cn } from "@/shared/lib/utils";
+import { Loader2, Mail } from "lucide-react";
 import { useEffect, useState } from "react";
 import { forgotPassword } from "@/entities/user";
 import { ApiError } from "@/shared/api/http";
@@ -19,6 +21,17 @@ interface ForgotPasswordDialogProps {
   email?: string;
   onOpenChange: (open: boolean) => void;
 }
+
+/** Адрес как отдельный элемент, а не строка в потоке текста. */
+const EMAIL_CHIP_CLASS =
+  "flex w-fit max-w-full items-center gap-2 rounded-lg border border-border/70 " +
+  "bg-primary/[0.06] px-3 py-2 text-sm font-semibold text-foreground dark:bg-primary/[0.12]";
+
+const FORGOT_PASSWORD_EMAIL_HINT =
+  "Введите ваш email, и мы отправим ссылку для восстановления пароля";
+
+const FORGOT_PASSWORD_SENT_HINT =
+  "Если письмо не придёт в течение нескольких минут, проверьте папку «Спам».";
 
 const ForgotPasswordDialog = ({
   open,
@@ -111,31 +124,37 @@ const ForgotPasswordDialog = ({
     onOpenChange(nextOpen);
   };
 
+  /** Отсчёт читают и глазами, и скринридером — отсюда aria-live. */
+  const resendLabel = resending
+    ? "Отправляем…"
+    : resendCooling
+      ? <span aria-live="polite">{formatResendWait(resendSecondsLeft)}</span>
+      : "Отправить письмо ещё раз";
+
   return (
     <Modal
       open={open}
       onOpenChange={handleOpenChange}
       title="Восстановление пароля"
-      description={
-        submitted
-          ? "Если письмо не придёт в течение нескольких минут, проверьте папку «Спам»"
-          : "Введите ваш email, и мы отправим ссылку для восстановления пароля"
-      }
       contentClassName="w-full sm:max-w-lg"
       onOpenAutoFocus={(event) => event.preventDefault()}
       footer={
         submitted ? (
           <Button
             type="button"
-            className={MODAL_CONFIRM_CLASS}
+            className={cn(
+              MODAL_CONFIRM_CLASS,
+              // Дефолтный disabled:opacity-50 делает текст отсчёта бледным.
+              // В этом состоянии он главный (кнопка ничего не делает), но
+              // прочитать его нужно без напряжения: приглушаем фон, не текст.
+              resendCooling &&
+                "disabled:opacity-100 disabled:bg-primary/15 disabled:text-foreground dark:disabled:bg-primary/25",
+            )}
             disabled={resending || resendCooling}
             onClick={() => void handleResend()}
           >
-            {resending
-              ? "Отправляем…"
-              : resendCooling
-                ? formatResendWait(resendSecondsLeft)
-                : "Отправить письмо ещё раз"}
+            {resending && <Loader2 className="h-4 w-4 animate-spin" />}
+            {resendLabel}
           </Button>
         ) : (
           <ModalActions
@@ -149,11 +168,22 @@ const ForgotPasswordDialog = ({
       }
     >
       {submitted ? (
-        <div className="py-6 text-center">
-          <p>
-            Инструкция по восстановлению пароля отправлена на{" "}
-            <span className="font-medium break-all">{submittedEmail}</span>
+        <div className="space-y-4 pb-1">
+          <p className="text-sm text-muted-foreground">
+            {FORGOT_PASSWORD_SENT_HINT}
           </p>
+
+          <div aria-hidden className="border-t border-border/70" />
+
+          <div className="space-y-2">
+            <p className="text-sm text-muted-foreground">
+              Инструкция по восстановлению пароля отправлена на
+            </p>
+            <p className={EMAIL_CHIP_CLASS}>
+              <Mail aria-hidden className="size-4 shrink-0" />
+              <span className="min-w-0 break-all">{submittedEmail}</span>
+            </p>
+          </div>
         </div>
       ) : (
         <form
@@ -162,6 +192,10 @@ const ForgotPasswordDialog = ({
           className="space-y-4"
           noValidate
         >
+          <p className="text-sm text-muted-foreground">
+            {FORGOT_PASSWORD_EMAIL_HINT}
+          </p>
+
           <div className="space-y-2">
             <Input
               id="recovery-email"

@@ -472,7 +472,7 @@ export function AuthForm({
                 <span className="font-medium break-all">{pendingEmail}</span>.
               </p>
               <p className="mt-4 text-sm text-muted-foreground">
-                Перейдите по ссылке в письме, чтобы подтвердить почту. После
+                Перейдите по ссылке из письма, чтобы подтвердить почту. После
                 этого можно войти и записываться на события.
               </p>
             </div>

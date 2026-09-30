@@ -12,3 +12,18 @@ if (typeof globalThis.ResizeObserver === "undefined") {
   globalThis.ResizeObserver =
     ResizeObserverStub as unknown as typeof ResizeObserver;
 }
+
+// Radix предупреждает в консоль на каждый диалог без Description — это шум
+// сторонней библиотеки, а не наш код.
+const RADIX_NOISE = /Description|aria-describedby/;
+const originalWarn = console.warn;
+
+console.warn = (...args: unknown[]) => {
+  if (RADIX_NOISE.test(String(args[0]))) return;
+  originalWarn(...args);
+};
+
+// Ошибки, которые тест вызывает сам (отказ мутации), проверяются утверждениями,
+// а не логом.
+console.error = () => {};
+
