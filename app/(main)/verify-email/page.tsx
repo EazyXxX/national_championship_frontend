@@ -8,6 +8,7 @@ import { ApiError } from "@/shared/api/http";
 import { useAuthStore } from "@/shared/lib/auth";
 import { Button } from "@/shared/ui/button";
 import { Loader } from "@/shared/ui/loader";
+import { PageLoading } from "@/shared/ui/page-loading";
 
 type Status = "pending" | "success" | "error";
 
@@ -79,13 +80,9 @@ function VerifyEmailContent() {
 
 export default function VerifyEmailPage() {
   return (
-    <Suspense
-      fallback={
-        <main className="flex min-h-[40vh] items-center justify-center">
-          <Loader size="lg" label="Загрузка…" />
-        </main>
-      }
-    >
+    // Своя граница нужна из-за useSearchParams; вид загрузки — общий для
+    // приложения (app/(main)/loading.tsx рисует тот же PageLoading).
+    <Suspense fallback={<PageLoading />}>
       <VerifyEmailContent />
     </Suspense>
   );

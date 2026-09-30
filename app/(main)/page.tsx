@@ -27,7 +27,9 @@ export default async function Home() {
     });
 
   return (
-    <main>
+    // Колонка: загрузка каталога (PageLoading) растягивается на всё место
+    // между шапкой и подвалом и стоит по центру этой области.
+    <main className="flex flex-1 flex-col">
       <HydrationBoundary state={dehydrate(queryClient)}>
         <EventCatalog />
       </HydrationBoundary>

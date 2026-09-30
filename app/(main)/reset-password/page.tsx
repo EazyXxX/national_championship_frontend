@@ -9,7 +9,7 @@ import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { FieldError } from "@/shared/ui/field-error";
-import { Loader } from "@/shared/ui/loader";
+import { PageLoading } from "@/shared/ui/page-loading";
 import { PasswordStrengthMeter } from "@/shared/ui/password-strength-meter";
 import {
   passwordPolicyFieldError,
@@ -154,13 +154,10 @@ function ResetPasswordContent() {
 
 export default function ResetPasswordPage() {
   return (
-    <Suspense
-      fallback={
-        <main className="flex min-h-[40vh] items-center justify-center">
-          <Loader size="lg" label="Загрузка…" />
-        </main>
-      }
-    >
+    // Общей загрузкой маршрута (app/(main)/loading.tsx) не обойтись: этой
+    // странице нужна своя граница вокруг useSearchParams, поэтому fallback —
+    // тот же единый вид загрузки, а не свой спиннер.
+    <Suspense fallback={<PageLoading />}>
       <ResetPasswordContent />
     </Suspense>
   );

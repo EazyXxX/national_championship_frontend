@@ -14,7 +14,7 @@ import {
 } from "@/features/manage-event";
 import { NoticeBanner } from "@/shared/ui/notice-banner";
 import { BoardError } from "@/shared/ui/board-error";
-import { Loader } from "@/shared/ui/loader";
+import { PageLoading } from "@/shared/ui/page-loading";
 import { useEffect, useMemo, useState } from "react";
 
 type CatalogFilter = "all" | "mine" | "archive";
@@ -104,11 +104,7 @@ export function EventCatalog() {
   }, [showManagerFilters, filter]);
 
   if (loading && filter !== "archive") {
-    return (
-      <div className="flex justify-center items-center py-12">
-        <Loader size="lg" label="Загрузка событий..." />
-      </div>
-    );
+    return <PageLoading label="Загрузка событий..." />;
   }
 
   if (error && filter !== "archive") {
@@ -194,21 +190,18 @@ export function EventCatalog() {
         <CreateEventModal
           isOpen={createOpen}
           onClose={() => setCreateOpen(false)}
-          onSuccess={() => void refreshCatalog()}
+          onSuccess={() => {
+            // `createEvent`/`updateEvent` уже обновили кэш списка.
+          }}
         />
       ) : null}
 
       {listLoading ? (
-        <div className="flex justify-center items-center py-12">
-          <Loader
-            size="lg"
-            label={
-              filter === "archive"
-                ? "Загрузка архива..."
-                : "Загрузка событий..."
-            }
-          />
-        </div>
+        <PageLoading
+          label={
+            filter === "archive" ? "Загрузка архива..." : "Загрузка событий..."
+          }
+        />
       ) : (
         <>
           {visibleEvents.length === 0 && !showCreateButton ? (
@@ -229,7 +222,13 @@ export function EventCatalog() {
                     canManageEvent(event) ? (
                       <EventCardActions
                         event={cardEvent}
-                        onChanged={() => void refreshCatalog()}
+                        onChanged={(updated) => {
+                          // Правка карточки сама обновляет каталог (ответ мутации +
+                          // инвалидация списка в entities/event): повторный
+                          // запрос был бы дублем. Удаление/архивация приходят без
+                          // аргумента — им нужен перезапрос.
+                          if (!updated) void refreshCatalog();
+                        }}
                       />
                     ) : null
                   }
