@@ -56,11 +56,40 @@ export function mapEvent(
   };
 }
 
-async function invalidateEventQueries() {
-  await getQueryClient().invalidateQueries({ queryKey: queryKeys.events.all });
-  // ISR-страницы (каталог, детали) перерисовываются на сервере сразу,
-  // а не через 60 с: обложка/название меняются на первой же перезагрузке.
-  // Fire-and-forget: сбой ревалидации не мешает мутации (ISR догонит сам).
+/**
+ * Один цикл обновления кэша на одно логическое изменение события.
+ *
+ * Вызывается только терминальной мутацией. Составное сохранение карточки
+ * (удаление старых картинок → загрузка новых → PATCH полей) — это одно действие
+ * пользователя: пока каждый шаг инвалидировал кэш сам, одно нажатие «Сохранить»
+ * давало столько же волн refetch, сколько было шагов, — список и деталь
+ * перезапрашивались повторно, модалка перерисовывалась несколько раз, а на сервер
+ * уходило несколько одинаковых ревалидаций.
+ */
+async function refreshEventQueries(updated?: EventDto | null): Promise<void> {
+  const client = getQueryClient();
+  if (updated) {
+    // Ответ мутации — уже итоговое состояние события (включая галерею в новом
+    // порядке): кладём его в кэш детали, поэтому страница события показывает
+    // правку сразу и без повторного GET.
+    client.setQueryData(queryKeys.events.detail(updated.id), mapEvent(updated));
+    // Список перезапрашиваем всегда: в каталоге меняются название, обложка и
+    // порядок карточек.
+    await client.invalidateQueries({ queryKey: queryKeys.events.listAll });
+  } else {
+    // События больше нет, поэтому деталь и оба списка неизвестны: `all`
+    // покрывает и то и другое.
+    await client.invalidateQueries({ queryKey: queryKeys.events.all });
+  }
+  await revalidateEventPages();
+}
+
+/**
+ * ISR-страницы (каталог, детали) перерисовываются на сервере сразу, а не через
+ * 60 с: обложка/название меняются на первой же перезагрузке. Fire-and-forget:
+ * сбой ревалидации не мешает мутации (ISR догонит сам).
+ */
+async function revalidateEventPages(): Promise<void> {
   try {
     await fetch("/api/revalidate", {
       method: "POST",
@@ -103,7 +132,7 @@ export async function createEvent(input: CreateEventInput): Promise<EventDto> {
     method: "POST",
     body: input,
   });
-  await invalidateEventQueries();
+  await refreshEventQueries(created);
   return mapEvent(created);
 }
 
@@ -115,20 +144,20 @@ export async function updateEvent(
     method: "PATCH",
     body: input,
   });
-  await invalidateEventQueries();
+  await refreshEventQueries(updated);
   return mapEvent(updated);
 }
 
 export async function deleteEvent(eventId: string): Promise<void> {
   await apiFetch<void>(endpoints.events.byId(eventId), { method: "DELETE" });
-  await invalidateEventQueries();
+  await refreshEventQueries();
 }
 
 export async function archiveEvent(eventId: string): Promise<EventDto> {
   const archived = await apiFetch<EventDto>(endpoints.events.archive(eventId), {
     method: "POST",
   });
-  await invalidateEventQueries();
+  await refreshEventQueries(archived);
   return mapEvent(archived);
 }
 
@@ -136,7 +165,7 @@ export async function cancelEvent(eventId: string): Promise<EventDto> {
   const cancelled = await apiFetch<EventDto>(endpoints.events.cancel(eventId), {
     method: "POST",
   });
-  await invalidateEventQueries();
+  await refreshEventQueries(cancelled);
   return mapEvent(cancelled);
 }
 
@@ -145,7 +174,7 @@ export async function unarchiveEvent(eventId: string): Promise<EventDto> {
     endpoints.events.unarchive(eventId),
     { method: "POST" },
   );
-  await invalidateEventQueries();
+  await refreshEventQueries(restored);
   return mapEvent(restored);
 }
 
@@ -160,7 +189,7 @@ export async function confirmEventWeighing(
       body: { confirmed },
     },
   );
-  await invalidateEventQueries();
+  await refreshEventQueries(updated);
   return mapEvent(updated);
 }
 
@@ -168,7 +197,7 @@ export async function startEvent(eventId: string): Promise<EventDto> {
   const started = await apiFetch<EventDto>(endpoints.events.start(eventId), {
     method: "POST",
   });
-  await invalidateEventQueries();
+  await refreshEventQueries(started);
   return mapEvent(started);
 }
 
@@ -176,7 +205,7 @@ export async function endEvent(eventId: string): Promise<EventDto> {
   const ended = await apiFetch<EventDto>(endpoints.events.end(eventId), {
     method: "POST",
   });
-  await invalidateEventQueries();
+  await refreshEventQueries(ended);
   return ended;
 }
 
@@ -201,7 +230,7 @@ export async function uploadEventImage(
       body: formData,
     },
   );
-  await invalidateEventQueries();
+  // Кэш здесь не трогаем: это шаг составного сохранения (см. выше).
   return image;
 }
 
@@ -212,5 +241,5 @@ export async function removeEventImage(
   await apiFetch<void>(endpoints.events.image(eventId, imageId), {
     method: "DELETE",
   });
-  await invalidateEventQueries();
+  // Кэш здесь не трогаем: это шаг составного сохранения (см. выше).
 }

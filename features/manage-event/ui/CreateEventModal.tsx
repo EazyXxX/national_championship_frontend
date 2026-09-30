@@ -19,7 +19,12 @@ import { notify } from "@/shared/ui/notify";
 import { DateTimePicker } from "@/shared/ui/date-time-picker";
 import { toUserErrorMessage } from "@/shared/api/http";
 import { startOfTomorrow } from "date-fns";
-import { createEvent, updateEvent, uploadEventImage } from "@/entities/event";
+import {
+  createEvent,
+  updateEvent,
+  uploadEventImage,
+  type EventDto,
+} from "@/entities/event";
 import { EventImagePicker } from "./EventImagePicker";
 import {
   createEventSchema,
@@ -30,7 +35,7 @@ import { type EventImageFile } from "../model/eventImageFile";
 type CreateEventModalProps = {
   isOpen: boolean;
   onClose: () => void;
-  onSuccess?: () => void;
+  onSuccess?: (created?: EventDto) => void;
 };
 
 export const CreateEventModal = ({
@@ -106,13 +111,18 @@ export const CreateEventModal = ({
         uploaded.push(await uploadEventImage(created.id, imageFile.file));
       }
 
+      // Ответ последней выполненной мутации — итоговое состояние события.
+      // Без картинок `createEvent` уже вернул его, с картинками — `updateEvent`.
+      let updated = created;
       if (uploaded.length > 0) {
-        await updateEvent(created.id, { imageUrl: uploaded[0].imageUrl });
+        updated = await updateEvent(created.id, {
+          imageUrl: uploaded[0].imageUrl,
+        });
       }
 
       resetForm();
       onClose();
-      onSuccess?.();
+      onSuccess?.(updated);
       notify.success("Событие создано!");
     } catch (error) {
       // Ошибка показывается в самой форме (а не тостом): человек ещё в модалке.

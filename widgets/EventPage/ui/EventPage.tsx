@@ -15,6 +15,7 @@ import {
   EVENT_PAGE_COLUMN_CLASS,
   EVENT_PAGE_SURFACE_CLASS,
   EVENT_PAGE_HERO_CLASS,
+  type EventDto,
   type EventParticipant,
 } from "@/entities/event";
 import { isPlatformAdmin, useMe, usePermissionsStore } from "@/entities/user";
@@ -242,10 +243,17 @@ const Event = () => {
     eventImages[Math.min(currentImageIndex, eventImages.length - 1)];
   const registrationClosed = isEventRegistrationClosed(event);
 
-  const handleManageChanged = async () => {
+  const handleManageChanged = async (updated?: EventDto) => {
+    // Правка карточки уже положила итоговое событие в кэш детали ответом PATCH
+    // (см. refreshEventQueries в entities/event) — повторный GET не нужен и дал
+    // бы дубль запроса. Удаление/архивация приходят без аргумента: их состояние
+    // надо перечитать, а если события больше нет — уйти в каталог («/»).
+    if (updated && updated.id === id) return;
     const next = await refetchEvent();
     if (!next) {
-      router.push("/events");
+      // Каталог — это «/»: маршрута «/events» нет, и редирект на него падал
+      // в not-found. Совпадает с router.push("/") в остальных виджетах.
+      router.push("/");
     }
   };
 
@@ -435,7 +443,7 @@ const Event = () => {
                     <EventCardActions
                       variant="toolbar"
                       event={manageEventProps}
-                      onChanged={() => void handleManageChanged()}
+                      onChanged={(updated) => void handleManageChanged(updated)}
                     />
                   </div>
                 ) : (
@@ -444,7 +452,7 @@ const Event = () => {
                     adminHref={showAdminButton ? `/admin/${id}` : undefined}
                     adminLabel="Администрировать"
                     event={manageEventProps}
-                    onChanged={() => void handleManageChanged()}
+                    onChanged={(updated) => void handleManageChanged(updated)}
                   />
                 )}
               </div>

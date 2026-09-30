@@ -11,7 +11,7 @@ import {
   Scale,
   Trash2,
 } from "lucide-react";
-import { eventStageLock } from "@/entities/event";
+import { eventStageLock, type EventDto } from "@/entities/event";
 import { Button } from "@/shared/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { Modal } from "@/shared/ui/modal";
@@ -48,7 +48,12 @@ type ManageableEvent = {
 
 type EventCardActionsProps = {
   event: ManageableEvent;
-  onChanged?: () => void | Promise<unknown>;
+  /**
+   * Событие изменили. Правка карточки приходит с итоговым событием (кэш уже
+   * обновлён ответом PATCH), удаление/архивация — без аргумента: этим экранам
+   * нужно перезапросить данные самостоятельно.
+   */
+  onChanged?: (updated?: EventDto) => void | Promise<unknown>;
   /**
    * menu — overlay on catalog card
    * toolbar — inline buttons (desktop event page)
@@ -202,8 +207,14 @@ export function EventCardActions({
         onSuccess={onChanged}
       />
 
+      {/*
+        Ключ — только идентификатор карточки. Ключ, собранный из данных
+        события (imageUrl/updatedAt), пересоздавал открытую модалку на каждом
+        обновлении этих данных: форма и список картинок сбрасывались посреди
+        сохранения, и пользователь видел «перезагрузку» окна.
+      */}
       <EditEventModal
-        key={`${event.id}-${event.imageUrl}-${event.updatedAt ?? ""}`}
+        key={event.id}
         isOpen={isEditModalOpen}
         onClose={() => setIsEditModalOpen(false)}
         eventId={event.id}

@@ -318,6 +318,7 @@ export function EventImagePicker({
                     variant="ghost"
                     size="sm"
                     disabled={disabled}
+                    aria-label={`Удалить изображение ${index + 1}`}
                     onClick={() => handleRemove(index)}
                     className="text-muted-foreground hover:text-foreground"
                   >

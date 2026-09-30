@@ -15,6 +15,7 @@ import {
   updateEvent,
   uploadEventImage,
   removeEventImage,
+  type EventDto,
   type EventImageDto,
   type UpdateEventInput,
 } from "@/entities/event";
@@ -88,7 +89,12 @@ type EditEventModalProps = {
     imageUrls?: string[];
     images?: EventImageDto[];
   };
-  onSuccess?: () => void | Promise<unknown>;
+  /**
+   * Вызывается один раз после успешного сохранения. Получает итоговое событие
+   * из ответа PATCH: кэш детали уже обновлён ответом мутации, поэтому экрану не
+   * нужно повторно запрашивать данные (см. refreshEventQueries в entities/event).
+   */
+  onSuccess?: (updated?: EventDto) => void | Promise<unknown>;
 };
 
 export const EditEventModal = ({
@@ -251,12 +257,15 @@ export const EditEventModal = ({
         payload.imageUrl = orderedPaths[0] ?? null;
       }
 
-      if (Object.keys(payload).length > 0) {
-        await updateEvent(eventId, payload);
-      }
+      // PATCH здесь один и он же терминальный: кэш (деталь события + списки)
+      // обновляется ответом этой мутации, а не каждым шагом загрузки файлов.
+      const updated =
+        Object.keys(payload).length > 0
+          ? await updateEvent(eventId, payload)
+          : null;
 
       onClose();
-      await onSuccess?.();
+      await onSuccess?.(updated ?? undefined);
       notify.success("Событие обновлено!");
     } catch (error) {
       notifyApiError(error, "Не удалось обновить событие");
