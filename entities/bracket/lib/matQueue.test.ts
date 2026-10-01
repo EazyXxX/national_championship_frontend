@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import type { FightDto, MatDto } from "@/entities/bracket";
 
-import { selectNextFightId } from "./next-fight";
+import {
+  compareFightsBySchedule,
+  matActivityRank,
+  selectNextFightId,
+} from "./matQueue";
 
 function mat(id: string, number: number): MatDto {
   return { id, name: `Ковёр ${number}`, number, judges: [] };
@@ -185,5 +189,34 @@ describe("selectNextFightId", () => {
     expect(selectNextFightId(null, null)).toBeNull();
     expect(selectNextFightId([mat("m1", 1)], [])).toBeNull();
     expect(selectNextFightId([], [paired("f1", "m1", null)])).toBeNull();
+  });
+});
+
+describe("примитивы порядка ковра", () => {
+  it("ранг активности: живой — 0, судимый — 1, пустой и с завершёнными — 2", () => {
+    expect(matActivityRank([fight("f", "m1", { status: "IN_PROGRESS" })])).toBe(
+      0,
+    );
+    expect(matActivityRank([fight("f", "m1")])).toBe(1);
+    expect(matActivityRank([])).toBe(2);
+    expect(matActivityRank(undefined)).toBe(2);
+    expect(matActivityRank([fight("f", "m1", { status: "COMPLETED" })])).toBe(
+      2,
+    );
+  });
+
+  it("сравнение боёв: время, затем раунд и позиция", () => {
+    expect(
+      compareFightsBySchedule(
+        fight("a", "m1", { scheduledTime: "2026-10-01T10:00:00Z" }),
+        fight("b", "m1", { scheduledTime: "2026-10-01T11:00:00Z" }),
+      ),
+    ).toBeLessThan(0);
+    expect(
+      compareFightsBySchedule(
+        fight("a", "m1", { round: 2, scheduledTime: null }),
+        fight("b", "m1", { round: 1, scheduledTime: null }),
+      ),
+    ).toBeGreaterThan(0);
   });
 });

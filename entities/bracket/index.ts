@@ -56,6 +56,14 @@ export {
   type FightProgress,
   type CompetitionStats,
 } from "./lib/fightProgress";
+export {
+  compareFightsBySchedule,
+  isJudgeableFight,
+  isLiveFight,
+  matActivityRank,
+  groupFightsByMat,
+  selectNextFightId,
+} from "./lib/matQueue";
 export { getFightStatusLabel, getFightStatusColor } from "./lib/fightStatus";
 export {
   bracketGenerationWarnings,

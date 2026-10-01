@@ -8,6 +8,7 @@ import { formatEventTitle } from "@/entities/event";
 import {
   getEventFights,
   getMyMatsByEvent,
+  selectNextFightId,
   useMyJudgeEvents,
 } from "@/entities/bracket";
 import { useMe } from "@/entities/user";
@@ -17,7 +18,6 @@ import { formatDate } from "@/shared/lib/date/formatDate";
 import { cn } from "@/shared/lib/utils";
 import { Loader } from "@/shared/ui/loader";
 import { BoardError } from "@/shared/ui/board-error";
-import { selectNextFightId } from "../model/next-fight";
 
 type JudgeEvent = {
   id: string;

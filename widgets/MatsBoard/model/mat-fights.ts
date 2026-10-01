@@ -1,4 +1,8 @@
-import { isByeFight } from "@/entities/bracket";
+import {
+  compareFightsBySchedule,
+  isByeFight,
+  matActivityRank,
+} from "@/entities/bracket";
 import type { FightDto, MatDto } from "@/entities/bracket";
 
 export type Fight = FightDto & {
@@ -31,16 +35,6 @@ export function fighterFull(participant: FightDto["participant1"]): string {
   return `${participant.lastName} ${participant.firstName}`;
 }
 
-export function isActionableFight(fight: FightDto): boolean {
-  if (isByeFight(fight)) return false;
-  if (!fight.participant1 || !fight.participant2) return false;
-  return (
-    fight.status === "SCHEDULED" ||
-    fight.status === "IN_PROGRESS" ||
-    fight.status === "PAUSED"
-  );
-}
-
 /**
  * Бой дошёл до результата — его место в «Завершённых» на ковре.
  * Не путать с `!isActionableFight`: SCHEDULED-бой, ждущий победителя
@@ -50,13 +44,6 @@ export function isActionableFight(fight: FightDto): boolean {
 export function isFinishedFight(fight: FightDto): boolean {
   if (isByeFight(fight)) return false;
   return fight.status === "COMPLETED" || fight.status === "CANCELLED";
-}
-
-export function isLiveFight(fight: FightDto): boolean {
-  return (
-    isActionableFight(fight) &&
-    (fight.status === "IN_PROGRESS" || fight.status === "PAUSED")
-  );
 }
 
 export function matchupTitle(fight: FightDto): string {
@@ -83,12 +70,6 @@ export function judgesSummary(judges: MatDto["judges"]): string {
   return `${names.slice(0, 2).join(", ")} +${names.length - 2}`;
 }
 
-function matActivityRank(mat: MatView): number {
-  if (mat.fights.some(isLiveFight)) return 0;
-  if (mat.fights.some(isActionableFight)) return 1;
-  return 2;
-}
-
 export function buildMatsWithFights(
   mats: MatDto[] | null | undefined,
   fights: FightDto[] | null | undefined,
@@ -102,15 +83,11 @@ export function buildMatsWithFights(
     fights: fightList
       .filter((f) => f.mat?.id === mat.id)
       .map((f) => f as Fight)
-      .sort((a, b) => {
-        const ta = a.scheduledTime ? new Date(a.scheduledTime).getTime() : 0;
-        const tb = b.scheduledTime ? new Date(b.scheduledTime).getTime() : 0;
-        return ta - tb || a.round - b.round || a.position - b.position;
-      }),
+      .sort(compareFightsBySchedule),
   }));
 
   return views.sort((a, b) => {
-    const rank = matActivityRank(a) - matActivityRank(b);
+    const rank = matActivityRank(a.fights) - matActivityRank(b.fights);
     if (rank !== 0) return rank;
     return a.number - b.number;
   });

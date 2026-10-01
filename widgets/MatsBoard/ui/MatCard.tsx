@@ -11,14 +11,17 @@ import { cn } from "@/shared/lib/utils";
 import { ChevronDown, Users } from "lucide-react";
 import {
   fighterCompact,
-  isActionableFight,
   isFinishedFight,
-  isLiveFight,
   judgeCompactName,
   matchupTitle,
   type MatView,
 } from "../model/mat-fights";
-import { isByeFight } from "@/entities/bracket";
+import {
+  isByeFight,
+  // Судимый бой на ковре — то же правило, что и для очереди судьи.
+  isJudgeableFight as isActionableFight,
+  isLiveFight,
+} from "@/entities/bracket";
 
 const ACTION_BTN = "h-10 w-[5rem] shrink-0 px-2 text-xs font-medium";
 
