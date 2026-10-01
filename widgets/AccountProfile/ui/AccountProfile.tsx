@@ -11,10 +11,10 @@ import {
 } from "@/shared/ui/notice-banner";
 import { BoardError } from "@/shared/ui/board-error";
 import { ConfirmModal } from "@/shared/ui/confirm-modal";
+import { Button } from "@/shared/ui/button";
 import {
-  AuthForm,
-  ForgotPasswordDialog,
   resolveNextPath,
+  useAuthModalStore,
   useAuthStore,
   VerifyEmailNotice,
 } from "@/features/auth";
@@ -31,8 +31,7 @@ export default function Account() {
   const returnTo = resolveNextPath(useSearchParams().get("next"));
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const logout = useAuthStore((s) => s.logout);
-  const [isForgotOpen, setIsForgotOpen] = useState(false);
-  const [forgotEmail, setForgotEmail] = useState("");
+  const openAuth = useAuthModalStore((s) => s.open);
   const [isDeleteAccountOpen, setIsDeleteAccountOpen] = useState(false);
 
   if (loading && !me) {
@@ -55,20 +54,22 @@ export default function Account() {
     );
   }
   if (!me) {
+    // Форма входа живёт в AuthModal — здесь только точка входа для гостя.
     return (
       <main className="flex justify-center">
-        <div className="w-full max-w-[550px]">
-          <AuthForm
-            onForgotPassword={(email) => {
-              setForgotEmail(email);
-              setIsForgotOpen(true);
-            }}
-          />
-          <ForgotPasswordDialog
-            open={isForgotOpen}
-            email={forgotEmail}
-            onOpenChange={setIsForgotOpen}
-          />
+        <div className="w-full max-w-[550px] rounded-2xl bg-white p-6 text-center shadow-lg dark:bg-zinc-900 sm:p-8">
+          <h1 className="text-2xl font-bold">Личный кабинет</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Войдите или зарегистрируйтесь — заявки, документы и награды появятся
+            здесь.
+          </p>
+          <Button
+            type="button"
+            className="mt-6 h-11 w-full sm:h-9"
+            onClick={() => openAuth()}
+          >
+            Войти или зарегистрироваться
+          </Button>
         </div>
       </main>
     );

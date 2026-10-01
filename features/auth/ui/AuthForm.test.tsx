@@ -280,3 +280,41 @@ describe("AuthForm — состояние формы при ошибках submi
     ).toBeGreaterThan(0);
   });
 });
+
+describe("AuthForm — режимы входа и регистрации не переносят данные", () => {
+  it("после перехода на регистрацию поля пусты", async () => {
+    const user = userEvent.setup();
+    render(<AuthForm />);
+    await fillSignIn(user);
+    expect(emailInput()).toHaveValue("user@example.com");
+
+    await switchToSignUp(user);
+
+    expect(emailInput()).toHaveValue("");
+    expect(passwordInput()).toHaveValue("");
+  });
+
+  it("после возврата на вход поля тоже пусты", async () => {
+    const user = userEvent.setup();
+    render(<AuthForm />);
+    await switchToSignUp(user);
+    await fillSignUp(user);
+
+    await user.click(screen.getByRole("tab", { name: "Вход" }));
+
+    expect(emailInput()).toHaveValue("");
+    expect(passwordInput()).toHaveValue("");
+  });
+
+  it("ссылка «Забыли пароль?» есть только во входе", async () => {
+    const user = userEvent.setup();
+    render(<AuthForm />);
+    expect(
+      screen.getByRole("link", { name: "Забыли пароль?" }),
+    ).toBeInTheDocument();
+
+    await switchToSignUp(user);
+
+    expect(screen.queryByRole("link", { name: "Забыли пароль?" })).toBeNull();
+  });
+});

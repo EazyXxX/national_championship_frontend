@@ -15,6 +15,17 @@ const UPLOAD_PATHNAMES = [
   "/storage/v1/object/public/uploads/**",
 ] as const;
 
+/**
+ * Хосты загруженных картинок: `NEXT_PUBLIC_IMAGE_HOST` — один хост или список
+ * через запятую (локальный бэкенд + облачное хранилище тестового стенда).
+ */
+function imageHosts(): string[] {
+  return (process.env.NEXT_PUBLIC_IMAGE_HOST ?? "")
+    .split(",")
+    .map((host) => host.trim())
+    .filter(Boolean);
+}
+
 function uploadsRemotePatterns(): UploadsPattern[] {
   const patterns: UploadsPattern[] = [];
   const seen = new Set<string>();
@@ -49,10 +60,9 @@ function uploadsRemotePatterns(): UploadsPattern[] {
     }
   }
 
-  const imageHost = process.env.NEXT_PUBLIC_IMAGE_HOST;
-  if (imageHost) {
-    add("https", imageHost, UPLOAD_PATHNAMES[1]);
-    add("http", imageHost, UPLOAD_PATHNAMES[0]);
+  for (const host of imageHosts()) {
+    add("https", host, UPLOAD_PATHNAMES[1]);
+    add("http", host, UPLOAD_PATHNAMES[0]);
   }
 
   return patterns;
@@ -68,23 +78,23 @@ function apiOrigin(): string | null {
   }
 }
 
-/** Origin хоста картинок (Supabase Storage) для CSP img-src. */
-function imageOriginHost(): string | null {
-  const host = process.env.NEXT_PUBLIC_IMAGE_HOST?.trim();
-  if (!host) return null;
-  return host.startsWith("http") ? host : `https://${host}`;
+/** Origins хостов картинок (локальный бэкенд, Supabase Storage) для CSP img-src. */
+function imageOrigins(): string[] {
+  return imageHosts().map((host) =>
+    host.startsWith("http") ? host : `https://${host}`,
+  );
 }
 
 function contentSecurityPolicy(): string {
   const isDev = process.env.NODE_ENV !== "production";
   const origin = apiOrigin();
-  const imageOrigin = imageOriginHost();
+  const imageOriginsList = imageOrigins();
 
   const scriptSrc = isDev
     ? "'self' 'unsafe-inline' 'unsafe-eval'"
     : "'self' 'unsafe-inline'";
 
-  const imgSrc = ["'self'", "data:", "blob:", origin, imageOrigin]
+  const imgSrc = ["'self'", "data:", "blob:", origin, ...imageOriginsList]
     .filter(Boolean)
     .join(" ");
   const connectSrc = ["'self'", origin].filter(Boolean).join(" ");
@@ -114,6 +124,8 @@ function contentSecurityPolicy(): string {
 const nextConfig: NextConfig = {
   images: {
     remotePatterns: uploadsRemotePatterns(),
+    // Next 16 требует явный список: 75 — дефолт, 90 — качество обложек и лайтбокса.
+    qualities: [75, 90],
   },
   async rewrites() {
     const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "");

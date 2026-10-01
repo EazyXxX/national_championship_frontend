@@ -2,15 +2,22 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import { Calendar, ChevronRight, MapPin } from "lucide-react";
 import { formatEventTitle } from "@/entities/event";
-import { useMyJudgeEvents } from "@/entities/bracket";
+import {
+  getEventFights,
+  getMyMatsByEvent,
+  useMyJudgeEvents,
+} from "@/entities/bracket";
 import { useMe } from "@/entities/user";
+import { openFightDesk } from "@/features/open-fight";
+import { showNavigationVeil } from "@/shared/ui/navigation-veil";
 import { formatDate } from "@/shared/lib/date/formatDate";
 import { cn } from "@/shared/lib/utils";
 import { Loader } from "@/shared/ui/loader";
 import { BoardError } from "@/shared/ui/board-error";
+import { selectNextFightId } from "../model/next-fight";
 
 type JudgeEvent = {
   id: string;
@@ -19,10 +26,22 @@ type JudgeEvent = {
   location: string;
 };
 
-function EventRow({ event }: { event: JudgeEvent }) {
+function EventRow({
+  event,
+  onOpen,
+}: {
+  event: JudgeEvent;
+  onOpen: (eventId: string) => void;
+}) {
   return (
     <Link
       href={`/admin/${event.id}/mats`}
+      onClick={(e) => {
+        // Модификатор — открыть ковры в новой вкладке, а не пульт боя.
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        void onOpen(event.id);
+      }}
       className={cn(
         "flex w-full items-center gap-3 rounded-lg border border-border bg-card px-4 py-3.5",
         "transition-colors hover:border-foreground/20 hover:bg-foreground/[0.04]",
@@ -64,6 +83,29 @@ const JudgeEvents = () => {
       router.push("/");
     }
   }, [meLoading, isAuth, isJudge, router]);
+
+  const handleRowOpen = useCallback(
+    async (eventId: string) => {
+      // Шторка закрывает кадры, пока разрешается бой.
+      showNavigationVeil({ lockScroll: true });
+      try {
+        const [mats, fights] = await Promise.all([
+          getMyMatsByEvent(eventId),
+          getEventFights(eventId),
+        ]);
+        const nextFightId = selectNextFightId(mats, fights);
+        if (nextFightId) {
+          // Тот же вход, что и «Судить» на экране ковров.
+          openFightDesk(router, eventId, nextFightId);
+          return;
+        }
+      } catch {
+        // Не удалось разрешить бой — показываем список ковров.
+      }
+      router.push(`/admin/${eventId}/mats`);
+    },
+    [router],
+  );
 
   const {
     data: eventsData,
@@ -123,7 +165,7 @@ const JudgeEvents = () => {
         <ul className="flex w-full max-w-xl flex-col gap-2">
           {activeEvents.map((event) => (
             <li key={event.id}>
-              <EventRow event={event} />
+              <EventRow event={event} onOpen={handleRowOpen} />
             </li>
           ))}
         </ul>

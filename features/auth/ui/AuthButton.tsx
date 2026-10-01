@@ -6,8 +6,10 @@ import { User } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/utils";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { AuthModal } from "./AuthModal";
 import { useAuthModalStore } from "../model/authModal.store";
+import { pageOwnsAuthCta } from "../model/authCtaRoutes";
 
 type AuthButtonProps = {
   collapseAuthorizedNav?: boolean;
@@ -18,6 +20,8 @@ const AuthButton = ({ collapseAuthorizedNav = false }: AuthButtonProps) => {
   const { isJudge, isAdmin, isSuperAdmin } = usePermissionsStore();
   const ready = useAuthReady();
   const openAuth = useAuthModalStore((s) => s.open);
+  // CTA принадлежит странице — шапка его не дублирует (см. authCtaRoutes).
+  const pageOwnsCta = pageOwnsAuthCta(usePathname());
 
   const showAuthorized = ready && isAuthorized;
   const showUsersButton = showAuthorized && (isAdmin || isSuperAdmin);
@@ -25,7 +29,7 @@ const AuthButton = ({ collapseAuthorizedNav = false }: AuthButtonProps) => {
 
   return (
     <>
-      {!ready ? (
+      {pageOwnsCta ? null : !ready ? (
         isAuthorized ? (
           <Button
             variant="sameOutline"

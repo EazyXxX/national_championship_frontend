@@ -363,7 +363,6 @@ export function AuthForm({
             ? err.message
             : "Проверьте введённые данные и попробуйте снова");
       notify.error(description);
-      console.error(err);
     } finally {
       setLoading(false);
     }
@@ -424,6 +423,8 @@ export function AuthForm({
       value={tab}
       onValueChange={(val) => {
         setTab(val as AuthTabs);
+        // Вход и регистрация независимы: значения между ними не переносятся.
+        setForm(initialForm);
         setPendingEmail("");
         setErrors(initialErrors);
         const focused = document.activeElement;

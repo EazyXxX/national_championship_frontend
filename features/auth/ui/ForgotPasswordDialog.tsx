@@ -125,11 +125,13 @@ const ForgotPasswordDialog = ({
   };
 
   /** Отсчёт читают и глазами, и скринридером — отсюда aria-live. */
-  const resendLabel = resending
-    ? "Отправляем…"
-    : resendCooling
-      ? <span aria-live="polite">{formatResendWait(resendSecondsLeft)}</span>
-      : "Отправить письмо ещё раз";
+  const resendLabel = resending ? (
+    "Отправляем…"
+  ) : resendCooling ? (
+    <span aria-live="polite">{formatResendWait(resendSecondsLeft)}</span>
+  ) : (
+    "Отправить письмо ещё раз"
+  );
 
   return (
     <Modal
@@ -172,8 +174,6 @@ const ForgotPasswordDialog = ({
           <p className="text-sm text-muted-foreground">
             {FORGOT_PASSWORD_SENT_HINT}
           </p>
-
-          <div aria-hidden className="border-t border-border/70" />
 
           <div className="space-y-2">
             <p className="text-sm text-muted-foreground">
