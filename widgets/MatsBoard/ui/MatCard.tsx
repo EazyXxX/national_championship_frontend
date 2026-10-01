@@ -18,9 +18,10 @@ import {
 } from "../model/mat-fights";
 import {
   isByeFight,
-  // Судимый бой на ковре — то же правило, что и для очереди судьи.
+  // Судимый бой в списке «Дальше» — то же правило, что и для очереди судьи.
   isJudgeableFight as isActionableFight,
   isLiveFight,
+  selectCurrentFightOnMat,
 } from "@/entities/bracket";
 
 const ACTION_BTN = "h-10 w-[5rem] shrink-0 px-2 text-xs font-medium";
@@ -350,7 +351,9 @@ export function MatCard({
   onToggleJudgesExpanded: () => void;
 }) {
   const liveFight = mat.fights.find(isLiveFight);
-  const nextFight = liveFight ?? mat.fights.find(isActionableFight);
+  // Кнопка «Судить» открывает бой по общему правилу очереди судьи — тому же,
+  // что выбирает тап по событию, когда доходит до этого ковра.
+  const nextFight = selectCurrentFightOnMat(mat.fights);
   const isLiveNext = Boolean(liveFight);
   const isPaused = liveFight?.status === "PAUSED";
   const isInProgress = liveFight?.status === "IN_PROGRESS";

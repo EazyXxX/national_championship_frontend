@@ -6,11 +6,13 @@ import { notifyApiError } from "@/shared/api/notifyError";
 import { eventLockHeadline, useEventLocked } from "@/entities/event";
 import {
   adjustFightPausedDuration,
-  assignFightJudge as assignFightJudgeApi,
   completeFight as completeFightApi,
+  isLiveStatus,
+  isLiveFight,
   pauseFight as pauseFightApi,
   reopenFight as reopenFightApi,
   resumeFight as resumeFightApi,
+  selectNextFightOnMat,
   startFight as startFightApi,
   submitFightDecision as submitFightDecisionApi,
   updateFightScores as updateFightScoresApi,
@@ -144,12 +146,10 @@ function getDisplayedElapsedSeconds(
 export function useFightDesk(
   fightId: string,
   eventId: string,
-  options?: { judgeUserId?: string | null },
 ): UseFightDesk {
   const router = useRouter();
   const searchParams = useSearchParams();
   const isFullscreen = searchParams?.get("fullscreen") === "1";
-  const judgeUserId = options?.judgeUserId ?? null;
 
   /** Соревнование завершено — пульт только для чтения. */
   const { lock } = useEventLocked(eventId || undefined);
@@ -210,25 +210,19 @@ export function useFightDesk(
     },
   );
 
-  const nextFight = useMemo(() => {
-    if (!matFights) return null;
-    const upcoming = matFights
-      .filter(
-        (f) =>
-          f.id !== fightId &&
-          (f.status === "SCHEDULED" ||
-            f.status === "IN_PROGRESS" ||
-            f.status === "PAUSED"),
-      )
-      .sort((a, b) => {
-        const ta = a.scheduledTime ? new Date(a.scheduledTime).getTime() : 0;
-        const tb = b.scheduledTime ? new Date(b.scheduledTime).getTime() : 0;
-        return ta - tb || a.round - b.round || a.position - b.position;
-      });
-    return upcoming[0] ?? null;
-  }, [matFights, fightId]);
+  const nextFight = useMemo(
+    () =>
+      // Очередь текущего ковра — общий селектор из entities/bracket: тот же
+      // порядок, что на экране ковров и в списке событий.
+      selectNextFightOnMat(matFights, fightId),
+    [matFights, fightId],
+  );
 
   /** Next bracket fight already started/finished → reopen would break the grid. */
+  /**
+   * Следующий бой сетки уже начат/сыгран → reopen сорвал бы сетку. Проверяем и
+   * бои на паузе, и завершённые: пауза — это уже начатый бой, а не «не начатый».
+   */
   const reopenBlockedByDownstream = useMemo(() => {
     if (!fight?.winner?.id || !bracketFights) return false;
     const winnerId = fight.winner.id;
@@ -237,20 +231,14 @@ export function useFightDesk(
         f.id !== fightId &&
         f.round > fight.round &&
         (f.participant1?.id === winnerId || f.participant2?.id === winnerId) &&
-        (f.status === "IN_PROGRESS" ||
-          f.status === "PAUSED" ||
-          f.status === "COMPLETED"),
+        (isLiveStatus(f.status) || f.status === "COMPLETED"),
     );
   }, [bracketFights, fight, fightId]);
 
   const otherLiveOnMat = useMemo(() => {
     if (!matFights || !needsMatOccupancyCheck) return null;
     return (
-      matFights.find(
-        (item) =>
-          item.id !== fightId &&
-          (item.status === "IN_PROGRESS" || item.status === "PAUSED"),
-      ) ?? null
+      matFights.find((item) => item.id !== fightId && isLiveFight(item)) ?? null
     );
   }, [matFights, fightId, needsMatOccupancyCheck]);
 
@@ -292,15 +280,10 @@ export function useFightDesk(
     [fight],
   );
 
-  const ensureFightJudge = useCallback(async () => {
-    if (!judgeUserId) return;
-    try {
-      await assignFightJudgeApi(fightId, judgeUserId);
-    } catch {
-      // Non-fatal: result still stands if attribution fails.
-    }
-  }, [fightId, judgeUserId]);
-
+  // Судью боя проставляет бэкенд сам — на старте он берёт активного судью,
+  // который запустил бой (FightsService.resolveJudgeForStart). Отдельная
+  // ручка назначения есть только у администратора, поэтому пульту судьи она не
+  // нужна и вызывать её отсюда было ошибкой: ответ 403 на каждый стоп.
   const handleStartFight = useCallback(async () => {
     if (otherLiveOnMat) {
       notify.error("Нельзя начать бой", {
@@ -311,13 +294,12 @@ export function useFightDesk(
     }
     try {
       await startFightApi(fightId);
-      await ensureFightJudge();
       setUndoStack([]);
       notify.success("Бой начат");
     } catch (err: unknown) {
       notifyApiError(err, "Не удалось начать бой");
     }
-  }, [fightId, otherLiveOnMat, ensureFightJudge]);
+  }, [fightId, otherLiveOnMat]);
 
   const settleCompletedClock = useCallback(
     async (completed: FightDto) => {
@@ -337,7 +319,6 @@ export function useFightDesk(
 
   const handleStopFight = useCallback(async () => {
     try {
-      await ensureFightJudge();
       const completed = await completeFightApi(fightId);
       await settleCompletedClock(completed);
       setUndoStack([]);
@@ -355,7 +336,7 @@ export function useFightDesk(
       notifyApiError(err, "Не удалось завершить бой");
       throw err;
     }
-  }, [fightId, ensureFightJudge, settleCompletedClock]);
+  }, [fightId, settleCompletedClock]);
 
   const isScoreDraw = Boolean(
     fight && (fight.participant1Score ?? 0) === (fight.participant2Score ?? 0),
@@ -405,7 +386,6 @@ export function useFightDesk(
         } else if (fight && frozenElapsedRef.current == null) {
           frozenElapsedRef.current = getDisplayedElapsedSeconds(fight);
         }
-        await ensureFightJudge();
         const completed = await submitFightDecisionApi(fightId, {
           winnerId,
           reason,
@@ -421,7 +401,7 @@ export function useFightDesk(
         setSubmittingDecision(false);
       }
     },
-    [fight, fightId, decisionReason, ensureFightJudge, settleCompletedClock],
+    [fight, fightId, decisionReason, settleCompletedClock],
   );
 
   const handleAddTime = useCallback(
@@ -511,7 +491,6 @@ export function useFightDesk(
           participant1Submission: participant === "P2",
           participant2Submission: participant === "P1",
         });
-        await ensureFightJudge();
         const completed = await completeFightApi(fightId);
         await settleCompletedClock(completed);
         setUndoStack([]);
@@ -522,7 +501,7 @@ export function useFightDesk(
         setUpdatingScores(false);
       }
     },
-    [fight, fightId, ensureFightJudge, settleCompletedClock],
+    [fight, fightId, settleCompletedClock],
   );
 
   const handleAwardOpponent = useCallback(
@@ -543,7 +522,6 @@ export function useFightDesk(
         } else if (frozenElapsedRef.current == null) {
           frozenElapsedRef.current = getDisplayedElapsedSeconds(fight);
         }
-        await ensureFightJudge();
         const completed = await submitFightDecisionApi(fightId, {
           winnerId,
           reason,
@@ -557,7 +535,7 @@ export function useFightDesk(
         setUpdatingScores(false);
       }
     },
-    [fight, fightId, ensureFightJudge, settleCompletedClock],
+    [fight, fightId, settleCompletedClock],
   );
 
   const handleInjury = useCallback(

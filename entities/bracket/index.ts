@@ -50,6 +50,9 @@ export {
 export {
   isByeFight,
   isActionableFight,
+  isLiveStatus,
+  isRunningStatus,
+  isFinishedStatus,
   fightsProgress,
   bracketProgress,
   competitionStatsFromBrackets,
@@ -58,11 +61,14 @@ export {
 } from "./lib/fightProgress";
 export {
   compareFightsBySchedule,
+  compareMatsByActivity,
   isJudgeableFight,
   isLiveFight,
   matActivityRank,
   groupFightsByMat,
   selectNextFightId,
+  selectNextFightOnMat,
+  selectCurrentFightOnMat,
 } from "./lib/matQueue";
 export { getFightStatusLabel, getFightStatusColor } from "./lib/fightStatus";
 export {

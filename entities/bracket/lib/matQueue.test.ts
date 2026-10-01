@@ -2,10 +2,15 @@ import { describe, expect, it } from "vitest";
 
 import type { FightDto, MatDto } from "@/entities/bracket";
 
+import { isFinishedStatus, isLiveStatus, isRunningStatus } from "./fightProgress";
 import {
   compareFightsBySchedule,
+  compareMatsByActivity,
+  groupFightsByMat,
   matActivityRank,
+  selectCurrentFightOnMat,
   selectNextFightId,
+  selectNextFightOnMat,
 } from "./matQueue";
 
 function mat(id: string, number: number): MatDto {
@@ -218,5 +223,215 @@ describe("примитивы порядка ковра", () => {
         fight("b", "m1", { round: 1, scheduledTime: null }),
       ),
     ).toBeGreaterThan(0);
+  });
+});
+
+describe("compareMatsByActivity — общий компаратор ковров", () => {
+  it("ставит живой ковёр перед судимым, а внутри ранга — по номеру", () => {
+    const fightsByMat = groupFightsByMat(
+      [mat("m1", 1), mat("m2", 2)],
+      [
+        fight("f-live", "m2", { status: "IN_PROGRESS" }),
+        fight("f-wait", "m1"),
+      ],
+    );
+
+    const ordered = [mat("m1", 1), mat("m2", 2)].sort(
+      compareMatsByActivity(fightsByMat),
+    );
+
+    expect(ordered.map((m) => m.id)).toEqual(["m2", "m1"]);
+  });
+
+  it("на двух живых коврах решает номер ковра", () => {
+    const fightsByMat = groupFightsByMat(
+      [mat("m2", 2), mat("m1", 1)],
+      [
+        fight("f-m2", "m2", { status: "IN_PROGRESS" }),
+        fight("f-m1", "m1", { status: "PAUSED" }),
+      ],
+    );
+
+    const ordered = [mat("m2", 2), mat("m1", 1)].sort(
+      compareMatsByActivity(fightsByMat),
+    );
+
+    expect(ordered.map((m) => m.id)).toEqual(["m1", "m2"]);
+  });
+
+  it("порядок карточек совпадает с тем, что открывает очередь судьи", () => {
+    const mats = [mat("m1", 1), mat("m2", 2)];
+    const fights = [
+      fight("f-live", "m2", {
+        status: "IN_PROGRESS",
+        scheduledTime: "2026-10-01T12:00:00Z",
+      }),
+      paired("f-next", "m1", "2026-10-01T10:00:00Z"),
+    ];
+    const byMat = groupFightsByMat(mats, fights);
+    const ordered = [...mats].sort(compareMatsByActivity(byMat));
+
+    // Первый ковёр в этом порядке — тот, чей текущий бой откроет «Судить»
+    // и тап по событию: значит, его выигрывает живой бой, а не более ранний
+    // по расписанию.
+    expect(ordered[0].id).toBe("m2");
+    expect(selectCurrentFightOnMat(byMat.get(ordered[0].id))?.id).toBe(
+      "f-live",
+    );
+    expect(selectNextFightId(mats, fights)).toBe("f-live");
+  });
+});
+
+describe("примитивы статусов", () => {
+  it("живой: идёт и стоит на паузе; идущий — только без паузы", () => {
+    expect(isLiveStatus("IN_PROGRESS")).toBe(true);
+    expect(isLiveStatus("PAUSED")).toBe(true);
+    expect(isLiveStatus("SCHEDULED")).toBe(false);
+    expect(isRunningStatus("IN_PROGRESS")).toBe(true);
+    // Пауза — живой бой, но не идущий: фильтр «Идут» её не считает.
+    expect(isRunningStatus("PAUSED")).toBe(false);
+  });
+
+  it("завершённый: COMPLETED и отменённый, но не ждущий и не идущий", () => {
+    expect(isFinishedStatus("COMPLETED")).toBe(true);
+    expect(isFinishedStatus("CANCELLED")).toBe(true);
+    expect(isFinishedStatus("PAUSED")).toBe(false);
+    expect(isFinishedStatus("SCHEDULED")).toBe(false);
+  });
+});
+
+describe("selectCurrentFightOnMat — бой кнопки «Судить» на карточке ковра", () => {
+  it("живой бой важнее более раннего запланированного", () => {
+    const current = selectCurrentFightOnMat([
+      paired("f-early", "m1", "2026-10-01T10:00:00Z"),
+      fight("f-live", "m1", {
+        status: "PAUSED",
+        scheduledTime: "2026-10-01T11:00:00Z",
+      }),
+    ]);
+
+    expect(current?.id).toBe("f-live");
+  });
+
+  it("без живых — первый судимый по времени → раунду → позиции", () => {
+    const current = selectCurrentFightOnMat([
+      fight("f-r2", "m1", { round: 2, scheduledTime: null }),
+      paired("f-r1", "m1", null),
+    ]);
+
+    expect(current?.id).toBe("f-r1");
+  });
+
+  it("совпадает с пер-ковровым шагом selectNextFightId", () => {
+    const fights = [
+      fight("f-live", "m1", {
+        status: "IN_PROGRESS",
+        scheduledTime: "2026-10-01T10:00:00Z",
+      }),
+      paired("f-next", "m1", "2026-10-01T09:00:00Z"),
+      fight("f-bye", "m1", { isBye: true }),
+      paired("f-tail", "m1", "2026-10-01T11:00:00Z"),
+    ];
+
+    expect(selectCurrentFightOnMat(fights)?.id).toBe("f-live");
+    expect(selectNextFightId([mat("m1", 1)], fights)).toBe("f-live");
+  });
+
+  it("автопроход, незаполненная пара и завершённые не открываются", () => {
+    expect(
+      selectCurrentFightOnMat([
+        fight("f-bye", "m1", { isBye: true }),
+        fight("f-waiting", "m1", { participant2: null }),
+        fight("f-done", "m1", { status: "COMPLETED" }),
+      ]),
+    ).toBeNull();
+  });
+});
+
+describe("selectNextFightOnMat — очередь «Следующий» на пульте", () => {
+  it("исключает текущий бой и предлагает следующий по времени", () => {
+    const next = selectNextFightOnMat(
+      [
+        paired("f-current", "m1", "2026-10-01T09:00:00Z"),
+        paired("f-next", "m1", "2026-10-01T09:11:00Z"),
+        paired("f-later", "m1", "2026-10-01T09:22:00Z"),
+      ],
+      "f-current",
+    );
+
+    expect(next?.id).toBe("f-next");
+  });
+
+  it("при равном времени решают раунд и позиция", () => {
+    const next = selectNextFightOnMat(
+      [
+        fight("f-r2p1", "m1", {
+          round: 2,
+          position: 1,
+          scheduledTime: "2026-10-01T10:00:00Z",
+        }),
+        fight("f-r1p2", "m1", {
+          round: 1,
+          position: 2,
+          scheduledTime: "2026-10-01T10:00:00Z",
+        }),
+        fight("f-r1p1", "m1", {
+          round: 1,
+          position: 1,
+          scheduledTime: "2026-10-01T10:00:00Z",
+        }),
+      ],
+      null,
+    );
+
+    expect(next?.id).toBe("f-r1p1");
+  });
+
+  it("автопроходы и бои без определённой пары не предлагаются", () => {
+    const next = selectNextFightOnMat(
+      [
+        paired("f-current", "m1", "2026-10-01T09:00:00Z"),
+        fight("f-bye", "m1", {
+          isBye: true,
+          scheduledTime: "2026-10-01T09:01:00Z",
+        }),
+        fight("f-waiting", "m1", {
+          participant2: null,
+          scheduledTime: "2026-10-01T09:02:00Z",
+        }),
+        fight("f-done", "m1", {
+          status: "COMPLETED",
+          scheduledTime: "2026-10-01T09:03:00Z",
+        }),
+        fight("f-cancelled", "m1", {
+          status: "CANCELLED",
+          scheduledTime: "2026-10-01T09:04:00Z",
+        }),
+      ],
+      "f-current",
+    );
+
+    expect(next).toBeNull();
+  });
+
+  it("живой бой на ковре попадает в очередь", () => {
+    const next = selectNextFightOnMat(
+      [
+        paired("f-current", "m1", "2026-10-01T09:00:00Z"),
+        fight("f-running", "m1", {
+          status: "IN_PROGRESS",
+          scheduledTime: "2026-10-01T09:30:00Z",
+        }),
+      ],
+      "f-current",
+    );
+
+    expect(next?.id).toBe("f-running");
+  });
+
+  it("без боёв и без данных возвращает null", () => {
+    expect(selectNextFightOnMat([], "f-current")).toBeNull();
+    expect(selectNextFightOnMat(null, "f-current")).toBeNull();
+    expect(selectNextFightOnMat(undefined, undefined)).toBeNull();
   });
 });

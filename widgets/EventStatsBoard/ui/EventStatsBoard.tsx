@@ -22,6 +22,7 @@ import {
   useMatsByEvent,
   competitionStatsFromBrackets,
   isActionableFight,
+  isLiveStatus,
   type BracketDto,
 } from "@/entities/bracket";
 import {
@@ -197,9 +198,7 @@ export function EventStatsBoard() {
         const completed = actionable.filter(
           (f) => f.status === "COMPLETED",
         ).length;
-        const live = actionable.filter(
-          (f) => f.status === "IN_PROGRESS" || f.status === "PAUSED",
-        ).length;
+        const live = actionable.filter((f) => isLiveStatus(f.status)).length;
         const finalFight =
           bracket.fights.find((f) => f.isFinal) ??
           [...bracket.fights].sort((a, b) => b.round - a.round)[0];
@@ -240,9 +239,7 @@ export function EventStatsBoard() {
         };
         row.total += 1;
         if (fight.status === "COMPLETED") row.completed += 1;
-        if (fight.status === "IN_PROGRESS" || fight.status === "PAUSED") {
-          row.live += 1;
-        }
+        if (isLiveStatus(fight.status)) row.live += 1;
       }
     }
     return [...byMat.values()].sort((a, b) =>

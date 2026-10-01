@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { isRunningStatus } from "@/entities/bracket";
 import { cn } from "@/shared/lib/utils";
 import { TableCell, TableRow } from "@/shared/ui/table";
 import type { FightGroupNode } from "../model/group-fights";
@@ -24,9 +25,7 @@ export function GroupSection({
   colSpan: number;
 }) {
   const [collapsed, setCollapsed] = useState(false);
-  const liveCount = group.fights.filter(
-    (f) => f.status === "IN_PROGRESS",
-  ).length;
+  const liveCount = group.fights.filter((f) => isRunningStatus(f.status)).length;
   const isPrimary = level === "primary";
   const children = group.children;
 
@@ -144,9 +143,7 @@ export function GroupMobileSection({
   columns: FightsColumnVisibility;
 }) {
   const [collapsed, setCollapsed] = useState(false);
-  const liveCount = group.fights.filter(
-    (f) => f.status === "IN_PROGRESS",
-  ).length;
+  const liveCount = group.fights.filter((f) => isRunningStatus(f.status)).length;
   const children = group.children;
 
   return (

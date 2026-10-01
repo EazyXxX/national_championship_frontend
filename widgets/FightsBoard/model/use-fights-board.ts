@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
+  compareFightsBySchedule,
+  isLiveStatus,
   useEventFights,
   useJudgeEventAccess,
   type FightDto,
@@ -28,14 +30,14 @@ export const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
 
 /** True once the fight was actually started (so scores make sense). */
 export function hasStarted(fight: FightDto): boolean {
-  return (
-    fight.status === "IN_PROGRESS" ||
-    fight.status === "PAUSED" ||
-    fight.status === "COMPLETED"
-  );
+  return isLiveStatus(fight.status) || fight.status === "COMPLETED";
 }
 
-/** Фильтрация и сортировка боёв: по ковру, затем по раунду и позиции. */
+/**
+ * Фильтрация и сортировка боёв: по ковру, затем по назначенному времени,
+ * раунду и позиции. Компаратор боёв — общий примитив очереди судьи, чтобы
+ * порядок в таблице не расходился с порядком на ковре и на пульте.
+ */
 export function filterAndSortFights(
   fights: FightDto[],
   statusFilter: StatusFilter,
@@ -58,9 +60,7 @@ export function filterAndSortFights(
   return [...filtered].sort((a, b) => {
     const matA = a.mat?.number ?? 999;
     const matB = b.mat?.number ?? 999;
-    if (matA !== matB) return matA - matB;
-    if (a.round !== b.round) return a.round - b.round;
-    return a.position - b.position;
+    return matA - matB || compareFightsBySchedule(a, b);
   });
 }
 

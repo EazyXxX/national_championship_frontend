@@ -21,6 +21,29 @@ export function isActionableFight(fight: FightLike): boolean {
   return !isByeFight(fight);
 }
 
+/**
+ * Статусы боя как примитивы, а не как разбросанные по экранам сравнения.
+ * Фильтры досок и подсчёт прогресса берут эти предикаты, иначе «Идут» на
+ * одном экране и «живой» в очереди судьи рано или поздно разойдутся.
+ */
+export function isLiveStatus(status: string | undefined): boolean {
+  return status === "IN_PROGRESS" || status === "PAUSED";
+}
+
+/** Бой дошёл до результата: COMPLETED или отменённый. */
+export function isFinishedStatus(status: string | undefined): boolean {
+  return status === "COMPLETED" || status === "CANCELLED";
+}
+
+/**
+ * Бой идёт именно сейчас — без паузы. Отдельное от `isLiveStatus`: фильтр
+ * «Идут» и счётчик на группе не должны считать бой на паузе, который судья
+ * остановил, тогда как ранг активности ковра — должен.
+ */
+export function isRunningStatus(status: string | undefined): boolean {
+  return status === "IN_PROGRESS";
+}
+
 export type FightProgress = {
   total: number;
   completed: number;
@@ -35,8 +58,8 @@ export function fightsProgress(fights: FightLike[]): FightProgress {
   for (const fight of fights) {
     if (!isActionableFight(fight)) continue;
     total += 1;
-    if (fight.status === "COMPLETED") completed += 1;
-    if (fight.status === "IN_PROGRESS" || fight.status === "PAUSED") live += 1;
+    if (isFinishedStatus(fight.status)) completed += 1;
+    if (isLiveStatus(fight.status)) live += 1;
   }
   return { total, completed, live };
 }

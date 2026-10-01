@@ -1,7 +1,9 @@
 import {
   compareFightsBySchedule,
+  compareMatsByActivity,
+  groupFightsByMat,
   isByeFight,
-  matActivityRank,
+  isFinishedStatus,
 } from "@/entities/bracket";
 import type { FightDto, MatDto } from "@/entities/bracket";
 
@@ -43,7 +45,7 @@ export function fighterFull(participant: FightDto["participant1"]): string {
  */
 export function isFinishedFight(fight: FightDto): boolean {
   if (isByeFight(fight)) return false;
-  return fight.status === "COMPLETED" || fight.status === "CANCELLED";
+  return isFinishedStatus(fight.status);
 }
 
 export function matchupTitle(fight: FightDto): string {
@@ -75,20 +77,23 @@ export function buildMatsWithFights(
   fights: FightDto[] | null | undefined,
 ): MatView[] {
   const fightList = fights ?? [];
+  // Ранг активности считается по боям каждого ковра — тот же примитив, что у
+  // очереди судьи, поэтому карточка «Судить» первой открывает именно верхний
+  // ковёр, а тап по событию в «Моих соревнованиях» — тот же бой.
+  const fightsByMat = groupFightsByMat(mats, fightList);
+  const byActivity = compareMatsByActivity(fightsByMat);
+
   const views = (mats ?? []).map((mat) => ({
     id: mat.id,
     name: mat.name,
     number: mat.number,
     judges: mat.judges ?? [],
-    fights: fightList
-      .filter((f) => f.mat?.id === mat.id)
+    fights: (fightsByMat.get(mat.id) ?? [])
       .map((f) => f as Fight)
       .sort(compareFightsBySchedule),
   }));
 
-  return views.sort((a, b) => {
-    const rank = matActivityRank(a.fights) - matActivityRank(b.fights);
-    if (rank !== 0) return rank;
-    return a.number - b.number;
-  });
+  // Номер ковра в MatView — тот же, что в MatDto, поэтому компаратор очереди
+  // судьи сортирует и карточки экрана ковров.
+  return views.sort(byActivity);
 }

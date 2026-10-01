@@ -565,9 +565,11 @@ export default function JudgeFightPage({
   const isAuth = Boolean(user);
   const roleCanOperate = isJudge || isPlatformAdmin(user);
 
-  const fightDesk = useFightDesk(fightId, eventId, {
-    judgeUserId: isJudge ? user?.id : null,
-  });
+  // Судью боя проставляет сам сервер на старте (resolveJudgeForStart берёт
+  // активного судью, запустившего бой). Отдельный PATCH /fights/:id/judge
+  // доступен только администратору, поэтому вызывать его с пульта судьи
+  // бессмысленно — он всегда отвечал 403.
+  const fightDesk = useFightDesk(fightId, eventId);
   const rootRef = useRef<HTMLDivElement>(null);
   /** Начало жеста для свайпа по карточке (портрет). */
   const swipeStart = useRef<{ x: number; y: number } | null>(null);

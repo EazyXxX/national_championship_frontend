@@ -6,7 +6,7 @@
  */
 
 import type { FightDto, MatDto } from "../model/types";
-import { isByeFight } from "./fightProgress";
+import { isByeFight, isLiveStatus } from "./fightProgress";
 
 /** Бои ковра — по назначенному времени, затем по раунду и позиции. */
 export function compareFightsBySchedule(a: FightDto, b: FightDto): number {
@@ -28,10 +28,7 @@ export function isJudgeableFight(fight: FightDto): boolean {
 
 /** Бой идёт сейчас или стоит на паузе. */
 export function isLiveFight(fight: FightDto): boolean {
-  return (
-    isJudgeableFight(fight) &&
-    (fight.status === "IN_PROGRESS" || fight.status === "PAUSED")
-  );
+  return isJudgeableFight(fight) && isLiveStatus(fight.status);
 }
 
 /** Живой ковёр — 0, с судимым боем — 1, остальные — 2. */
@@ -60,6 +57,25 @@ export function groupFightsByMat(
 }
 
 /**
+ * Порядок ковров: ранг активности, затем номер. Ранг считается по боям ковра,
+ * поэтому «первым» всегда оказывается ковёр, который судья ведёт прямо сейчас.
+ *
+ * Берёт только `{ id, number }`: и MatDto, и MatView с экрана ковров подходят
+ * под этот тип, поэтому один и тот же компаратор сортирует и очередь судьи,
+ * и карточки ковров.
+ */
+export function compareMatsByActivity(
+  fightsByMat: Map<string, FightDto[]>,
+): (a: { id: string; number: number }, b: { id: string; number: number }) => number {
+  return (a, b) => {
+    const rank =
+      matActivityRank(fightsByMat.get(a.id)) -
+      matActivityRank(fightsByMat.get(b.id));
+    return rank || a.number - b.number;
+  };
+}
+
+/**
  * Бой, который судья открывает первым. Порядок совпадает с порядком карточек
  * на экране ковров: ковры с живым боем, затем с судимым, внутри ранга — по
  * номеру ковра, бои ковра — по времени.
@@ -71,20 +87,46 @@ export function selectNextFightId(
   fights: FightDto[] | null | undefined,
 ): string | null {
   const fightsByMat = groupFightsByMat(mats, fights);
-
-  const orderedMats = [...(mats ?? [])].sort((a, b) => {
-    const rank =
-      matActivityRank(fightsByMat.get(a.id)) -
-      matActivityRank(fightsByMat.get(b.id));
-    return rank || a.number - b.number;
-  });
+  const orderedMats = [...(mats ?? [])].sort(
+    compareMatsByActivity(fightsByMat),
+  );
 
   for (const mat of orderedMats) {
-    const list = [...(fightsByMat.get(mat.id) ?? [])].sort(
-      compareFightsBySchedule,
-    );
-    const fight = list.find(isLiveFight) ?? list.find(isJudgeableFight);
+    const fight = selectCurrentFightOnMat(fightsByMat.get(mat.id));
     if (fight) return fight.id;
   }
   return null;
+}
+
+/**
+ * Текущий бой ковра — то, что открывает кнопка «Судить» на его карточке и что
+ * выбирает тап по событию, когда доходит до этого ковра: живой бой важнее
+ * расписания (ковёр мог уйти вперёд от плана), без живого — первый судимый
+ * по времени → раунду → позиции, без автопроходов и боёв без пары.
+ *
+ * `null` — судимых боёв на ковре нет.
+ */
+export function selectCurrentFightOnMat(
+  fights: FightDto[] | null | undefined,
+): FightDto | null {
+  const list = [...(fights ?? [])].sort(compareFightsBySchedule);
+  return list.find(isLiveFight) ?? list.find(isJudgeableFight) ?? null;
+}
+
+/**
+ * Следующий бой текущего ковра — кнопка «Следующий» на пульте. Кандидаты уже
+ * скоуплены запросом к одному ковру; текущий (завершённый) бой исключается.
+ * Порядок тот же, что в общей очереди судьи: время → раунд → позиция, без
+ * автопроходов и боёв без определённой пары.
+ *
+ * `null` — на ковре не осталось судимых боёв.
+ */
+export function selectNextFightOnMat(
+  fights: FightDto[] | null | undefined,
+  currentFightId: string | null | undefined,
+): FightDto | null {
+  const upcoming = (fights ?? [])
+    .filter((f) => f.id !== currentFightId && isJudgeableFight(f))
+    .sort(compareFightsBySchedule);
+  return upcoming[0] ?? null;
 }
