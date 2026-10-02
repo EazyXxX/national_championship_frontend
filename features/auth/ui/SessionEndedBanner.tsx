@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { X } from "lucide-react";
 import { useAuthStore } from "@/shared/lib/auth";
+import { hideSessionEndedBanner } from "../model/authCtaRoutes";
 
 const REASON_MESSAGES: Record<"password-changed" | "expired", string> = {
   "password-changed":
@@ -18,10 +19,12 @@ const REASON_MESSAGES: Record<"password-changed" | "expired", string> = {
  * пароль сброшен (этим или другим устройством) либо токен устарел.
  * Рядовой logout пользователя баннер не показывает: у той причины
  * sessionEndedReason остаётся null.
+ *
+ * Своего CTA входа у баннера нет: на всех экранах вход есть в шапке, поэтому
+ * остаётся только крестик.
  */
 export function SessionEndedBanner() {
   const sessionEndedReason = useAuthStore((s) => s.sessionEndedReason);
-  const router = useRouter();
   const pathname = usePathname();
   const [dismissed, setDismissed] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -34,7 +37,14 @@ export function SessionEndedBanner() {
     setDismissed(false);
   }, [sessionEndedReason]);
 
-  const visible = mounted && sessionEndedReason !== null && !dismissed;
+  // На /account и /verify-email вход уже идёт — баннер там просто перекрывает
+  // форму, поэтому решение о скрытии живёт в чистой функции рядом с
+  // pageOwnsAuthCta и проверяется тестом без рендера.
+  const visible =
+    mounted &&
+    sessionEndedReason !== null &&
+    !dismissed &&
+    !hideSessionEndedBanner(pathname);
 
   if (!visible || !sessionEndedReason) return null;
 
@@ -47,27 +57,14 @@ export function SessionEndedBanner() {
         <p className="flex-1 text-sm leading-5">
           {REASON_MESSAGES[sessionEndedReason]}
         </p>
-        <div className="flex shrink-0 items-center gap-1">
-          <button
-            type="button"
-            onClick={() => {
-              useAuthStore.setState({ sessionEndedReason: null });
-              router.push("/account");
-              if (pathname === "/account") router.refresh();
-            }}
-            className="rounded-md px-2 py-1 text-sm font-medium underline decoration-amber-500/60 underline-offset-4 hover:decoration-amber-500"
-          >
-            Войти
-          </button>
-          <button
-            type="button"
-            aria-label="Скрыть уведомление"
-            onClick={() => setDismissed(true)}
-            className="rounded-md p-1 hover:bg-amber-900/10 dark:hover:bg-amber-100/10"
-          >
-            <X className="h-4 w-4" aria-hidden />
-          </button>
-        </div>
+        <button
+          type="button"
+          aria-label="Скрыть уведомление"
+          onClick={() => setDismissed(true)}
+          className="shrink-0 rounded-md p-1 hover:bg-amber-900/10 dark:hover:bg-amber-100/10"
+        >
+          <X className="h-4 w-4" aria-hidden />
+        </button>
       </div>
     </div>
   );

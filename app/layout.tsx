@@ -5,8 +5,7 @@ import { Providers } from "@/app/Providers";
 import { Toaster } from "@/shared/ui/sonner";
 import { ScrollToTop } from "@/shared/ui/scroll-to-top";
 import { NavigationVeilGate } from "@/shared/ui/navigation-veil-gate";
-import { SessionEndedBanner } from "@/shared/ui/session-ended-banner";
-import { MePrefetcher } from "@/features/auth";
+import { MePrefetcher, SessionEndedBanner } from "@/features/auth";
 import { CookieConsentBanner } from "@/widgets/LegalConsent";
 
 const geistSans = Geist({

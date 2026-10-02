@@ -4,6 +4,7 @@ export { AuthModal } from "./ui/AuthModal";
 export { default as ForgotPasswordDialog } from "./ui/ForgotPasswordDialog";
 export { VerifyEmailNotice } from "./ui/VerifyEmailNotice";
 export { MePrefetcher } from "./ui/MePrefetcher";
+export { SessionEndedBanner } from "./ui/SessionEndedBanner";
 export { useAuthModalStore } from "./model/authModal.store";
 export { accountHref, resolveNextPath } from "./model/safeNextPath";
 export { useAuthStore } from "@/shared/lib/auth";
