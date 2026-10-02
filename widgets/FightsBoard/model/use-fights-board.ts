@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import {
   compareFightsBySchedule,
   isLiveStatus,
+  isRunningStatus,
   useEventFights,
   useJudgeEventAccess,
   type FightDto,
@@ -48,7 +49,7 @@ export function filterAndSortFights(
       case "SCHEDULED":
         return fight.status === "SCHEDULED";
       case "LIVE":
-        return fight.status === "IN_PROGRESS";
+        return isRunningStatus(fight.status);
       case "PAUSED":
         return fight.status === "PAUSED";
       case "COMPLETED":
@@ -79,7 +80,7 @@ export function countFightsByStatus(
     if (!isReadyFight(fight)) continue;
     counts.ALL += 1;
     if (fight.status === "SCHEDULED") counts.SCHEDULED += 1;
-    else if (fight.status === "IN_PROGRESS") counts.LIVE += 1;
+    else if (isRunningStatus(fight.status)) counts.LIVE += 1;
     else if (fight.status === "PAUSED") counts.PAUSED += 1;
     else if (fight.status === "COMPLETED") counts.COMPLETED += 1;
   }

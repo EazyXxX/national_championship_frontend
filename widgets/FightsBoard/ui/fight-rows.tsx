@@ -6,6 +6,9 @@ import {
   getFightStatusLabel,
   getFightOutcomeDetails,
   formatFightJudgeName,
+  // Идущий бой — общий примитив статусов: тот же, что считает «идёт: N»
+  // в заголовках групп, иначе подсветка строки и счётчик разойдутся.
+  isRunningStatus,
   type FightDto,
 } from "@/entities/bracket";
 import { useRouter } from "next/navigation";
@@ -67,7 +70,7 @@ export function FightMobileCard({
   const router = useRouter();
   const started = hasStarted(fight);
   const winnerId = fight.winner?.id;
-  const isLive = fight.status === "IN_PROGRESS";
+  const isLive = isRunningStatus(fight.status);
   const hasParticipants = Boolean(fight.participant1 && fight.participant2);
   const canFight = canOpenDesk && hasParticipants;
   const isCompleted = fight.status === "COMPLETED";
@@ -250,7 +253,7 @@ export function FightRow({
 }) {
   const started = hasStarted(fight);
   const winnerId = fight.winner?.id;
-  const isLive = fight.status === "IN_PROGRESS";
+  const isLive = isRunningStatus(fight.status);
   // Открывать можно только бои с определёнными участниками.
   const hasParticipants = Boolean(fight.participant1 && fight.participant2);
   const canFight = canOpenDesk && hasParticipants;

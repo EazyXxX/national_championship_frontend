@@ -1,16 +1,19 @@
 "use client";
 
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { isPlatformAdmin, useMe } from "@/entities/user";
 import { mapQuery, queryKeys } from "@/shared/lib/query";
 import { getMyJudgeEvents } from "../api/judges";
+import {
+  canAccessFight,
+  canOperateFight,
+  type FightAccessActor,
+  type FightAccessTarget,
+} from "../lib/fightAccess";
 import { useMyMatsByEvent } from "./useMats";
 
-type FightAccessShape = {
-  mat?: { id: string } | null;
-  judge?: { id: string } | null;
-} | null;
+type FightAccessShape = FightAccessTarget;
 
 export function useMyJudgeEvents(options?: { enabled?: boolean }) {
   const enabled = options?.enabled ?? true;
@@ -68,13 +71,31 @@ export function useJudgeEventAccess(eventId: string) {
     isAuth && (isAdmin || (isJudgeOnly && assignedToEvent)),
   );
 
-  function canAccessFight(fight: FightAccessShape) {
-    if (isAdmin) return true;
-    if (!isJudgeOnly || !assignedToEvent || !fight) return false;
-    if (me?.id && fight.judge?.id === me.id) return true;
-    if (fight.mat?.id && myMatIds.has(fight.mat.id)) return true;
-    return false;
-  }
+  /**
+   * Правило «кто видит бой и кто может его вести» — чистые функции в
+   * `lib/fightAccess`: та же политика, что в FightAccessPolicy на бэкенде, и
+   * она же под тестами, а не только в браузере.
+   */
+  const actor = useMemo<FightAccessActor>(
+    () => ({
+      isAdmin,
+      isJudgeOnly,
+      assignedToEvent,
+      userId: me?.id,
+      myMatIds,
+    }),
+    [isAdmin, isJudgeOnly, assignedToEvent, me?.id, myMatIds],
+  );
+
+  const canAccess = useCallback(
+    (fight: FightAccessShape) => canAccessFight(actor, fight),
+    [actor],
+  );
+
+  const canOperate = useCallback(
+    (fight: FightAccessShape) => canOperateFight(actor, fight),
+    [actor],
+  );
 
   return {
     me,
@@ -89,6 +110,7 @@ export function useJudgeEventAccess(eventId: string) {
     assignedToEvent,
     canAccessEvent,
     myMatIds,
-    canAccessFight,
+    canAccessFight: canAccess,
+    canOperateFight: canOperate,
   };
 }

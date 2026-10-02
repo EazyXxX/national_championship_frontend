@@ -18,6 +18,7 @@ import {
   updateFightScores as updateFightScoresApi,
   useEventFights,
   useFight,
+  useJudgeEventAccess,
   type FightDto,
 } from "@/entities/bracket";
 
@@ -74,6 +75,10 @@ export type UseFightDesk = {
   eventNotStartedLabel: string;
   /** Полная причина для баннера и кнопки «Старт». */
   eventNotStartedReason: string;
+  /** Бой ведёт другой судья — причина, по которой пульт только для чтения. */
+  foreignJudgeReason: string | null;
+  /** То же короткой строкой для тесной шапки телефона. */
+  foreignJudgeLabel: string | null;
   /** Счёт равный — после Стоп сразу модалка решения судьи. */
   isScoreDraw: boolean;
   handleStartFight: () => Promise<void>;
@@ -143,16 +148,19 @@ function getDisplayedElapsedSeconds(
   return 0;
 }
 
-export function useFightDesk(
-  fightId: string,
-  eventId: string,
-): UseFightDesk {
+export function useFightDesk(fightId: string, eventId: string): UseFightDesk {
   const router = useRouter();
   const searchParams = useSearchParams();
   const isFullscreen = searchParams?.get("fullscreen") === "1";
 
   /** Соревнование завершено — пульт только для чтения. */
   const { lock } = useEventLocked(eventId || undefined);
+  /**
+   * Кто ведёт бой — по той же политике, что на бэкенде (canOperateFight):
+   * админ и судья боя всегда, судья ковра — пока бой не идёт. Идущий бой
+   * другого судьи пульт не ведёт, хотя и остаётся открытым на просмотр.
+   */
+  const access = useJudgeEventAccess(eventId);
 
   const [updatingScores, setUpdatingScores] = useState(false);
   const [decisionOpen, setDecisionOpen] = useState(false);
@@ -706,12 +714,30 @@ export function useFightDesk(
   // Своя подписка «не начато», пока событие просто не стартовало (не закрыто
   // завершением/отменой/архивом — для них есть eventLocked-баннер).
   const eventNotStarted = !lock.started && !eventLocked;
+  /**
+   * Идущий бой ведёт другой судья: пульт показывает бой, но табло закрыто до
+   * паузы — на паузе судья ковра может забрать бой и продолжить его.
+   */
+  const foreignJudgeReason =
+    fight && isFightRunning && !access.canOperateFight(fight)
+      ? "Бой ведёт другой судья: пока бой идёт, счёт и время недоступны. Замена возможна на паузе."
+      : null;
+  /** Та же причина короткой строкой — для тесной шапки телефона. */
+  const foreignJudgeLabel = foreignJudgeReason
+    ? "Бой ведёт другой судья"
+    : null;
+  const canOperate = foreignJudgeReason === null;
   const canStart =
-    fightStatus === "SCHEDULED" && !otherLiveOnMat && !fightLocked;
-  const canStop = (isFightRunning || isFightPaused) && !fightLocked;
-  const canPause = isFightRunning && !fightLocked;
-  const canResume = isFightPaused && !fightLocked;
-  const canEditScores = (isFightRunning || isFightPaused) && !fightLocked;
+    fightStatus === "SCHEDULED" &&
+    !otherLiveOnMat &&
+    !fightLocked &&
+    canOperate;
+  const canStop =
+    (isFightRunning || isFightPaused) && !fightLocked && canOperate;
+  const canPause = isFightRunning && !fightLocked && canOperate;
+  const canResume = isFightPaused && !fightLocked && canOperate;
+  const canEditScores =
+    (isFightRunning || isFightPaused) && !fightLocked && canOperate;
   const canUndo = canEditScores && undoStack.length > 0 && !updatingScores;
   const lastUndoLabel =
     undoStack.length > 0 ? undoStack[undoStack.length - 1].label : null;
@@ -719,7 +745,8 @@ export function useFightDesk(
     isFightCompleted &&
     !fight?.isBye &&
     !reopenBlockedByDownstream &&
-    !fightLocked;
+    !fightLocked &&
+    canOperate;
   /** Короткая подпись блокировки — для тесной шапки телефона. */
   const eventLockedLabel = eventLockHeadline(lock);
   const eventLockedReason = `${eventLockedLabel} — результаты боя изменить нельзя`;
@@ -752,6 +779,8 @@ export function useFightDesk(
     eventNotStarted,
     eventNotStartedLabel,
     eventNotStartedReason,
+    foreignJudgeReason,
+    foreignJudgeLabel,
     isScoreDraw,
     handleStartFight,
     handleStopFight,

@@ -60,6 +60,13 @@ export {
   type CompetitionStats,
 } from "./lib/fightProgress";
 export {
+  canAccessFight,
+  canOperateFight,
+  ownsFight,
+  type FightAccessActor,
+  type FightAccessTarget,
+} from "./lib/fightAccess";
+export {
   compareFightsBySchedule,
   compareMatsByActivity,
   isJudgeableFight,

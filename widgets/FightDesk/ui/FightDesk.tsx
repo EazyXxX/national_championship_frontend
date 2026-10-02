@@ -970,6 +970,8 @@ export default function JudgeFightPage({
     eventNotStarted,
     eventNotStartedLabel,
     eventNotStartedReason,
+    foreignJudgeReason,
+    foreignJudgeLabel,
     isScoreDraw,
     handleStartFight,
     handleStopFight,
@@ -1307,10 +1309,14 @@ export default function JudgeFightPage({
                 {categoryLabel}
                 {fight.isFinal ? " · Финал" : ""}
               </p>
-              {eventLocked || eventNotStarted ? (
+              {eventLocked || eventNotStarted || foreignJudgeLabel ? (
                 <p className="flex items-center justify-center gap-1 text-[11px] font-medium text-amber-700 dark:text-amber-300">
                   <Lock className="h-3 w-3 shrink-0" />
-                  {eventLocked ? eventLockedLabel : eventNotStartedLabel}
+                  {eventLocked
+                    ? eventLockedLabel
+                    : eventNotStarted
+                      ? eventNotStartedLabel
+                      : foreignJudgeLabel}
                 </p>
               ) : (
                 <FightTimer
@@ -1384,10 +1390,14 @@ export default function JudgeFightPage({
                   {categoryLabel}
                   {fight.isFinal ? " · Финал" : ""}
                 </p>
-                {eventLocked || eventNotStarted ? (
+                {eventLocked || eventNotStarted || foreignJudgeReason ? (
                   <p className="mt-0.5 flex items-center justify-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-300">
                     <Lock className="h-3.5 w-3.5 shrink-0" />
-                    {eventLocked ? eventLockedReason : eventNotStartedReason}
+                    {eventLocked
+                      ? eventLockedReason
+                      : eventNotStarted
+                        ? eventNotStartedReason
+                        : foreignJudgeReason}
                   </p>
                 ) : null}
               </div>

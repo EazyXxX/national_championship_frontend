@@ -107,7 +107,16 @@ export type FightDto = {
     number?: number;
     judges?: unknown[];
   } | null;
-  judge: { id: string; firstName: string; lastName: string } | null;
+  /**
+   * Судья боя. `id` — запись судьи, а `userId` — её пользователь: сравнивать
+   * с текущим пользователем нужно именно `userId` (см. useJudgeEventAccess).
+   */
+  judge: {
+    id: string;
+    userId?: string | null;
+    firstName: string;
+    lastName: string;
+  } | null;
   bracket?: {
     id: string;
     weightCategory?: WeightCategoryView;
