@@ -78,8 +78,6 @@ export function FightMobileCard({
 
   const nameClass = (participant: FightDto["participant1"]) =>
     cn(
-      // leading-tight вместо leading-snug: на две строки имён это 4 px, а
-      // подвал с кнопкой всё равно задаёт карточке основную высоту.
       "truncate font-medium leading-tight",
       started &&
         (winnerId === participant?.id
@@ -164,11 +162,9 @@ export function FightMobileCard({
           </div>
         ) : null}
 
-        {/* Имена и счёт — как в десктопной таблице: имена слева, счёт —
-            узкой колонкой на фиксированном расстоянии от левого края (2.5rem
-            отступа от имён). Раньше имя растягивалось через flex-1 и счёт
-            уезжал на другой конец блока — на планшете он «висел в воздухе»
-            посередине карточки. */}
+        {/* Имена и счёт — как в десктопной таблице: счёт узкой колонкой на
+            фиксированном расстоянии от имён, иначе на планшете он «висит в
+            воздухе» посередине карточки. */}
         <div
           className={cn(
             "grid items-baseline gap-x-3",
@@ -198,8 +194,6 @@ export function FightMobileCard({
         {/* Подвал карточки: исход слева, действие справа — как в карточках
             ковров, где кнопка стоит под именами, а не сбоку от счёта. */}
         {outcomeLine || canFight ? (
-          // Небольшой отступ сверху: имена и футер не должны сливаться в
-          // единый блок, но и лишней высоты карточке добавлять не хотим.
           <div className="mt-1 flex items-center gap-2">
             {outcomeLine ? (
               <p
@@ -214,9 +208,9 @@ export function FightMobileCard({
             {canFight ? (
               <Button
                 type="button"
-                // Рамка и у завершённого боя: «Просмотр» здесь — единственное
-                // действие карточки (а завершены большинство), и призрачная
-                // кнопка читалась как подпись, а не как орган управления.
+                // «Просмотр» здесь — единственное действие карточки, и
+                // призрачная кнопка читалась как подпись, а не как орган
+                // управления.
                 variant="outline"
                 size="sm"
                 className={cn(
@@ -254,7 +248,6 @@ export function FightRow({
   const started = hasStarted(fight);
   const winnerId = fight.winner?.id;
   const isLive = isRunningStatus(fight.status);
-  // Открывать можно только бои с определёнными участниками.
   const hasParticipants = Boolean(fight.participant1 && fight.participant2);
   const canFight = canOpenDesk && hasParticipants;
   const isCompleted = fight.status === "COMPLETED";
@@ -386,8 +379,8 @@ export function FightRow({
             <Button
               asChild
               size="sm"
-              // Рамка и у «Просмотр»: завершённых боёв большинство, призрачная
-              // кнопка читалась как подпись, а не как орган управления.
+              // Завершённых боёв большинство, а «Просмотр» — единственное
+              // действие строки: призрачная кнопка читалась как подпись.
               variant="outline"
               className="relative text-muted-foreground"
             >

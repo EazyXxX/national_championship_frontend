@@ -288,10 +288,9 @@ export function useFightDesk(fightId: string, eventId: string): UseFightDesk {
     [fight],
   );
 
-  // Судью боя проставляет бэкенд сам — на старте он берёт активного судью,
-  // который запустил бой (FightsService.resolveJudgeForStart). Отдельная
-  // ручка назначения есть только у администратора, поэтому пульту судьи она не
-  // нужна и вызывать её отсюда было ошибкой: ответ 403 на каждый стоп.
+  // Судью боя проставляет сервер на старте (resolveJudgeForStart). Отдельный
+  // PATCH /fights/:id/judge доступен только администратору, поэтому с пульта
+  // судьи его не зовём.
   const handleStartFight = useCallback(async () => {
     if (otherLiveOnMat) {
       notify.error("Нельзя начать бой", {

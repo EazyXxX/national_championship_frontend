@@ -202,7 +202,6 @@ export default function ManagementPage() {
   }
 
   if (!eventData) {
-    // Запрос события ещё летит (eventLoading).
     return <AdminBoardSkeleton />;
   }
 

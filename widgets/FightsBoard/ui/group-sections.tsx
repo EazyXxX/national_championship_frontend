@@ -130,8 +130,7 @@ export function GroupSection({
   );
 }
 
-/** Раскрывающаяся группа в мобильном списке карточек. */
-export function GroupMobileSection({
+/** Раскрывающаяся группа в мобильном списке карточек. */export function GroupMobileSection({
   group,
   eventId,
   canOpenDesk,

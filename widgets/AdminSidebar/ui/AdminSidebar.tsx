@@ -168,13 +168,10 @@ export function AdminMobileNav() {
   const router = useRouter();
   const items = useAdminNav();
 
-  // Триггер Radix (react-dropdown-menu 2.1.6) открывает меню уже на pointerdown.
-  // Из-за этого на тач-устройствах меню открывалось, когда пользователь начинал
-  // скроллить страницу пальцем над sticky-шапкой (pointerdown приходит раньше,
-  // чем браузер понимает, что жест — это скролл). Поэтому для touch/pen мы
-  // блокируем открытие по pointerdown и открываем меню только по короткому «тапу»:
-  // в onPointerUp при сдвиге меньше 10px. Скролл-жест получает pointercancel
-  // (или сдвиг за порог) — меню не открывается, страница скроллится как раньше.
+  // Триггер Radix открывает меню уже на pointerdown, а на тач-устройствах он
+  // приходит раньше, чем браузер понял, что жест — скролл. Поэтому для
+  // touch/pen открываем только по короткому тапу: сдвиг меньше 10px в
+  // onPointerUp. Скролл даёт pointercancel — меню не открывается.
   const [menuOpen, setMenuOpen] = useState(false);
   const tapRef = useRef<{ x: number; y: number; menuWasOpen: boolean } | null>(
     null,

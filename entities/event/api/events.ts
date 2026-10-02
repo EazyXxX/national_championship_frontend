@@ -109,7 +109,7 @@ export async function getEvents(options?: {
     ),
     { auth: false },
   );
-  // Бэкенд исторически возвращал голый массив, теперь — конверт пагинации.
+  // Бэкенд может отдать как голый массив, так и конверт пагинации.
   // Толерантность к обеим формам: порядок деплоя бэкенда и фронта не важен.
   const list = Array.isArray(response) ? response : (response?.items ?? []);
   return (list ?? []).map(mapEvent);

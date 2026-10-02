@@ -33,8 +33,8 @@ export function MyRegistrations({ userId }: MyRegistrationsProps) {
       })
       .catch((err) => {
         console.error(err);
-        // Раньше сбой выглядел как «вы пока не зарегистрированы»: пустой список
-        // вместо ошибки, и исправить это было нечем.
+        // Сбой отделяем от пустого списка: иначе «вы пока не зарегистрированы»
+        // выглядело бы как ошибка, и повторить запрос было бы нечем.
         if (!cancelled) {
           setError(err);
           setRegistrations([]);

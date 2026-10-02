@@ -747,8 +747,7 @@ export function CompactBracket({
           from.push(fromCenters[idx]);
         }
       }
-      // Обратная совместимость: если связей нет (старые данные) — берём
-      // соседние бои по индексу, как раньше.
+      // Без связей (старые данные) — берём соседние бои по индексу.
       if (from.length === 0) {
         const a = fromCenters[i * 2];
         const b = fromCenters[i * 2 + 1];

@@ -121,14 +121,12 @@ export function usePinchZoom(
       pointers.current.set(event.pointerId, point);
 
       if (isFirst) {
-        // Один палец: потенциальный пан (и кандидат на клик).
         movedDistance.current = 0;
         isPanning.current = true;
         prevPanPoint.current = point;
         return;
       }
       if (pointers.current.size === 2) {
-        // Второй палец: переключаемся на pinch.
         isPanning.current = false;
         prevPanPoint.current = null;
         const pts = Array.from(pointers.current.values());

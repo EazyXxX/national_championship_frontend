@@ -47,8 +47,8 @@ function fight(overrides: Partial<NonNullable<FightAccessTarget>> = {}) {
 
 describe("ownsFight — бой ведёт этот пользователь", () => {
   it("совпадает по пользователю записи судьи, а не по её id", () => {
-    // В бою лежит запись судьи: её `id` — не id пользователя. Раньше правило
-    // сравнивало именно их, и судья боя не узнавал свой бой.
+    // В бою лежит запись судьи: её `id` — не id пользователя, сверяемся
+    // именно с пользователем.
     const mine = fight({ judge: { id: "judge-record", userId: ME } });
     expect(ownsFight(matJudge(), mine)).toBe(true);
     expect(ownsFight(matJudge(), fight())).toBe(false);

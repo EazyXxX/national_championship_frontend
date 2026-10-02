@@ -144,8 +144,8 @@ function MatchupLine({ fight }: { fight: FightDto }) {
 
   const nameClass = (participant: FightDto["participant1"]) =>
     cn(
-      // Каждый боец — на своей строке: как в карточках боёв. «А vs Б» в одну
-      // строку на узких карточках обрезало вторую фамилию в середину.
+      // Каждый боец — на своей строке: «А vs Б» в одну строку обрезает вторую
+      // фамилию.
       "block min-w-0 truncate text-sm font-medium text-foreground",
       completed &&
         (winnerId === participant?.id
@@ -205,15 +205,12 @@ function FightRow({
 }) {
   const bye = isByeFight(fight);
 
-  // Счёт и кнопка живут в сетке: имена — широкая колонка слева, счёт —
-  // узкая колонка сразу правее имён, кнопка — справа.
   const showScore = mode === "finished" && !bye;
 
   return (
     <div
       className={cn(
-        // Две строки бойцов + счёт одной парой в узкой колонке:
-        // выравнивание по центру, т.к. у MatchupLine теперь два этажа.
+        // Два этажа MatchupLine + счёт: выравниваем по центру узкой колонки.
         "grid items-center gap-x-3 gap-y-2 px-2.5 py-2",
         showScore
           ? "grid-cols-[minmax(0,1fr)_2.75rem_auto]"
@@ -226,8 +223,8 @@ function FightRow({
       {!bye && mode === "finished" ? (
         <Button
           type="button"
-          // Рамка и у «Просмотр»: в списке завершённых боёв это единственное
-          // действие строки, призрачная кнопка читалась как подпись.
+          // В списке завершённых боёв это единственное действие строки,
+          // поэтому рамка: призрачная кнопка читалась бы как подпись.
           variant="outline"
           size="sm"
           className={cn(ACTION_BTN, "text-muted-foreground")}
@@ -354,8 +351,6 @@ export function MatCard({
   onToggleJudgesExpanded: () => void;
 }) {
   const liveFight = mat.fights.find(isLiveFight);
-  // Кнопка «Судить» открывает бой по общему правилу очереди судьи — тому же,
-  // что выбирает тап по событию, когда доходит до этого ковра.
   const nextFight = selectCurrentFightOnMat(mat.fights);
   const isLiveNext = Boolean(liveFight);
   const isPaused = liveFight?.status === "PAUSED";
@@ -364,10 +359,9 @@ export function MatCard({
     ? mat.fights.filter((fight) => fight.id !== nextFight.id)
     : mat.fights;
   const upcomingFights = restFights.filter(isActionableFight);
-  // Только реально закончившиеся бои. Не `!isActionableFight`: SCHEDULED-бой,
-  // ждущий победителя предыдущего круга, ещё ничего не сыграл — раньше он
-  // проваливался сюда и рендерился как «TBD vs TBD 0:0» с кнопкой «Просмотр».
-  // Полная структура с ждущими боями — на вкладке «Сетки».
+  // Не `!isActionableFight`: SCHEDULED-бой, ждущий победителя предыдущего круга,
+  // ещё ничего не сыграл и на ковре ему не место. Полная структура с ждущими
+  // боями — на вкладке «Сетки».
   const finishedFights = restFights.filter(isFinishedFight);
   const liveStatus = isPaused
     ? ("PAUSED" as const)
@@ -377,9 +371,8 @@ export function MatCard({
   const queueHint = isLiveNext
     ? "Нельзя начать, пока не завершён текущий бой."
     : null;
-  // Бой ведёт другой судья: «Судить» тут только обещало бы 403, поэтому вместо
-  // кнопки — короткая подпись. Имя не дублируем: состав судей ковра уже показан
-  // в шапке карточки, а здесь важно лишь объяснить, почему вести бой нельзя.
+  // Бой ведёт другой судья — «Судить» отвело бы 403. Имя не дублируем: состав
+  // судей ковра уже показан в шапке карточки.
   const nextFightIsForeign = Boolean(nextFight) && !canOperateFight(nextFight);
 
   return (
@@ -425,9 +418,8 @@ export function MatCard({
               {nextFight ? (
                 <div
                   className={cn(
-                    // На планшете карточка сужается до ~340px (2 колонки),
-                    // на всю ширину — только на телефоне: меру строки пары
-                    // ограничиваем, чтобы статус/пара/кнопка не разъезжались.
+                    // Меру строки пары ограничиваем: на планшете карточка
+                    // сужается до ~340px, и статус с бойцами разъезжаются.
                     "flex items-start gap-2 rounded-md border-l-[3px] bg-muted/20 py-2 pl-2.5 pr-1.5 max-md:max-w-full",
                     isInProgress && "border-l-sky-500 bg-sky-500/5",
                     isPaused && "border-l-amber-500 bg-amber-500/5",
