@@ -98,6 +98,7 @@ export default function MatsBoard() {
               key={mat.id}
               mat={mat}
               canManage={board.canManage}
+              canOperateFight={board.canOperateFight}
               onAssignJudges={board.openMatJudgesDialog}
               onOpenFight={board.openFight}
               judgesExpanded={judgesExpanded}

@@ -12,6 +12,7 @@ import {
   useMatsByEvent,
   useMyMatsByEvent,
   type MatDto,
+  type FightDto,
 } from "@/entities/bracket";
 import { notify } from "@/shared/ui/notify";
 import { notifyApiError } from "@/shared/api/notifyError";
@@ -167,6 +168,18 @@ export function useMatsBoard() {
     openFightDesk(router, eventId, fightId);
   };
 
+  /**
+   * Может ли текущий пользователь вести этот бой — то же правило, что в пульте
+   * боя (`canOperateFight`), чтобы карточка не предлагала «Судить» там, где
+   * сервер ответит 403. Пока права не догрузились, доверяем кнопке: иначе карточка
+   * на секунду мигнёт «бой ведёт другой судья» у своего судьи.
+   */
+  const canOperateFight = useCallback(
+    (fight: FightDto | null | undefined) =>
+      access.fightAccessLoading || access.canOperateFight(fight),
+    [access],
+  );
+
   const openMatJudgesDialog = (matId: string) => {
     const mat = (mats || []).find((item) => item.id === matId);
     if (!mat) return;
@@ -239,6 +252,7 @@ export function useMatsBoard() {
     savingJudges,
     otherMatNamesByJudgeId,
     openFight,
+    canOperateFight,
     openMatJudgesDialog,
     toggleMatJudge,
     handleAssignJudgesToMat,

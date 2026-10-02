@@ -338,6 +338,7 @@ function MatStatus({ status }: { status: "IN_PROGRESS" | "PAUSED" | null }) {
 export function MatCard({
   mat,
   canManage,
+  canOperateFight,
   onAssignJudges,
   onOpenFight,
   judgesExpanded,
@@ -345,6 +346,8 @@ export function MatCard({
 }: {
   mat: MatView;
   canManage: boolean;
+  /** Право вести конкретный бой — см. `canOperateFight` в fightAccess. */
+  canOperateFight: (fight: FightDto | null | undefined) => boolean;
   onAssignJudges: (matId: string) => void;
   onOpenFight: (fightId: string) => void;
   judgesExpanded: boolean;
@@ -374,6 +377,10 @@ export function MatCard({
   const queueHint = isLiveNext
     ? "Нельзя начать, пока не завершён текущий бой."
     : null;
+  // Бой ведёт другой судья: «Судить» тут только обещало бы 403, поэтому вместо
+  // кнопки — короткая подпись. Имя не дублируем: состав судей ковра уже показан
+  // в шапке карточки, а здесь важно лишь объяснить, почему вести бой нельзя.
+  const nextFightIsForeign = Boolean(nextFight) && !canOperateFight(nextFight);
 
   return (
     <Card className="flex h-full flex-col gap-0 py-0">
@@ -443,17 +450,23 @@ export function MatCard({
                       <MatchupLine fight={nextFight} />
                     </div>
                   </div>
-                  <Button
-                    type="button"
-                    size="sm"
-                    className={cn(
-                      ACTION_BTN,
-                      "mt-0.5 border-transparent bg-red-600 text-white shadow-sm hover:bg-red-500 dark:bg-red-500 dark:hover:bg-red-400",
-                    )}
-                    onClick={() => onOpenFight(nextFight.id)}
-                  >
-                    Судить
-                  </Button>
+                  {nextFightIsForeign ? (
+                    <p className="mt-0.5 w-[5rem] shrink-0 text-xs leading-4 text-muted-foreground">
+                      Бой ведёт другой судья
+                    </p>
+                  ) : (
+                    <Button
+                      type="button"
+                      size="sm"
+                      className={cn(
+                        ACTION_BTN,
+                        "mt-0.5 border-transparent bg-red-600 text-white shadow-sm hover:bg-red-500 dark:bg-red-500 dark:hover:bg-red-400",
+                      )}
+                      onClick={() => onOpenFight(nextFight.id)}
+                    >
+                      Судить
+                    </Button>
+                  )}
                 </div>
               ) : (
                 <div className="flex items-start rounded-md py-2 pl-2.5">
