@@ -13,6 +13,12 @@ export type AthleteFormData = {
 
 export type AthleteFormErrors = Partial<Record<keyof AthleteFormData, string>>;
 
+/**
+ * Возраст, до которого включительно спортсмен выступает в традиционном
+ * панкратионе. Старше — классический панкратион.
+ */
+export const TRADITIONAL_DISCIPLINE_MAX_AGE = 16;
+
 export const emptyAthleteForm: AthleteFormData = {
   firstName: "",
   lastName: "",
@@ -44,6 +50,28 @@ export function disciplineLabel(displayName: string): string {
     return "традиционный панкратион";
   if (displayName === "Classical Pankration") return "классический панкратион";
   return displayName;
+}
+
+/**
+ * Дисциплина по возрасту участника: детям до 16 лет включительно — традиционный
+ * панкратион, спортсменам старше — классический. Выбор дисциплины в форме
+ * автоматический и вручную не редактируется.
+ */
+export function disciplineNameForAge(age: number): string {
+  return age <= TRADITIONAL_DISCIPLINE_MAX_AGE
+    ? DISCIPLINES.TRADITIONAL.name
+    : DISCIPLINES.CLASSICAL.name;
+}
+
+/**
+ * Дисциплина по дате рождения. Пока дата не выбрана, дисциплина не определена
+ * (пустая строка) — форма и валидация ждут дату рождения.
+ */
+export function disciplineNameForDateOfBirth(
+  dateOfBirth: Date | undefined,
+): string {
+  if (!dateOfBirth) return "";
+  return disciplineNameForAge(calculateAge(dateOfBirth));
 }
 
 export function validateAthleteForm(data: AthleteFormData): AthleteFormErrors {

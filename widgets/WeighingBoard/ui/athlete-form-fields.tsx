@@ -186,15 +186,11 @@ export function AthleteFormFields({
           >
             Дисциплина
           </Label>
-          <Select
-            value={data.disciplineName}
-            onValueChange={(value) => onChange({ disciplineName: value })}
-            disabled={disabled}
-          >
+          <Select value={data.disciplineName} disabled>
             <SelectTrigger
               className={`w-full min-w-0 ${errors.disciplineName ? "border-red-500 focus:ring-red-500" : ""}`}
             >
-              <SelectValue placeholder="Выберите дисциплину" />
+              <SelectValue placeholder="Укажите дату рождения" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={DISCIPLINES.TRADITIONAL.name}>
@@ -205,6 +201,10 @@ export function AthleteFormFields({
               </SelectItem>
             </SelectContent>
           </Select>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Определяется автоматически по возрасту: до 16 лет включительно —
+            традиционный, старше — классический.
+          </p>
           <FieldError>{errors.disciplineName}</FieldError>
         </div>
         <div className="min-w-0 md:col-span-2">

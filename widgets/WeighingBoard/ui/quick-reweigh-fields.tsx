@@ -18,7 +18,6 @@ type QuickReweighFieldsProps = {
   disciplineName: string;
   disabled?: boolean;
   onWeightChange: (value: string) => void;
-  onDisciplineChange: (value: string) => void;
 };
 
 /**
@@ -32,7 +31,6 @@ export function QuickReweighFields({
   disciplineName,
   disabled = false,
   onWeightChange,
-  onDisciplineChange,
 }: QuickReweighFieldsProps) {
   const errorClass = (hasError?: string) =>
     hasError ? "border-red-500 focus-visible:ring-red-500" : "";
@@ -73,16 +71,12 @@ export function QuickReweighFields({
         >
           Дисциплина
         </Label>
-        <Select
-          value={disciplineName}
-          onValueChange={onDisciplineChange}
-          disabled={disabled}
-        >
+        <Select value={disciplineName} disabled>
           <SelectTrigger
             id="quickDiscipline"
             className={`w-full min-w-0 ${!disciplineName ? "border-red-500 focus:ring-red-500" : ""}`}
           >
-            <SelectValue placeholder="Выберите дисциплину" />
+            <SelectValue placeholder="Дисциплина не определена" />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value={DISCIPLINES.TRADITIONAL.name}>
@@ -93,6 +87,9 @@ export function QuickReweighFields({
             </SelectItem>
           </SelectContent>
         </Select>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Определяется автоматически по возрасту участника.
+        </p>
       </div>
     </div>
   );

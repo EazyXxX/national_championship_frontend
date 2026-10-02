@@ -303,7 +303,7 @@ export default function WeighingBoard() {
         description={
           m.editingRegistration
             ? "Измените данные спортсмена и переопределите весовую категорию при необходимости"
-            : "Измените вес или дисциплину — категория переопределится"
+            : "Измените вес — категория переопределится (дисциплина определяется по возрасту)"
         }
         contentClassName={`max-w-[calc(100%-2rem)] sm:max-w-5xl sm:max-h-none! ${SHEET_OPEN_ANIMATION_CLASS}`}
         sheetHeightClassName={SHEET_HEIGHT_CLASS}
@@ -402,7 +402,6 @@ export default function WeighingBoard() {
               disciplineName={m.quickEditDisciplineName}
               disabled={m.formLocked}
               onWeightChange={m.updateQuickEditWeight}
-              onDisciplineChange={m.updateQuickEditDiscipline}
             />
 
             {m.quickEditCategory && (

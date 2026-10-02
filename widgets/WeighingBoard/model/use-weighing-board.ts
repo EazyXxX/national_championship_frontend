@@ -28,6 +28,7 @@ import { isPlatformAdmin, useMe } from "@/entities/user";
 import { notifyApiError } from "@/shared/api/notifyError";
 import {
   calculateAge,
+  disciplineNameForDateOfBirth,
   emptyAthleteForm,
   formDisciplineName,
   serializeAthleteForm,
@@ -205,17 +206,39 @@ export function useWeighingBoard() {
     });
   };
 
+  /**
+   * Дополняет патч формы производной дисциплиной: она зависит только от возраста,
+   * поэтому при изменении (или сбросе) даты рождения пересчитывается сама.
+   * Ключ проверяем через `in`, чтобы отличить сброс даты от «поля нет в патче».
+   */
+  const withDerivedDiscipline = (
+    patch: Partial<AthleteFormData>,
+  ): Partial<AthleteFormData> =>
+    "dateOfBirth" in patch
+      ? {
+          ...patch,
+          disciplineName: disciplineNameForDateOfBirth(patch.dateOfBirth),
+        }
+      : patch;
+
   /** Обновление полей основной формы со сбросом ошибок изменённых полей. */
   const updateForm = (patch: Partial<AthleteFormData>) =>
-    patchWithErrors(setFormData, setValidationErrors, patch);
+    patchWithErrors(
+      setFormData,
+      setValidationErrors,
+      withDerivedDiscipline(patch),
+    );
 
   /** Обновление полей формы редактирования со сбросом ошибок изменённых полей.
-   * Если изменились поля, влияющие на весовую категорию (дисциплина, вес, пол,
-   * дата рождения), сбрасываем найденную категорию — она больше неактуальна. */
+   * Если изменились поля, влияющие на весовую категорию (вес, пол, дата
+   * рождения), сбрасываем найденную категорию — она больше неактуальна. */
   const updateEditForm = (patch: Partial<AthleteFormData>) => {
-    patchWithErrors(setEditFormData, setEditErrors, patch);
+    patchWithErrors(
+      setEditFormData,
+      setEditErrors,
+      withDerivedDiscipline(patch),
+    );
     if (
-      patch.disciplineName !== undefined ||
       patch.weight !== undefined ||
       patch.gender !== undefined ||
       patch.dateOfBirth !== undefined
@@ -277,15 +300,20 @@ export function useWeighingBoard() {
     const { silent = false, resetWeight = false } = options;
 
     const nameParts = (user.name || "").trim().split(/\s+/);
+    const dateOfBirth = user.dateOfBirth
+      ? new Date(user.dateOfBirth)
+      : undefined;
     setFormData((prev) => ({
       ...prev,
       lastName: nameParts[0] || "",
       firstName: nameParts[1] || "",
       middleName: nameParts.slice(2).join(" ") || "",
-      dateOfBirth: user.dateOfBirth ? new Date(user.dateOfBirth) : undefined,
+      dateOfBirth,
       organization: user.organization || "",
       gender: user.gender || "",
       weight: resetWeight ? "" : prev.weight,
+      // Дисциплина всегда выводится из возраста — вручную не выбирается.
+      disciplineName: disciplineNameForDateOfBirth(dateOfBirth),
     }));
 
     if (!silent) notify.success("Данные пользователя перенесены в форму");
@@ -331,7 +359,6 @@ export function useWeighingBoard() {
     setFormData((prev) => ({
       ...emptyAthleteForm,
       gender: prev.gender,
-      disciplineName: prev.disciplineName,
     }));
     setCreateSheet({ mode: "manual" });
   };
@@ -341,7 +368,6 @@ export function useWeighingBoard() {
       setFormData((prev) => ({
         ...emptyAthleteForm,
         gender: prev.gender,
-        disciplineName: prev.disciplineName,
       }));
     }
     setCreateSheet(null);
@@ -419,7 +445,6 @@ export function useWeighingBoard() {
       notify.success("Спортсмен взвешен и зарегистрирован");
 
       const savedGender = formData.gender;
-      const savedDisciplineName = formData.disciplineName;
       setValidationErrors({});
       setFoundCategory(null);
 
@@ -428,19 +453,11 @@ export function useWeighingBoard() {
         const advanced = advanceToNextPending(createSheet.pendingId);
         if (!advanced) {
           setCreateSheet(null);
-          setFormData({
-            ...emptyAthleteForm,
-            gender: savedGender,
-            disciplineName: savedDisciplineName,
-          });
+          setFormData({ ...emptyAthleteForm, gender: savedGender });
         }
       } else {
         setCreateSheet(null);
-        setFormData({
-          ...emptyAthleteForm,
-          gender: savedGender,
-          disciplineName: savedDisciplineName,
-        });
+        setFormData({ ...emptyAthleteForm, gender: savedGender });
       }
 
       await registrationsRefetch();
@@ -482,20 +499,30 @@ export function useWeighingBoard() {
     setEditingRegistration(registration);
     setShowDeleteConfirm(false);
     const participant = registration.participant;
+    const dateOfBirth = new Date(participant.dateOfBirth);
+    // Дисциплина определяется возрастом участника, а не прежним выбором.
+    const derivedDiscipline = disciplineNameForDateOfBirth(dateOfBirth);
+    const storedDiscipline = formDisciplineName(
+      registration.weightCategory.discipline.name,
+    );
     const initialForm: AthleteFormData = {
       firstName: participant.firstName,
       lastName: participant.lastName,
       middleName: participant.middleName || "",
-      dateOfBirth: new Date(participant.dateOfBirth),
+      dateOfBirth,
       gender: participant.gender,
       weight: participant.weight.toString(),
       organization: participant.organization || "",
-      disciplineName: formDisciplineName(
-        registration.weightCategory.discipline.name,
-      ),
+      disciplineName: derivedDiscipline,
     };
     setEditFormData(initialForm);
-    setEditFoundCategory(registration.weightCategory);
+    // Сохранённую категорию переиспользуем только если её дисциплина совпадает
+    // с дисциплиной по возрасту: иначе она устарела и её нужно найти заново.
+    setEditFoundCategory(
+      storedDiscipline === derivedDiscipline
+        ? registration.weightCategory
+        : null,
+    );
     setEditInitialSnapshot(
       serializeAthleteForm(initialForm, registration.weightCategory.id),
     );
@@ -590,23 +617,27 @@ export function useWeighingBoard() {
       return;
     }
     const participant = registration.participant;
+    // Дисциплина — производная от возраста: в быстром перевзвешивании она только
+    // показывается, вручную не меняется.
+    const derivedDiscipline = disciplineNameForDateOfBirth(
+      new Date(participant.dateOfBirth),
+    );
     setQuickEditRegistration(registration);
     setQuickEditWeight(participant.weight.toString());
     setQuickEditWeightError(undefined);
-    setQuickEditDisciplineName(
-      formDisciplineName(registration.weightCategory.discipline.name),
+    setQuickEditDisciplineName(derivedDiscipline);
+    // Сохранённую категорию переиспользуем только при совпадении дисциплины.
+    setQuickEditCategory(
+      formDisciplineName(registration.weightCategory.discipline.name) ===
+        derivedDiscipline
+        ? registration.weightCategory
+        : null,
     );
-    setQuickEditCategory(registration.weightCategory);
   };
 
   const updateQuickEditWeight = (value: string) => {
     setQuickEditWeight(value);
     setQuickEditWeightError(undefined);
-    setQuickEditCategory(null);
-  };
-
-  const updateQuickEditDiscipline = (value: string) => {
-    setQuickEditDisciplineName(value);
     setQuickEditCategory(null);
   };
 
@@ -696,7 +727,8 @@ export function useWeighingBoard() {
     closeQuickEdit();
   };
 
-  // ---- Сохранение дисциплины и пола между сессиями ------------------------
+  // ---- Сохранение пола между сессиями -------------------------------------
+  // Дисциплина не сохраняется: она всегда выводится из даты рождения.
   useEffect(() => {
     if (typeof window === "undefined" || !eventId) return;
 
@@ -704,14 +736,10 @@ export function useWeighingBoard() {
     try {
       const stored = localStorage.getItem(storageKey);
       if (stored) {
-        const parsed = JSON.parse(stored) as {
-          gender?: string;
-          disciplineName?: string;
-        };
+        const parsed = JSON.parse(stored) as { gender?: string };
         setFormData((prev) => ({
           ...prev,
           gender: parsed.gender || "",
-          disciplineName: parsed.disciplineName || "",
         }));
       }
     } catch (error) {
@@ -726,10 +754,9 @@ export function useWeighingBoard() {
       storageKey,
       JSON.stringify({
         gender: formData.gender,
-        disciplineName: formData.disciplineName,
       }),
     );
-  }, [formData.gender, formData.disciplineName, eventId]);
+  }, [formData.gender, eventId]);
 
   // ---- Подтверждение взвешивания ------------------------------------------
   const handleConfirmWeighing = async () => {
@@ -869,7 +896,6 @@ export function useWeighingBoard() {
     quickEditCategory,
     handleQuickEdit,
     updateQuickEditWeight,
-    updateQuickEditDiscipline,
     handleQuickFindCategory,
     handleQuickSave,
     closeQuickEdit,
