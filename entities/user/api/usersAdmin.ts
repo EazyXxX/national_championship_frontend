@@ -36,6 +36,15 @@ export async function listUsers(
   );
 }
 
+/**
+ * Полный профиль пользователя по id — только для ADMIN/SUPER_ADMIN
+ * (`GET /users/:id`). Публичная ручка `/users/:id/profile` почту и документ
+ * не отдаёт (152-ФЗ), поэтому карточка участника берёт email отсюда.
+ */
+export async function getUserProfile(userId: string): Promise<UserProfile> {
+  return apiFetch<UserProfile>(endpoints.users.byId(userId));
+}
+
 export async function updateUserRoles(
   userId: string,
   input: UpdateUserRolesInput,

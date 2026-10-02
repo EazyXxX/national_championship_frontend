@@ -22,6 +22,7 @@ export {
 export type { PublicUserProfile, UpdateProfileInput } from "./api/profile";
 export {
   listUsers,
+  getUserProfile,
   updateUserRoles,
   USERS_LIST_PAGE_SIZE,
 } from "./api/usersAdmin";
@@ -33,6 +34,7 @@ export type {
 export { useMe } from "./model/useMe";
 export { useAuthReady } from "./model/useAuthReady";
 export { usePublicProfile } from "./model/usePublicProfile";
+export { useUserProfile } from "./model/useUserProfile";
 export {
   saveMeSnapshot,
   loadMeSnapshot,

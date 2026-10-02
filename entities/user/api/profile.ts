@@ -4,16 +4,20 @@ import { withApiBase } from "@/shared/config/api";
 import { getToken } from "@/shared/lib/auth";
 import type { UserProfile } from "../model/types";
 
+/**
+ * Публичная карточка профиля (`GET /users/:id/profile`).
+ *
+ * Бэкенд отдаёт здесь только общедоступные поля: `email`, `emailVerified` и
+ * `idDoc` из ответа исключены (152-ФЗ), поэтому их нет и в типе. Админские
+ * экраны добирают их ручкой `GET /users/:id` — см. `useUserProfile`.
+ */
 export type PublicUserProfile = {
   id: string;
-  email: string;
   name: string | null;
   avatar: string | null;
-  idDoc?: string | null;
-  organization?: string | null;
+  organization: string | null;
   createdAt: string;
   updatedAt: string;
-  emailVerified?: boolean;
 };
 
 export async function getPublicProfile(

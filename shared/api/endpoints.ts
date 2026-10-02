@@ -48,6 +48,12 @@ export const endpoints = {
     idDocFile: (userId: string) => `/users/${userId}/iddoc/file`,
     /** Признак «документ загружен» без выдачи самого файла. */
     idDocStatus: (userId: string) => `/users/${userId}/iddoc/status`,
+    /**
+     * Полный профиль пользователя (ADMIN/SUPER_ADMIN): email, роли, idDoc.
+     * Публичная ручка `/profile` почту не отдаёт (152-ФЗ), поэтому карточка
+     * участника берёт email отсюда.
+     */
+    byId: (userId: string) => `/users/${userId}`,
     publicProfile: (userId: string) => `/users/${userId}/profile`,
     roles: (userId: string) => `/users/${userId}/roles`,
   },

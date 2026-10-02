@@ -66,6 +66,12 @@ export const queryKeys = {
     list: (search = "") => [...queryKeys.users.all, "list", search] as const,
     profile: (userId: string) =>
       [...queryKeys.users.all, "profile", userId] as const,
+    /**
+     * Полный профиль (ADMIN/SUPER_ADMIN). Ключ отдельный от публичного:
+     * ручки отдают разные наборы полей (email, роли, idDoc).
+     */
+    adminProfile: (userId: string) =>
+      [...queryKeys.users.all, "admin-profile", userId] as const,
     myAwards: ["users", "my-awards"] as const,
     awards: (userId: string) => ["users", "awards", userId] as const,
   },

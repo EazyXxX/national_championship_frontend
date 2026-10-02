@@ -4,8 +4,8 @@ import {
   profileMetaStatusClass,
   type ProfileMetaItem,
   type ProfileMetaStatus,
+  type ProfileMetaUser,
 } from "../lib/buildProfileMetaItems";
-import type { PublicUserProfile } from "@/entities/user";
 import { cn } from "@/shared/lib/utils";
 
 function MetaSeparator() {
@@ -54,8 +54,12 @@ function ProfileMetaRow({ item }: { item: ProfileMetaItem }) {
 }
 
 type ProfileMetaListProps = {
-  user: PublicUserProfile;
-  /** Есть ли у участника загруженный документ (ручка статуса, не публичный профиль). */
+  /**
+   * Сведения о пользователе. `email`/`emailVerified` приходят только из
+   * админской ручки — публичный профиль их не отдаёт (152-ФЗ).
+   */
+  user: ProfileMetaUser;
+  /** Есть ли у участника загруженный документ (админская ручка, не публичный профиль). */
   hasIdDoc: boolean;
   items?: ProfileMetaItem[];
 };

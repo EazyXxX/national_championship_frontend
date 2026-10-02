@@ -3,13 +3,12 @@
 import { useParams } from "next/navigation";
 import Image from "next/image";
 import { Building2, Trophy, User } from "lucide-react";
-import { useEffect, useState } from "react";
 import { EVENT_PAGE_SURFACE_CLASS } from "@/entities/event";
 import {
-  getIdDocStatus,
   isPlatformAdmin,
   useMe,
   usePublicProfile,
+  useUserProfile,
 } from "@/entities/user";
 import { normalizeMediaUrl } from "@/shared/config/api";
 import { Loader } from "@/shared/ui/loader";
@@ -24,24 +23,19 @@ const UserProfile = () => {
   const isAdmin = isPlatformAdmin(me);
 
   const { data: user, loading, error, refetch } = usePublicProfile(userId);
-  // Ссылка на документ из публичного профиля не приходит (152-ФЗ):
-  // админу достаточно булева статуса из отдельной ручки.
-  const [hasIdDoc, setHasIdDoc] = useState(false);
 
-  useEffect(() => {
-    if (!isAdmin || !userId) return;
-    let cancelled = false;
-    getIdDocStatus(userId)
-      .then((status) => {
-        if (!cancelled) setHasIdDoc(status.hasIdDoc);
-      })
-      .catch(() => {
-        if (!cancelled) setHasIdDoc(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [isAdmin, userId]);
+  /*
+   * Публичная карточка не содержит ни email, ни признака документа (152-ФЗ):
+   * админ добирает их полной ручкой `GET /users/:id`, которая отдаёт и `idDoc`.
+   */
+  const { data: adminProfile, refetch: refetchAdminProfile } = useUserProfile(
+    userId,
+    isAdmin,
+  );
+
+  const retry = async () => {
+    await Promise.all([refetch(), refetchAdminProfile()]);
+  };
 
   if (loading) {
     return (
@@ -57,8 +51,9 @@ const UserProfile = () => {
         <BoardError
           error={error}
           fallback="Не удалось загрузить профиль."
-          onRetry={refetch}
-          // Вид тот же, что был у этой плашки: мягкая красная подложка и мелкий текст.
+          onRetry={retry}
+          // BoardError по умолчанию выглядит иначе: профилю нужны мягкая
+          // красная подложка и мелкий текст, поэтому стили задаются явно.
           className="rounded-xl border-red-300/80 bg-red-50 text-sm text-red-800 dark:border-red-800/70 dark:bg-red-950/40 dark:text-red-200"
         />
       </div>
@@ -76,6 +71,12 @@ const UserProfile = () => {
   }
 
   const avatarSrc = normalizeMediaUrl(user.avatar) || "/pankr_mock.png";
+
+  /* Почта и признак документа приходят только из админской ручки. */
+  const metaUser = {
+    email: adminProfile?.email,
+    emailVerified: adminProfile?.emailVerified,
+  };
 
   return (
     <>
@@ -112,7 +113,12 @@ const UserProfile = () => {
             </div>
           </div>
 
-          {isAdmin && <ProfileMetaList user={user} hasIdDoc={hasIdDoc} />}
+          {isAdmin && (
+            <ProfileMetaList
+              user={metaUser}
+              hasIdDoc={Boolean(adminProfile?.idDoc)}
+            />
+          )}
         </div>
       </div>
 
