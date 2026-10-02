@@ -115,6 +115,23 @@ function clearTimers(): void {
   }
 }
 
+/**
+ * Страховка: шторка не имеет права пережить VEIL_FAILSAFE_MS после показа.
+ *
+ * Переставляется и при отложенном снятии (см. executeHide): без этого удержание,
+ * пришедшее в момент растворения, оставляло шторку поверх экрана вообще без
+ * таймеров — «лоадер», который не уходит ни сам, ни по переходу.
+ */
+function armFailsafe(): void {
+  if (failsafeTimer !== null) window.clearTimeout(failsafeTimer);
+  failsafeTimer = window.setTimeout(() => {
+    failsafeTimer = null;
+    // Страховка сильнее удержаний: зависший hold не должен заморозить экран.
+    holdCount = 0;
+    executeHide();
+  }, VEIL_FAILSAFE_MS);
+}
+
 function ensureVeil(): HTMLDivElement {
   if (veilEl && veilEl.isConnected) return veilEl;
 
@@ -168,6 +185,9 @@ function executeHide(): void {
     // на телефоне: инерция скролла ещё жива, а шторка ещё не отрисована.
     if (holdCount > 0) {
       pendingHide = true;
+      // Снятие отложено до release, но страховку возвращаем: иначе зависшее
+      // удержание (или ошибка на экране-получателе) оставляло шторку навсегда.
+      armFailsafe();
       return;
     }
     // Разморозка ровно в кадр старта растворения: переход «вперёд» открывает
@@ -228,12 +248,7 @@ export function showNavigationVeil(
   el.style.opacity = "1";
 
   clearTimers();
-  failsafeTimer = window.setTimeout(() => {
-    failsafeTimer = null;
-    // Страховка сильнее удержаний: зависший hold не должен заморозить экран.
-    holdCount = 0;
-    executeHide();
-  }, VEIL_FAILSAFE_MS);
+  armFailsafe();
 }
 
 /**

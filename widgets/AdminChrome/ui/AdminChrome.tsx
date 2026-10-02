@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { ThemeToggle } from "@/features/theme";
 import { AuthButton } from "@/features/auth";
@@ -22,22 +21,9 @@ import {
   AdminMobileNav,
 } from "@/widgets/AdminSidebar";
 import {
-  hideNavigationVeil,
   isNavigationVeilVisible,
   showNavigationVeil,
 } from "@/shared/ui/navigation-veil";
-
-/**
- * Скрывает шторку при смене раздела, если её никто не держит и не снимет:
- * экраны с данными снимают её сами (скелетон держит, готовность отпускает),
- * а статичные страницы (настройки, форма события) — нет. Вызов идемпотентен.
- */
-function useVeilOnPathChange(): void {
-  const pathname = usePathname();
-  useEffect(() => {
-    hideNavigationVeil();
-  }, [pathname]);
-}
 
 /**
  * Показывает шторку на тап по любой внутренней ссылке админки (capture-фаза
@@ -89,7 +75,6 @@ export default function AdminLayout({
   const showAdminSidebar = ready && isPlatformAdmin;
 
   useVeilOnLinkClick();
-  useVeilOnPathChange();
 
   const navItems: HeaderNavItem[] = ready
     ? getHeaderNavItems({
